@@ -7,6 +7,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { etiqueta, nombreBien } from '../../lib/etiquetas';
 import { diasHasta, enDias } from '../../lib/fechas';
 import { formatDate, formatImporte } from '../../lib/format';
+import GraficosReportes from '../../components/GraficosReportes';
 import LoadingState from '../../components/LoadingState';
 import Pantalla, { Banda, Bloque } from '../../components/Pantalla';
 import Texto from '../../components/Texto';
@@ -110,6 +111,7 @@ export function ReportesScreen({ navigation }: any) {
       </Bloque>
 
       <Banda final>
+        <GraficosReportes navigation={navigation} />
         <Seccion titulo="Cuotas que vencen en 30 días" total={cuotas.length} vacio="Ninguna cuota vence en los próximos 30 días.">
           {cuotas.slice(0, MAX_FILAS).map((c) => {
             const dias = diasHasta(c.fechaVencimiento);

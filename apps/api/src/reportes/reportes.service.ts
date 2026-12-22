@@ -18,6 +18,7 @@ import {
   TipoReclamo,
   UserRole,
 } from '@gestion-pas/types';
+import { armarGraficos } from './graficos';
 import { hoyISO, hoyMasDiasISO } from '../common/fechas';
 
 @Injectable()
@@ -262,6 +263,29 @@ export class ReportesService {
         camposFaltantes: this.camposFaltantes(b),
       })),
     };
+  }
+
+  /** R8 — Datos cruzados para los gráficos */
+  async graficos(usuario: Usuario) {
+    await this.suspenderPolizasVencidas();
+    const porProductor = usuario.perfil === UserRole.ORGANIZADOR;
+
+    const [polizas, cuotas, siniestros, reclamos] = await Promise.all([
+      this.polizaRepo.find({ relations: ['asegurado', 'bien', 'productor', 'compania'] }),
+      this.cuotaRepo.find({ relations: ['poliza', 'poliza.productor'] }),
+      this.siniestroRepo.find({ relations: ['bien', 'productor', 'compania'] }),
+      this.reclamoRepo.find({ relations: ['productor'] }),
+    ]);
+    const propio = (x: { productor?: Productor }) => porProductor || (!!usuario.productor && x.productor?.id === usuario.productor.id);
+
+    return armarGraficos({
+      polizas: polizas.filter(propio),
+      cuotas: cuotas.filter((c) => propio(c.poliza)),
+      siniestros: siniestros.filter(propio),
+      reclamos: reclamos.filter(propio),
+      hoy: hoyISO(),
+      porProductor,
+    });
   }
 
   private camposFaltantes(b: BienAsegurado): string[] {

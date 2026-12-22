@@ -19,3 +19,11 @@ export function formatImporte(value: number | string | null | undefined): string
   const n = Number(value);
   return `$${n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
 }
+
+/** '$1,2 M', '$75 mil', '$500' */
+export function importeCorto(n: number): string {
+  const corto = (x: number) => x.toLocaleString('es-AR', { maximumFractionDigits: 1 });
+  if (n >= 1_000_000) return `$${corto(n / 1_000_000)} M`;
+  if (n >= 1_000) return `$${corto(n / 1_000)} mil`;
+  return formatImporte(n);
+}

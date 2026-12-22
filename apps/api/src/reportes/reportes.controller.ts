@@ -103,4 +103,13 @@ export class ReportesController {
   datosIncompletos(@CurrentUser() usuario: Usuario) {
     return this.service.datosIncompletos(usuario);
   }
+
+  @Get('graficos')
+  @ApiOperation({ summary: 'R8 — Cobranza, volumen, siniestros y reclamos cruzados para los gráficos' })
+  @ApiResponse({ status: 200, description: 'Series listas para graficar, limitadas a la cartera del productor' })
+  @ApiResponse({ status: 401, description: 'No autenticado' })
+  @ApiResponse({ status: 403, description: 'Solo organizador y productor acceden a reportes' })
+  graficos(@CurrentUser() usuario: Usuario) {
+    return this.service.graficos(usuario);
+  }
 }

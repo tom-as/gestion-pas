@@ -27,3 +27,11 @@ export function aNumero(texto: string): number | null {
   if (/^\d+([.,]\d{1,2})?$/.test(t)) return Number(t.replace(',', '.'));
   return null;
 }
+
+/** '$1,2 M', '$75 mil', '$500' */
+export function importeCorto(n: number): string {
+  const corto = (x: number) => String(Math.round(x * 10) / 10).replace('.', ',');
+  if (n >= 1_000_000) return `$${corto(n / 1_000_000)} M`;
+  if (n >= 1_000) return `$${corto(n / 1_000)} mil`;
+  return formatImporte(n);
+}

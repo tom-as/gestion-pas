@@ -3,6 +3,7 @@ import api from '@/lib/api';
 import { formatDate, formatImporte } from '@/lib/format';
 import { EstadoPoliza, EstadoSiniestro, EstadoReclamo } from '@gestion-pas/types';
 import { Encabezado } from '@/components/Pagina';
+import GraficosReportes from '@/components/GraficosReportes';
 import { EnlaceCelda } from '@/components/Relacionados';
 import { IconChevronRight } from '@/components/ui/icons';
 import { cn, cls, estadoPolicaBadge } from '@/lib/cn';
@@ -126,7 +127,9 @@ export default function ReportesPage() {
         <Indicador rotulo="Bienes incompletos" valor={incompletos.data?.total} alerta />
       </dl>
 
-      <div className="banda mb-9 grid gap-x-16 gap-y-10 md:grid-cols-2">
+      <div className="banda mb-9">
+        <GraficosReportes />
+        <div className="mt-14 grid gap-x-16 gap-y-10 md:grid-cols-2">
         <Barras titulo="Siniestros por estado" cargando={siniestros.isLoading} vacio="Sin siniestros registrados."
           items={porEstado(siniestros.data?.porEstado, Object.values(EstadoSiniestro), [EstadoSiniestro.ABIERTO])} />
         <Barras titulo="Reclamos por estado" cargando={reclamos.isLoading} vacio="Sin reclamos registrados."
@@ -134,6 +137,7 @@ export default function ReportesPage() {
         <Barras titulo="Pólizas por estado" cargando={polizas.isLoading} vacio="Sin pólizas registradas."
           items={porEstado(polizas.data?.porEstado, Object.values(EstadoPoliza), [EstadoPoliza.SUSPENDIDA])} />
         <Barras titulo="Volumen mensual por productor" cargando={comisiones.isLoading} vacio="Sin pólizas activas." items={volumen} />
+      </div>
       </div>
 
       <Section title="Cartera de asegurados" badge={cartera.data?.total} defaultOpen>

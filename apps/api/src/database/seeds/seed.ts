@@ -558,6 +558,15 @@ async function seed() {
     });
   }
 
+  // Helper: las 11 cuotas anteriores a la que vence en `dias`. `ultimas` son los estados
+  // de las más recientes (de la última hacia atrás); el resto quedó pagado.
+  function historial(poliza: Poliza, importe: number, dias: number, ultimas: EstadoCuota[]) {
+    const desde = new Date(hoy.getFullYear(), hoy.getMonth() - 11, Math.min(hoy.getDate(), 28));
+    desde.setDate(desde.getDate() + dias);
+    const estados = Array.from({ length: 11 }, (_, i) => ultimas[10 - i] ?? EstadoCuota.PAGADA);
+    return genCuotas(poliza, importe, desde, 11, estados);
+  }
+
   const cuotasData = [
     // pol1 — 6 cuotas: 4 pagadas, 1 rechazada, 1 pendiente próxima
     ...genCuotas(pol1, 68000, make(2025, 2, 10), 6, [
@@ -570,8 +579,9 @@ async function seed() {
       EstadoCuota.PENDIENTE, EstadoCuota.PENDIENTE,
     ]),
     // pol3 — cuota que vence en 20 días (para R2 vencimientos)
+    ...historial(pol3, 42000, 20, [EstadoCuota.VENCIDA, EstadoCuota.PAGADA, EstadoCuota.PAGADA, EstadoCuota.RECHAZADA]),
     cuotaRepo.create({
-      numeroCuota: 1, importe: 45000,
+      numeroCuota: 12, importe: 45000,
       fechaVencimiento: new Date(new Date().setDate(hoy.getDate() + 20)),
       estado: EstadoCuota.PENDIENTE, poliza: pol3,
     }),
@@ -596,8 +606,9 @@ async function seed() {
       EstadoCuota.PAGADA, EstadoCuota.PAGADA, EstadoCuota.PENDIENTE,
     ]),
     // pol10 — cuota que vence en 5 días
+    ...historial(pol10, 49000, 5, [EstadoCuota.PAGADA, EstadoCuota.RECHAZADA]),
     cuotaRepo.create({
-      numeroCuota: 1, importe: 52000,
+      numeroCuota: 12, importe: 52000,
       fechaVencimiento: new Date(new Date().setDate(hoy.getDate() + 5)),
       estado: EstadoCuota.PENDIENTE, poliza: pol10,
     }),
@@ -605,7 +616,7 @@ async function seed() {
   await cuotaRepo.save(cuotasData);
   console.log(`✓ Cuotas creadas (${cuotasData.length})`);
 
-  // ── Siniestros (6) ────────────────────────────────────────────────
+  // ── Siniestros (14) ────────────────────────────────────────────────
   await siniestroRepo.save([
     siniestroRepo.create({
       tipo: TipoSiniestro.COLISION,
@@ -668,10 +679,23 @@ async function seed() {
       zonasAfectadas: ['paragolpes_delantero', 'capo'],
       asegurado: aseg9, bien: bienAutoInc2, productor: prod3, compania: compGalicia,
     }),
+    // Historial del último año, ya cerrado
+    ...[
+      { fecha: make(2024, 9, 12), tipo: TipoSiniestro.COLISION, bien: bienAutoInc1, asegurado: aseg4, productor: prod2, compania: compSancor, zonas: ['puerta_delantera_izq', 'puerta_trasera_izq'], relato: 'Roce lateral con un colectivo al salir de un estacionamiento.' },
+      { fecha: make(2024, 10, 21), tipo: TipoSiniestro.COLISION, bien: bienAuto3, asegurado: aseg3, productor: prod2, compania: compGalicia, zonas: ['paragolpes_delantero', 'capo'], relato: 'Choque por alcance en la General Paz.' },
+      { fecha: make(2024, 11, 7), tipo: TipoSiniestro.COLISION, bien: bienAutoInc2, asegurado: aseg9, productor: prod3, compania: compGalicia, zonas: ['paragolpes_trasero'], relato: 'Impacto trasero en un semáforo.' },
+      { fecha: make(2024, 12, 3), tipo: TipoSiniestro.ROBO_AUTOPARTES, bien: bienAutoInc1, asegurado: aseg4, productor: prod2, compania: compSancor, zonas: null, relato: 'Robo de la rueda de auxilio en la vía pública.' },
+      { fecha: make(2025, 2, 11), tipo: TipoSiniestro.COLISION, bien: bienAuto3, asegurado: aseg3, productor: prod2, compania: compGalicia, zonas: ['paragolpes_trasero', 'baul'], relato: 'Impacto de una moto mientras estaba estacionado.' },
+      { fecha: make(2025, 2, 19), tipo: TipoSiniestro.COLISION, bien: bienAuto1, asegurado: aseg1, productor: prod1, compania: compFed, zonas: ['paragolpes_delantero', 'guardabarro_del_izq'], relato: 'Choque a baja velocidad en una rotonda.' },
+      { fecha: make(2025, 3, 27), tipo: TipoSiniestro.COLISION, bien: bienAuto4, asegurado: aseg5, productor: prod3, compania: compFed, zonas: ['paragolpes_trasero'], relato: 'Golpe contra una columna al maniobrar marcha atrás.' },
+      { fecha: make(2025, 4, 9), tipo: TipoSiniestro.HOGAR, bien: bienHogar2, asegurado: aseg8, productor: prod2, compania: compEquit, zonas: null, relato: 'Rotura de vidrios por granizo.' },
+    ].map(({ fecha, zonas, ...datos }) => siniestroRepo.create({
+      ...datos, fechaOcurrencia: fecha, zonasAfectadas: zonas, estado: EstadoSiniestro.RESUELTO,
+    })),
   ]);
-  console.log('✓ Siniestros creados (6 — abierto/gestión/resuelto/rechazado)');
+  console.log('✓ Siniestros creados (14 — abierto/gestión/resuelto/rechazado)');
 
-  // ── Reclamos (7) ──────────────────────────────────────────────────
+  // ── Reclamos (10) ──────────────────────────────────────────────────
   await reclamoRepo.save([
     reclamoRepo.create({
       tipo: TipoReclamo.COBERTURA,
@@ -722,8 +746,14 @@ async function seed() {
       fechaApertura: make(2025, 6, 28),
       asegurado: aseg9, productor: prod3, compania: compGalicia,
     }),
+    // Historial del último año, ya cerrado
+    ...[
+      { fecha: make(2024, 9, 30), tipo: TipoReclamo.COBERTURA, asegurado: aseg4, productor: prod2, compania: compSancor, descripcion: 'Demora en la reparación de las puertas.' },
+      { fecha: make(2024, 11, 18), tipo: TipoReclamo.FACTURACION, asegurado: aseg9, productor: prod3, compania: compGalicia, descripcion: 'No se aplicó la bonificación acordada.' },
+      { fecha: make(2025, 2, 25), tipo: TipoReclamo.COBERTURA, asegurado: aseg3, productor: prod2, compania: compGalicia, descripcion: 'La compañía pidió dos veces la misma documentación.' },
+    ].map(({ fecha, ...datos }) => reclamoRepo.create({ ...datos, fechaApertura: fecha, estado: EstadoReclamo.RESUELTO })),
   ]);
-  console.log('✓ Reclamos creados (7)');
+  console.log('✓ Reclamos creados (10)');
 
   // ── Resumen final ─────────────────────────────────────────────────
   console.log('\n✅ Seed completado exitosamente');
@@ -734,8 +764,8 @@ async function seed() {
   console.log('   Pólizas:     10 (5 activas, 1 vencida→auto-suspenderá, 1 suspendida, 1 anulada, 2 activas corto plazo)');
   console.log('   Endosos:     8');
   console.log(`   Cuotas:      ${cuotasData.length} (variadas)`);
-  console.log('   Siniestros:  6 (2 abiertos, 1 en gestión, 1 resuelto, 1 rechazado, 1 robo total abierto)');
-  console.log('   Reclamos:    7 (4 abiertos, 2 resueltos, 1 en gestión)');
+  console.log('   Siniestros:  14 (3 abiertos, 1 en gestión, 9 resueltos, 1 rechazado)');
+  console.log('   Reclamos:    10 (4 abiertos, 5 resueltos, 1 en gestión)');
 
   await AppDataSource.destroy();
 }
