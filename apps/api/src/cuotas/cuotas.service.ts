@@ -10,6 +10,7 @@ import { Poliza } from '../database/entities/poliza.entity';
 import { Usuario } from '../database/entities/usuario.entity';
 import { EstadoCuota, UserRole } from '@gestion-pas/types';
 import { hoyISO, hoyMasDiasISO } from '../common/fechas';
+import { actualizarVencidos } from '../vencimientos/actualizar-vencidos';
 import { CreateCuotaDto, UpdateCuotaDto } from './dto/cuota.dto';
 
 @Injectable()
@@ -34,6 +35,7 @@ export class CuotasService {
   async findByPoliza(polizaId: string, usuario: Usuario): Promise<Cuota[]> {
     const poliza = await this.loadPoliza(polizaId);
     this.checkPolizaAccess(poliza, usuario);
+    await actualizarVencidos(this.cuotaRepo.manager);
 
     return this.cuotaRepo.find({
       where: { poliza: { id: polizaId } },

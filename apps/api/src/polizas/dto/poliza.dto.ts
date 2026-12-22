@@ -7,7 +7,7 @@ import {
   IsUUID,
   Min,
 } from 'class-validator';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import { EstadoPoliza, PeriodicidadRefacturacion } from '@gestion-pas/types';
 import { VacioAUndefined } from '../../common/vacio-a-undefined.decorator';
 
@@ -110,4 +110,11 @@ export class CreateEndosoDto {
   @Min(0)
   @IsOptional()
   sumaAseguradaActualizada?: number;
+}
+
+/** La renovación se asienta como un endoso que además extiende la vigencia */
+export class RenovarPolizaDto extends OmitType(CreateEndosoDto, ['tipoModificacion'] as const) {
+  @ApiProperty({ example: '2028-01-01', description: 'Nuevo fin de vigencia' })
+  @IsDateString()
+  vigenciaFin: string;
 }

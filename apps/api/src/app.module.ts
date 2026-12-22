@@ -24,6 +24,7 @@ import { DocumentosModule } from './documentos/documentos.module';
 import { ReportesModule } from './reportes/reportes.module';
 import { ExportModule } from './export/export.module';
 import { ImportModule } from './import/import.module';
+import { VencimientosModule } from './vencimientos/vencimientos.module';
 import { NotificacionesModule } from './notificaciones/notificaciones.module';
 import {
   Asegurado,
@@ -115,6 +116,7 @@ const ALL_ENTITIES = [
     ExportModule,
     ImportModule,
     NotificacionesModule,
+    VencimientosModule,
   ],
   providers: [
     // Guards globales: todo endpoint requiere JWT salvo los marcados @Public()

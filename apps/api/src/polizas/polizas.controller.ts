@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { PolizasService } from './polizas.service';
-import { CreatePolizaDto, UpdatePolizaDto, CreateEndosoDto } from './dto/poliza.dto';
+import { CreatePolizaDto, UpdatePolizaDto, CreateEndosoDto, RenovarPolizaDto } from './dto/poliza.dto';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { UserRole } from '@gestion-pas/types';
@@ -65,6 +65,22 @@ export class PolizasController {
     @CurrentUser() usuario: Usuario,
   ) {
     return this.service.update(id, dto, usuario);
+  }
+
+  @Post(':id/renovar')
+  @Roles(UserRole.ORGANIZADOR, UserRole.PRODUCTOR)
+  @ApiOperation({ summary: 'Renovar la vigencia de una póliza; queda asentado como endoso' })
+  @ApiResponse({ status: 201, description: 'Póliza renovada' })
+  @ApiResponse({ status: 400, description: 'Póliza anulada o fin de vigencia inválido' })
+  @ApiResponse({ status: 401, description: 'No autenticado' })
+  @ApiResponse({ status: 403, description: 'La póliza no pertenece a tu cartera' })
+  @ApiResponse({ status: 404, description: 'Póliza no encontrada' })
+  renovar(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: RenovarPolizaDto,
+    @CurrentUser() usuario: Usuario,
+  ) {
+    return this.service.renovar(id, dto, usuario);
   }
 
   @Post(':id/endosos')

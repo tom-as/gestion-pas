@@ -39,6 +39,11 @@ const TIPO_SEV: Record<string, NotifSeverity> = {
   estado_reclamo:       'warn',
   comentario_siniestro: 'info',
   estado_siniestro:     'alert',
+  cuota_por_vencer:     'warn',
+  cuota_impaga:         'alert',
+  fin_gracia:           'alert',
+  poliza_por_vencer:    'warn',
+  poliza_vencida:       'alert',
 };
 
 /* ── Hook ───────────────────────────────────────────────── */

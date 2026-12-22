@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Between, LessThan, Repository } from 'typeorm';
+import { Between, Repository } from 'typeorm';
 import { Asegurado } from '../database/entities/asegurado.entity';
 import { BienAsegurado } from '../database/entities/bien-asegurado.entity';
 import { Poliza } from '../database/entities/poliza.entity';
@@ -18,6 +18,7 @@ import {
   TipoReclamo,
   UserRole,
 } from '@gestion-pas/types';
+import { actualizarVencidos } from '../vencimientos/actualizar-vencidos';
 import { armarGraficos } from './graficos';
 import { hoyISO, hoyMasDiasISO } from '../common/fechas';
 
@@ -73,7 +74,7 @@ export class ReportesService {
     const limiteStr = hoyMasDiasISO(dias);
 
     // Primero marcar pólizas vencidas para que sus cuotas no aparezcan
-    await this.suspenderPolizasVencidas();
+    await actualizarVencidos(this.polizaRepo.manager);
 
     const cuotas = await this.cuotaRepo.find({
       where: {
@@ -162,7 +163,7 @@ export class ReportesService {
   /** R5 — Pólizas por estado / próximas a vencer */
   async polizas(estado: EstadoPoliza | undefined, vencenEnDias: number | undefined, usuario: Usuario) {
     // Sincronizar estados antes de leer
-    await this.suspenderPolizasVencidas();
+    await actualizarVencidos(this.polizaRepo.manager);
 
     const where: Record<string, unknown> = {};
     if (estado) where['estado'] = estado;
@@ -223,17 +224,6 @@ export class ReportesService {
     };
   }
 
-  /** Marca como SUSPENDIDA cualquier póliza ACTIVA con vigenciaFin pasada.
-   *  Usa string ISO 'YYYY-MM-DD' para comparar correctamente contra la columna `date` de PG.
-   */
-  private async suspenderPolizasVencidas(): Promise<void> {
-    const hoy = hoyISO();
-    await this.polizaRepo.update(
-      { estado: EstadoPoliza.ACTIVA, vigenciaFin: LessThan(hoy) as unknown as Date },
-      { estado: EstadoPoliza.SUSPENDIDA },
-    );
-  }
-
   /** R7 — Bienes con campos clave incompletos (calidad de datos) */
   async datosIncompletos(usuario: Usuario) {
     const bienes = await this.bienRepo.find({
@@ -267,7 +257,7 @@ export class ReportesService {
 
   /** R8 — Datos cruzados para los gráficos */
   async graficos(usuario: Usuario) {
-    await this.suspenderPolizasVencidas();
+    await actualizarVencidos(this.polizaRepo.manager);
     const porProductor = usuario.perfil === UserRole.ORGANIZADOR;
 
     const [polizas, cuotas, siniestros, reclamos] = await Promise.all([

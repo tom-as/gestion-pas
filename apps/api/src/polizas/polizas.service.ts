@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { LessThan, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 import { Poliza } from '../database/entities/poliza.entity';
 import { Endoso } from '../database/entities/endoso.entity';
 import { Asegurado } from '../database/entities/asegurado.entity';
@@ -16,8 +16,9 @@ import { CompaniaAseguradora } from '../database/entities/compania-aseguradora.e
 import { Usuario } from '../database/entities/usuario.entity';
 import { EstadoPoliza, UserRole } from '@gestion-pas/types';
 import { hoyISO } from '../common/fechas';
+import { actualizarVencidos } from '../vencimientos/actualizar-vencidos';
 import { guardarEndoso } from './guardar-endoso';
-import { CreatePolizaDto, UpdatePolizaDto, CreateEndosoDto } from './dto/poliza.dto';
+import { CreatePolizaDto, UpdatePolizaDto, CreateEndosoDto, RenovarPolizaDto } from './dto/poliza.dto';
 
 @Injectable()
 export class PolizasService {
@@ -37,7 +38,7 @@ export class PolizasService {
   ) {}
 
   async findAll(usuario: Usuario): Promise<Poliza[]> {
-    await this.suspenderVencidas();
+    await actualizarVencidos(this.polizaRepo.manager);
     const polizas = await this.polizaRepo.find({
       relations: ['asegurado', 'bien', 'productor', 'compania'],
       order: { vigenciaFin: 'DESC' },
@@ -53,6 +54,7 @@ export class PolizasService {
   }
 
   async findOne(id: string, usuario: Usuario): Promise<Poliza> {
+    await actualizarVencidos(this.polizaRepo.manager);
     const poliza = await this.polizaRepo.findOne({
       where: { id },
       relations: ['asegurado', 'bien', 'productor', 'compania'],
@@ -130,6 +132,9 @@ export class PolizasService {
 
   async update(id: string, dto: UpdatePolizaDto, usuario: Usuario): Promise<Poliza> {
     const poliza = await this.findOne(id, usuario);
+    if (dto.estado === EstadoPoliza.ACTIVA && this.estaVencida(poliza)) {
+      throw new BadRequestException('La vigencia terminó: para reactivar la póliza hay que renovarla');
+    }
 
     Object.assign(poliza, {
       estado: dto.estado ?? poliza.estado,
@@ -138,6 +143,46 @@ export class PolizasService {
       periodicidadRefacturacion: dto.periodicidadRefacturacion ?? poliza.periodicidadRefacturacion,
     });
     return this.polizaRepo.save(poliza);
+  }
+
+  /**
+   * Extiende la vigencia de la póliza y lo asienta como endoso, que conserva el historial.
+   * La póliza que se había suspendido al terminar su vigencia vuelve a estar activa.
+   */
+  async renovar(id: string, dto: RenovarPolizaDto, usuario: Usuario): Promise<Poliza> {
+    const poliza = await this.findOne(id, usuario);
+    if (poliza.estado === EstadoPoliza.ANULADA) {
+      throw new BadRequestException('Una póliza anulada no se puede renovar');
+    }
+    const finActual = String(poliza.vigenciaFin).slice(0, 10);
+    const finNuevo = dto.vigenciaFin.slice(0, 10);
+    if (finNuevo <= finActual || finNuevo < hoyISO()) {
+      throw new BadRequestException('La nueva vigencia debe terminar después de la actual y no puede estar vencida');
+    }
+
+    await this.polizaRepo.manager.transaction(async (tx) => {
+      const { affected } = await tx.update(
+        Poliza,
+        { id, vigenciaFin: poliza.vigenciaFin },
+        { vigenciaFin: finNuevo as unknown as Date, estado: this.estaVencida(poliza) ? EstadoPoliza.ACTIVA : poliza.estado },
+      );
+      if (!affected) throw new ConflictException('La póliza ya fue renovada');
+
+      const endoso = tx.create(Endoso, {
+        numeroEndoso: dto.numeroEndoso,
+        tipoModificacion: `Renovación hasta el ${finNuevo.split('-').reverse().join('/')}`,
+        fechaEmision: new Date(dto.fechaEmision),
+        importeActualizado: dto.importeActualizado ?? null,
+        sumaAseguradaActualizada: dto.sumaAseguradaActualizada ?? null,
+        poliza,
+      });
+      await guardarEndoso(tx, endoso);
+    });
+    return this.findOne(id, usuario);
+  }
+
+  private estaVencida(poliza: Poliza): boolean {
+    return String(poliza.vigenciaFin).slice(0, 10) < hoyISO();
   }
 
   async createEndoso(polizaId: string, dto: CreateEndosoDto, usuario: Usuario): Promise<Endoso> {
@@ -162,19 +207,6 @@ export class PolizasService {
       where: { poliza: { id: polizaId } },
       order: { fechaEmision: 'DESC' },
     });
-  }
-
-  /**
-   * Marca como SUSPENDIDA cualquier póliza ACTIVA cuya vigenciaFin < hoy.
-   * Se llama antes de lecturas para mantener consistencia sin necesitar un cron.
-   */
-  private async suspenderVencidas(): Promise<void> {
-    // Columna `date` en PG no tiene hora — comparar como string YYYY-MM-DD
-    const hoy = hoyISO(); // '2025-07-28'
-    await this.polizaRepo.update(
-      { estado: EstadoPoliza.ACTIVA, vigenciaFin: LessThan(hoy) as unknown as Date },
-      { estado: EstadoPoliza.SUSPENDIDA },
-    );
   }
 
   private checkAccess(poliza: Poliza, usuario: Usuario): void {

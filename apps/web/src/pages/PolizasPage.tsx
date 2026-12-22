@@ -12,7 +12,7 @@ import { Campo, PieFormulario } from '@/components/Campo';
 import { Datos, Encabezado, Filtrado, Mensaje, Volver } from '@/components/Pagina';
 import { DocumentosDe, EnlaceBien, EnlaceCelda, EnlaceCompania, EnlaceProductor, FilaEnlace, SiniestrosDelBien } from '@/components/Relacionados';
 import { descripcionBien, etiqueta, nombreBien } from '@/lib/etiquetas';
-import { diasHasta, partesFecha } from '@/lib/fechas';
+import { diasHasta, hoyISO, partesFecha } from '@/lib/fechas';
 import Ventana from '@/components/Ventana';
 import { errorPdf, subirPdfEndoso } from '@/lib/documentos';
 import { cn, cls, estadoPolicaBadge } from '@/lib/cn';
@@ -58,6 +58,9 @@ const endosoSchema = z.object({
   sumaAseguradaActualizada: numeroOpcional(),
 });
 type EndosoValues = z.infer<typeof endosoSchema>;
+
+const renovarSchema = endosoSchema.omit({ tipoModificacion: true }).extend({ vigenciaFin: z.string().min(1, 'Requerido') });
+type RenovarValues = z.infer<typeof renovarSchema>;
 
 /* ── Schema cuota ────────────────────────────────────────── */
 const cuotaSchema = z.object({
@@ -254,6 +257,69 @@ function EndosoForm({ polizaId, onClose, onSinPdf }: {
 }
 
 /* ══════════════════════════════════════════════════════════
+   FORMULARIO RENOVACION
+══════════════════════════════════════════════════════════ */
+/** Un año más que el fin actual, o los que hagan falta para que no quede vencida */
+function finPropuesto(fin: string): string {
+  const [anio, mes, dia] = fin.slice(0, 10).split('-').map(Number);
+  let propuesto = '';
+  for (let n = 1; !propuesto || diasHasta(propuesto) <= 0; n++) {
+    propuesto = new Date(Date.UTC(anio + n, mes - 1, dia)).toISOString().slice(0, 10);
+  }
+  return propuesto;
+}
+
+function RenovarForm({ poliza, onClose }: { poliza: Poliza; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [serverError, setServerError] = useState<string | null>(null);
+  const { register, handleSubmit, formState: { errors } } = useForm<RenovarValues>({
+    resolver: zodResolver(renovarSchema.refine((d) => !d.vigenciaFin || d.vigenciaFin > poliza.vigenciaFin.slice(0, 10), {
+      path: ['vigenciaFin'], message: `Debe ser posterior al ${formatDate(poliza.vigenciaFin)}`,
+    })),
+    defaultValues: { vigenciaFin: finPropuesto(poliza.vigenciaFin), fechaEmision: hoyISO() },
+  });
+
+  const mutation = useMutation({
+    mutationFn: (data: RenovarValues) => api.post(`/polizas/${poliza.id}/renovar`, data),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['poliza', poliza.id] });
+      qc.invalidateQueries({ queryKey: ['endosos', poliza.id] });
+      qc.invalidateQueries({ queryKey: ['polizas'] });
+      onClose();
+    },
+    onError: (err: unknown) => {
+      setServerError((err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'No se pudo renovar la póliza.');
+    },
+  });
+
+  return (
+    <Ventana titulo="Renovar póliza" onClose={onClose}>
+      <p className="mb-5">La vigencia {diasHasta(poliza.vigenciaFin) < 0 ? 'terminó' : 'termina'} el <strong>{formatDate(poliza.vigenciaFin)}</strong>. La renovación la continúa desde ese día y queda registrada como endoso.</p>
+      <form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Campo label="Nuevo fin de vigencia *" error={errors.vigenciaFin?.message}>
+            <input type="date" className={cn(cls.input, errors.vigenciaFin && cls.inputError)} {...register('vigenciaFin')} />
+          </Campo>
+          <Campo label="Fecha de emisión *" error={errors.fechaEmision?.message}>
+            <input type="date" className={cn(cls.input, errors.fechaEmision && cls.inputError)} {...register('fechaEmision')} />
+          </Campo>
+          <Campo label="Número de endoso *" error={errors.numeroEndoso?.message} full>
+            <input className={cn(cls.input, errors.numeroEndoso && cls.inputError)} {...register('numeroEndoso')} />
+          </Campo>
+          <Campo label="Nuevo importe de cuota" error={errors.importeActualizado?.message}>
+            <input type="number" placeholder={String(Number(poliza.importeCuotaVigente))} className={cls.input} {...register('importeActualizado')} />
+          </Campo>
+          <Campo label="Nueva suma asegurada" error={errors.sumaAseguradaActualizada?.message}>
+            <input type="number" className={cls.input} {...register('sumaAseguradaActualizada')} />
+          </Campo>
+        </div>
+        <PieFormulario onClose={onClose} guardando={mutation.isPending} error={serverError} texto="Renovar" />
+      </form>
+    </Ventana>
+  );
+}
+
+/* ══════════════════════════════════════════════════════════
    FORMULARIO CUOTA
 ══════════════════════════════════════════════════════════ */
 function CuotaForm({ polizaId, onClose }: { polizaId: string; onClose: () => void }) {
@@ -296,6 +362,7 @@ function CuotaForm({ polizaId, onClose }: { polizaId: string; onClose: () => voi
 function PolizaDetalle({ id }: { id: string }) {
   const [showEndoso, setShowEndoso] = useState(false);
   const [showCuota, setShowCuota] = useState(false);
+  const [showRenovar, setShowRenovar] = useState(false);
   const [endosoAbierto, setEndosoAbierto] = useState<Endoso | null>(null);
   const [sinPdf, setSinPdf] = useState(false);
   const qc = useQueryClient();
@@ -331,6 +398,8 @@ function PolizaDetalle({ id }: { id: string }) {
   if (!poliza) return <><Volver to="/polizas">Pólizas</Volver><Mensaje>Póliza no encontrada.</Mensaje></>;
 
   const activa = poliza.estado === EstadoPoliza.ACTIVA;
+  const faltan = diasHasta(poliza.vigenciaFin);
+  const renovable = canManage && poliza.estado !== EstadoPoliza.ANULADA && faltan <= 30;
   const ordenCuotas = [...cuotas].sort((a, b) => a.fechaVencimiento.localeCompare(b.fechaVencimiento));
   const ordenEndosos = [...endosos].sort((a, b) => b.fechaEmision.localeCompare(a.fechaEmision));
   const datosSiniestro = new URLSearchParams({ asegurado: poliza.asegurado.id, bien: poliza.bien.id, compania: poliza.compania.id });
@@ -362,11 +431,14 @@ function PolizaDetalle({ id }: { id: string }) {
             <p className="cifra">{formatImporte(poliza.importeCuotaVigente)}</p>
           </div>
           <div className="flex flex-col gap-2.5">
+            {renovable && (
+              <button type="button" className={cn(cls.btn, cls.btnMd, cls.btnPrimary)} onClick={() => setShowRenovar(true)}>Renovar póliza</button>
+            )}
             {canManage && (
-              <button type="button" className={cn(cls.btn, cls.btnMd, cls.btnPrimary)} onClick={() => setShowEndoso(true)}>Agregar endoso</button>
+              <button type="button" className={cn(cls.btn, cls.btnMd, renovable ? cls.btnSecond : cls.btnPrimary)} onClick={() => setShowEndoso(true)}>Agregar endoso</button>
             )}
             <Link to={`/siniestros/nuevo?${datosSiniestro}`} className={cn(cls.btn, cls.btnMd, canManage ? cls.btnSecond : cls.btnPrimary, 'hover:bg-suave')}>Nuevo siniestro</Link>
-            {canManage && poliza.estado !== EstadoPoliza.ANULADA && (
+            {canManage && poliza.estado !== EstadoPoliza.ANULADA && faltan >= 0 && (
               <button type="button" disabled={patchEstado.isPending} className="enlace min-h-11"
                 onClick={() => patchEstado.mutate(activa ? EstadoPoliza.SUSPENDIDA : EstadoPoliza.ACTIVA)}>
                 {activa ? 'Suspender póliza' : 'Reactivar póliza'}
@@ -414,6 +486,7 @@ function PolizaDetalle({ id }: { id: string }) {
 
       {endosoAbierto && <EndosoDetalle endoso={endosoAbierto} poliza={poliza} sinPdf={sinPdf} onClose={() => { setEndosoAbierto(null); setSinPdf(false); }} />}
       {showEndoso && <EndosoForm polizaId={id} onClose={() => setShowEndoso(false)} onSinPdf={(e) => { setEndosoAbierto(e); setSinPdf(true); }} />}
+      {showRenovar && <RenovarForm poliza={poliza} onClose={() => setShowRenovar(false)} />}
       {showCuota && <CuotaForm polizaId={id} onClose={() => setShowCuota(false)} />}
     </div>
   );
@@ -500,7 +573,7 @@ function CuotaCelda({ cuota, onPagar }: { cuota: Cuota; onPagar?: () => void }) 
       <span>{etiqueta(cuota.estado)}</span>
       <span className={cn('text-[15px]', !conProblema && 'text-mut')}>Cuota {cuota.numeroCuota}, día {dia}</span>
       <span className="font-bold">{formatImporte(cuota.importe)}</span>
-      {pendiente && onPagar && <button type="button" onClick={onPagar} className="enlace mt-1 min-h-11 self-start text-[15px]">Marcar pagada</button>}
+      {cuota.estado !== EstadoCuota.PAGADA && onPagar && <button type="button" onClick={onPagar} className={cn('enlace mt-1 min-h-11 self-start text-[15px]', conProblema && 'hover:text-current')}>Marcar pagada</button>}
     </li>
   );
 }

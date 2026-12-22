@@ -20,3 +20,9 @@ export function enDias(dias: number): string {
   if (dias > 1) return `En ${dias} días`;
   return dias === -1 ? 'Venció ayer' : `Venció hace ${-dias} días`;
 }
+
+/** Hoy como 'YYYY-MM-DD' en la hora local */
+export function hoyISO(): string {
+  const h = new Date();
+  return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`;
+}

@@ -11,7 +11,12 @@ export function hoyISO(): string {
 
 /** Fecha de hoy (en Argentina) más N días, como 'YYYY-MM-DD' */
 export function hoyMasDiasISO(dias: number): string {
-  const d = new Date(`${hoyISO()}T00:00:00Z`);
+  return sumarDiasISO(hoyISO(), dias);
+}
+
+/** 'YYYY-MM-DD' más N días */
+export function sumarDiasISO(fecha: string, dias: number): string {
+  const d = new Date(`${fecha}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + dias);
   return d.toISOString().slice(0, 10);
 }

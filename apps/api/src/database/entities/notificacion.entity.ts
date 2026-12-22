@@ -12,7 +12,12 @@ export type TipoNotificacion =
   | 'comentario_reclamo'
   | 'estado_reclamo'
   | 'comentario_siniestro'
-  | 'estado_siniestro';
+  | 'estado_siniestro'
+  | 'cuota_por_vencer'
+  | 'cuota_impaga'
+  | 'fin_gracia'
+  | 'poliza_por_vencer'
+  | 'poliza_vencida';
 
 @Entity('notificaciones')
 export class Notificacion {
