@@ -23,6 +23,8 @@ import { ARCHIVO_URL_PREFIX, UPLOADS_DIR } from './archivos';
 /** Entidades a las que el asegurado puede adjuntar archivos (las suyas) */
 const ENTIDADES_DEL_ASEGURADO = [EntidadDocumento.SINIESTRO, EntidadDocumento.RECLAMO];
 
+type EntidadCargada = Asegurado | BienAsegurado | Poliza | Cuota | Siniestro | Reclamo;
+
 @Injectable()
 export class DocumentosService {
   constructor(
@@ -47,9 +49,7 @@ export class DocumentosService {
     entidadId: string,
     usuario: Usuario,
   ): Promise<Documento[]> {
-    if (ENTIDADES_DEL_ASEGURADO.includes(entidad)) {
-      await this.checkAccesoTramite(entidad, entidadId, usuario);
-    }
+    this.checkAcceso(entidad, await this.loadEntidad(entidad, entidadId), usuario);
     const relationField = this.entidadToField(entidad);
     return this.documentoRepo.find({
       where: { [relationField]: { id: entidadId }, entidadVinculada: entidad },
@@ -57,9 +57,10 @@ export class DocumentosService {
     });
   }
 
-  async create(dto: CreateDocumentoDto): Promise<Documento> {
+  async create(dto: CreateDocumentoDto, usuario: Usuario): Promise<Documento> {
     const fkField = this.entidadToField(dto.entidadVinculada);
     const entidad = await this.loadEntidad(dto.entidadVinculada, dto.entidadId);
+    this.checkAcceso(dto.entidadVinculada, entidad, usuario);
 
     const documento = this.documentoRepo.create({
       tipo: dto.tipo,
@@ -81,10 +82,7 @@ export class DocumentosService {
       if (usuario.perfil === UserRole.ASEGURADO && !ENTIDADES_DEL_ASEGURADO.includes(dto.entidadVinculada)) {
         throw new ForbiddenException('Solo podés adjuntar archivos a tus siniestros y reclamos');
       }
-      if (ENTIDADES_DEL_ASEGURADO.includes(dto.entidadVinculada)) {
-        await this.checkAccesoTramite(dto.entidadVinculada, dto.entidadId, usuario);
-      }
-      return await this.create({ ...dto, archivoUrl: ARCHIVO_URL_PREFIX + archivo.filename });
+      return await this.create({ ...dto, archivoUrl: ARCHIVO_URL_PREFIX + archivo.filename }, usuario);
     } catch (err) {
       // Si no se registra el documento, no dejar el archivo huérfano en disco
       await unlink(archivo.path).catch(() => {});
@@ -96,56 +94,94 @@ export class DocumentosService {
   async getRutaArchivo(nombre: string, usuario: Usuario): Promise<string> {
     const documento = await this.documentoRepo.findOne({
       where: { archivoUrl: ARCHIVO_URL_PREFIX + nombre },
-      relations: ['siniestro', 'reclamo'],
+      relations: ['asegurado', 'bienAsegurado', 'poliza', 'cuota', 'siniestro', 'reclamo'],
     });
     if (!documento) throw new NotFoundException('Archivo no encontrado');
 
-    const tramite = documento.siniestro ?? documento.reclamo;
-    if (tramite) {
-      await this.checkAccesoTramite(documento.entidadVinculada, tramite.id, usuario);
-    } else if (usuario.perfil === UserRole.ASEGURADO) {
+    const vinculada =
+      documento.asegurado ??
+      documento.bienAsegurado ??
+      documento.poliza ??
+      documento.cuota ??
+      documento.siniestro ??
+      documento.reclamo;
+    if (vinculada) {
+      const entidad = await this.loadEntidad(documento.entidadVinculada, vinculada.id);
+      this.checkAcceso(documento.entidadVinculada, entidad, usuario);
+    } else if (usuario.perfil !== UserRole.ORGANIZADOR) {
       throw new ForbiddenException('No tenés acceso a este archivo');
     }
     return join(UPLOADS_DIR, nombre);
   }
 
   /**
-   * Mismas reglas que siniestros y reclamos: el asegurado solo accede a los
-   * suyos y el productor a los de su cartera.
+   * El asegurado solo accede a lo suyo y el productor a lo de su cartera.
+   * La entidad debe venir de loadEntidad, que carga las relaciones necesarias.
    */
-  private async checkAccesoTramite(
-    entidad: EntidadDocumento,
-    id: string,
-    usuario: Usuario,
-  ): Promise<void> {
-    const opciones = { where: { id }, relations: ['asegurado', 'productor'] };
-    const tramite: Siniestro | Reclamo | null =
-      entidad === EntidadDocumento.SINIESTRO
-        ? await this.siniestroRepo.findOne(opciones)
-        : await this.reclamoRepo.findOne(opciones);
-    if (!tramite) throw new NotFoundException(`Entidad ${entidad} con id ${id} no encontrada`);
+  private checkAcceso(entidad: EntidadDocumento, cargada: EntidadCargada, usuario: Usuario): void {
+    const { aseguradoId, productorId } = this.getTitulares(entidad, cargada);
 
-    if (usuario.perfil === UserRole.ASEGURADO && tramite.asegurado?.id !== usuario.asegurado?.id) {
-      throw new ForbiddenException(`Solo podés acceder a tus propios ${entidad}s`);
+    if (usuario.perfil === UserRole.ASEGURADO && (!aseguradoId || aseguradoId !== usuario.asegurado?.id)) {
+      throw new ForbiddenException('Solo podés acceder a tu propia información');
     }
-    if (usuario.perfil === UserRole.PRODUCTOR && tramite.productor?.id !== usuario.productor?.id) {
-      throw new ForbiddenException(`Este ${entidad} no pertenece a tu cartera`);
+    if (usuario.perfil === UserRole.PRODUCTOR && (!productorId || productorId !== usuario.productor?.id)) {
+      throw new ForbiddenException('La entidad vinculada no pertenece a tu cartera');
     }
   }
 
-  private async loadEntidad(entidad: EntidadDocumento, id: string): Promise<object> {
-    const repos: Record<EntidadDocumento, Repository<object>> = {
-      [EntidadDocumento.ASEGURADO]: this.aseguradoRepo,
-      [EntidadDocumento.BIEN]: this.bienRepo,
-      [EntidadDocumento.POLIZA]: this.polizaRepo,
-      [EntidadDocumento.CUOTA]: this.cuotaRepo,
-      [EntidadDocumento.SINIESTRO]: this.siniestroRepo,
-      [EntidadDocumento.RECLAMO]: this.reclamoRepo,
-    };
-    const repo = repos[entidad];
-    if (!repo) throw new BadRequestException(`Entidad '${entidad}' no soportada`);
+  private getTitulares(
+    entidad: EntidadDocumento,
+    cargada: EntidadCargada,
+  ): { aseguradoId?: string; productorId?: string } {
+    switch (entidad) {
+      case EntidadDocumento.ASEGURADO: {
+        const asegurado = cargada as Asegurado;
+        return { aseguradoId: asegurado.id, productorId: asegurado.productor?.id };
+      }
+      case EntidadDocumento.BIEN: {
+        const { asegurado } = cargada as BienAsegurado;
+        return { aseguradoId: asegurado?.id, productorId: asegurado?.productor?.id };
+      }
+      case EntidadDocumento.CUOTA: {
+        const { poliza } = cargada as Cuota;
+        return { aseguradoId: poliza?.asegurado?.id, productorId: poliza?.productor?.id };
+      }
+      default: {
+        const { asegurado, productor } = cargada as Poliza | Siniestro | Reclamo;
+        return { aseguradoId: asegurado?.id, productorId: productor?.id };
+      }
+    }
+  }
 
-    const found = await repo.findOne({ where: { id } } as Parameters<typeof repo.findOne>[0]);
+  private async loadEntidad(entidad: EntidadDocumento, id: string): Promise<EntidadCargada> {
+    const where = { id };
+    const conTitulares = { where, relations: ['asegurado', 'productor'] };
+    let found: EntidadCargada | null;
+    switch (entidad) {
+      case EntidadDocumento.ASEGURADO:
+        found = await this.aseguradoRepo.findOne({ where, relations: ['productor'] });
+        break;
+      case EntidadDocumento.BIEN:
+        found = await this.bienRepo.findOne({ where, relations: ['asegurado', 'asegurado.productor'] });
+        break;
+      case EntidadDocumento.POLIZA:
+        found = await this.polizaRepo.findOne(conTitulares);
+        break;
+      case EntidadDocumento.CUOTA:
+        found = await this.cuotaRepo.findOne({
+          where,
+          relations: ['poliza', 'poliza.asegurado', 'poliza.productor'],
+        });
+        break;
+      case EntidadDocumento.SINIESTRO:
+        found = await this.siniestroRepo.findOne(conTitulares);
+        break;
+      case EntidadDocumento.RECLAMO:
+        found = await this.reclamoRepo.findOne(conTitulares);
+        break;
+      default:
+        throw new BadRequestException(`Entidad '${String(entidad)}' no soportada`);
+    }
     if (!found) throw new NotFoundException(`Entidad ${entidad} con id ${id} no encontrada`);
     return found;
   }

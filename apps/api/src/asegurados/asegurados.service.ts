@@ -36,12 +36,19 @@ export class AseguradosService {
   ) {}
 
   async findAll(usuario: Usuario, search?: string): Promise<Asegurado[]> {
+    // Sin vínculo no hay cartera ni ficha propia. Cortar acá es necesario: TypeORM
+    // ignora las condiciones con `undefined` y devolvería todos los asegurados.
+    if (usuario.perfil === UserRole.PRODUCTOR && !usuario.productor) return [];
+    if (usuario.perfil === UserRole.ASEGURADO && !usuario.asegurado) return [];
+
     // El filtro de cartera se aplica en la query (no en memoria) para evitar
     // traer filas de otros productores y descartarlas después.
-    const cartFilter =
-      usuario.perfil === UserRole.PRODUCTOR
-        ? { productor: { id: usuario.productor?.id } }
-        : undefined;
+    let cartFilter: object | undefined;
+    if (usuario.perfil === UserRole.PRODUCTOR) {
+      cartFilter = { productor: { id: usuario.productor?.id } };
+    } else if (usuario.perfil === UserRole.ASEGURADO) {
+      cartFilter = { id: usuario.asegurado?.id };
+    }
 
     let where: object | object[];
     if (search) {

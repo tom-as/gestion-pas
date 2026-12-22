@@ -4,6 +4,9 @@ export class InitialSchema1000000000000 implements MigrationInterface {
   name = 'InitialSchema1000000000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
+    // Base creada en desarrollo con `synchronize`: el esquema inicial ya existe
+    if (await queryRunner.hasTable('organizadores')) return;
+
     // ── Enum types ────────────────────────────────────────────────────
     await queryRunner.query(`CREATE TYPE "user_role_enum" AS ENUM ('organizador', 'productor', 'asegurado')`);
     await queryRunner.query(`CREATE TYPE "user_status_enum" AS ENUM ('activo', 'inactivo')`);

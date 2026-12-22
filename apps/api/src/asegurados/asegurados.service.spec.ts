@@ -12,6 +12,8 @@ import { ConflictException, ForbiddenException, NotFoundException } from '@nestj
 import { AseguradosService } from './asegurados.service';
 import { Asegurado } from '../database/entities/asegurado.entity';
 import { Productor } from '../database/entities/productor.entity';
+import { Cuota } from '../database/entities/cuota.entity';
+import { Poliza } from '../database/entities/poliza.entity';
 import { Usuario } from '../database/entities/usuario.entity';
 import { UserRole, UserStatus } from '@gestion-pas/types';
 
@@ -62,10 +64,38 @@ describe('AseguradosService', () => {
         AseguradosService,
         { provide: getRepositoryToken(Asegurado), useValue: aseguradoRepo },
         { provide: getRepositoryToken(Productor), useValue: productorRepo },
+        { provide: getRepositoryToken(Cuota), useValue: mockRepo() },
+        { provide: getRepositoryToken(Poliza), useValue: mockRepo() },
       ],
     }).compile();
 
     service = module.get<AseguradosService>(AseguradosService);
+  });
+
+  // ── findAll() ───────────────────────────────────────────────────────────
+
+  describe('findAll()', () => {
+    it('el ASEGURADO solo consulta su propia ficha, también al buscar', async () => {
+      aseguradoRepo.find.mockResolvedValue([]);
+      const asegurado = Object.assign(new Asegurado(), { id: 'aseg-1' });
+      const usuario = makeUsuario(UserRole.ASEGURADO, { asegurado });
+
+      await service.findAll(usuario);
+      expect(aseguradoRepo.find.mock.calls[0][0].where).toEqual({ id: 'aseg-1' });
+
+      await service.findAll(usuario, 'a');
+      for (const cond of aseguradoRepo.find.mock.calls[1][0].where) {
+        expect(cond).toMatchObject({ id: 'aseg-1' });
+      }
+    });
+
+    it.each([UserRole.ASEGURADO, UserRole.PRODUCTOR])(
+      'un %s sin entidad vinculada no ve ningún asegurado',
+      async (perfil) => {
+        await expect(service.findAll(makeUsuario(perfil))).resolves.toEqual([]);
+        expect(aseguradoRepo.find).not.toHaveBeenCalled();
+      },
+    );
   });
 
   // ── create() ────────────────────────────────────────────────────────────

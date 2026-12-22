@@ -90,7 +90,7 @@ export class DocumentosController {
   @ApiResponse({ status: 401, description: 'No autenticado' })
   @ApiResponse({ status: 403, description: 'Solo organizador y productor pueden subir documentos' })
   @ApiResponse({ status: 404, description: 'Entidad vinculada no encontrada' })
-  create(@Body() dto: CreateDocumentoDto) {
-    return this.service.create(dto);
+  create(@Body() dto: CreateDocumentoDto, @CurrentUser() usuario: Usuario) {
+    return this.service.create(dto, usuario);
   }
 }

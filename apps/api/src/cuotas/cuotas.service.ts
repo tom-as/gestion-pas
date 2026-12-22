@@ -23,7 +23,7 @@ export class CuotasService {
   async findOne(id: string, usuario: Usuario): Promise<Cuota> {
     const cuota = await this.cuotaRepo.findOne({
       where: { id },
-      relations: ['poliza', 'poliza.productor'],
+      relations: ['poliza', 'poliza.productor', 'poliza.asegurado'],
     });
     if (!cuota) throw new NotFoundException(`Cuota ${id} no encontrada`);
     this.checkPolizaAccess(cuota.poliza, usuario);
@@ -57,7 +57,7 @@ export class CuotasService {
   async update(id: string, dto: UpdateCuotaDto, usuario: Usuario): Promise<Cuota> {
     const cuota = await this.cuotaRepo.findOne({
       where: { id },
-      relations: ['poliza', 'poliza.productor'],
+      relations: ['poliza', 'poliza.productor', 'poliza.asegurado'],
     });
     if (!cuota) throw new NotFoundException(`Cuota ${id} no encontrada`);
     this.checkPolizaAccess(cuota.poliza, usuario);
@@ -88,13 +88,16 @@ export class CuotasService {
     if (usuario.perfil === UserRole.PRODUCTOR) {
       return cuotas.filter((c) => c.poliza?.productor?.id === usuario.productor?.id);
     }
+    if (usuario.perfil === UserRole.ASEGURADO) {
+      return cuotas.filter((c) => c.poliza?.asegurado?.id === usuario.asegurado?.id);
+    }
     return cuotas;
   }
 
   private async loadPoliza(polizaId: string): Promise<Poliza> {
     const poliza = await this.polizaRepo.findOne({
       where: { id: polizaId },
-      relations: ['productor'],
+      relations: ['productor', 'asegurado'],
     });
     if (!poliza) throw new NotFoundException(`Póliza ${polizaId} no encontrada`);
     return poliza;
@@ -106,6 +109,12 @@ export class CuotasService {
       poliza.productor?.id !== usuario.productor?.id
     ) {
       throw new ForbiddenException('Esta póliza no pertenece a tu cartera');
+    }
+    if (
+      usuario.perfil === UserRole.ASEGURADO &&
+      poliza.asegurado?.id !== usuario.asegurado?.id
+    ) {
+      throw new ForbiddenException('Solo podés acceder a las cuotas de tus propias pólizas');
     }
   }
 }
