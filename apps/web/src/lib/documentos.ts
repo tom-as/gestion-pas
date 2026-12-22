@@ -12,6 +12,7 @@ export const TIPO_DOCUMENTO: Record<TipoDocumento, string> = {
   [TipoDocumento.FOTOGRAFIA_DANOS]: 'Fotografía de daños',
   [TipoDocumento.DOCUMENTACION_PERSONAL]: 'Documentación personal',
   [TipoDocumento.FACTURA_ACCESORIOS]: 'Factura de accesorios',
+  [TipoDocumento.ENDOSO]: 'Endoso',
 };
 
 /** Archivos subidos a nuestro servidor (desde la app): requieren el JWT para descargarse */
@@ -33,4 +34,21 @@ export async function abrirDocumento(url: string) {
     pestania?.close();
     alert('No se pudo abrir el archivo.');
   }
+}
+
+/** Motivo por el que no se puede subir el archivo, o null si está bien */
+export function errorPdf(archivo: File): string | null {
+  if (archivo.type !== 'application/pdf') return 'El archivo tiene que ser un PDF.';
+  if (archivo.size > 10 * 1024 * 1024) return 'El PDF supera los 10 MB.';
+  return null;
+}
+
+export function subirPdfEndoso(endosoId: string, archivo: File) {
+  const form = new FormData();
+  form.append('tipo', TipoDocumento.ENDOSO);
+  form.append('entidadVinculada', EntidadDocumento.ENDOSO);
+  form.append('entidadId', endosoId);
+  form.append('tramiteContexto', archivo.name.slice(-300));
+  form.append('archivo', archivo);
+  return api.post('/documentos/archivo', form);
 }

@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { EntidadDocumento, TipoDocumento } from '@gestion-pas/types';
 import api from '../lib/api';
 import { useAuthContext } from '../context/AuthContext';
+import { abrirDocumento, API_ORIGIN, esArchivoPropio, TIPO_LABEL, type Documento } from '../lib/documentos';
 import { formatDate } from '../lib/format';
 import Boton from './Boton';
 import { Campo, Chips, Entrada } from './Formulario';
@@ -13,14 +14,6 @@ import Texto from './Texto';
 import { colors, MARGEN, TOQUE } from '../theme/tokens';
 
 /* ── Tipos ───────────────────────────────────────────────────────────────── */
-
-interface Documento {
-  id: string;
-  tipo: TipoDocumento;
-  archivoUrl: string;
-  tramiteContexto: string | null;
-  fechaIncorporacion: string;
-}
 
 interface Props {
   entidad: EntidadDocumento.SINIESTRO | EntidadDocumento.RECLAMO;
@@ -31,14 +24,6 @@ interface FotoElegida {
   uri: string;
   mimeType: string;
 }
-
-const TIPO_LABEL: Record<TipoDocumento, string> = {
-  [TipoDocumento.FOTOGRAFIA_DANOS]: 'Fotografía de daños',
-  [TipoDocumento.DOCUMENTACION_PERSONAL]: 'Documentación personal',
-  [TipoDocumento.COMPROBANTE_PAGO]: 'Comprobante de pago',
-  [TipoDocumento.FACTURA_ACCESORIOS]: 'Factura de accesorios',
-  [TipoDocumento.POLIZA]: 'Póliza',
-};
 
 const TIPOS_POR_ENTIDAD: Record<Props['entidad'], TipoDocumento[]> = {
   [EntidadDocumento.SINIESTRO]: [
@@ -54,11 +39,6 @@ const TIPOS_POR_ENTIDAD: Record<Props['entidad'], TipoDocumento[]> = {
 };
 
 /* ── URLs de archivos ────────────────────────────────────────────────────── */
-
-/** Archivos guardados en nuestro servidor: archivoUrl es relativa ("/api/documentos/archivo/…") */
-const esArchivoPropio = (url: string) => url.startsWith('/api/');
-
-const API_ORIGIN = (process.env.EXPO_PUBLIC_API_URL ?? '').replace(/\/api\/?$/, '');
 
 const esImagen = (url: string) => /\.(jpe?g|png)$/i.test(url);
 
@@ -159,15 +139,8 @@ export default function AdjuntosSection({ entidad, entidadId }: Props) {
   };
 
   const abrir = (d: Documento) => {
-    if (!esArchivoPropio(d.archivoUrl)) {
-      Linking.openURL(d.archivoUrl).catch(() =>
-        Alert.alert('No se pudo abrir', 'El enlace del documento no es válido.'),
-      );
-    } else if (esImagen(d.archivoUrl)) {
-      setAmpliada(d.archivoUrl);
-    } else {
-      Alert.alert('Documento PDF', 'Los archivos PDF se pueden abrir desde la versión web.');
-    }
+    if (esArchivoPropio(d.archivoUrl) && esImagen(d.archivoUrl)) setAmpliada(d.archivoUrl);
+    else abrirDocumento(d.archivoUrl);
   };
 
   const fuenteImagen = (url: string) => ({

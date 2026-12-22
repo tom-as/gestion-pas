@@ -6,6 +6,7 @@ import { Documento } from '../database/entities/documento.entity';
 import { Asegurado } from '../database/entities/asegurado.entity';
 import { BienAsegurado } from '../database/entities/bien-asegurado.entity';
 import { Poliza } from '../database/entities/poliza.entity';
+import { Endoso } from '../database/entities/endoso.entity';
 import { Cuota } from '../database/entities/cuota.entity';
 import { Siniestro } from '../database/entities/siniestro.entity';
 import { Reclamo } from '../database/entities/reclamo.entity';
@@ -20,6 +21,7 @@ import { Reclamo } from '../database/entities/reclamo.entity';
       Cuota,
       Siniestro,
       Reclamo,
+      Endoso,
     ]),
   ],
   controllers: [DocumentosController],

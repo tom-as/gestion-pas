@@ -87,6 +87,7 @@ export enum TipoDocumento {
   FOTOGRAFIA_DANOS = 'fotografia_danos',
   DOCUMENTACION_PERSONAL = 'documentacion_personal',
   FACTURA_ACCESORIOS = 'factura_accesorios',
+  ENDOSO = 'endoso',
 }
 
 // Entidad vinculada al documento (referencia polimórfica)
@@ -97,4 +98,5 @@ export enum EntidadDocumento {
   CUOTA = 'cuota',
   SINIESTRO = 'siniestro',
   RECLAMO = 'reclamo',
+  ENDOSO = 'endoso',
 }

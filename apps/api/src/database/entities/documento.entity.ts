@@ -10,6 +10,7 @@ import { EntidadDocumento, TipoDocumento } from '@gestion-pas/types';
 import { Asegurado } from './asegurado.entity';
 import { BienAsegurado } from './bien-asegurado.entity';
 import { Poliza } from './poliza.entity';
+import { Endoso } from './endoso.entity';
 import { Cuota } from './cuota.entity';
 import { Siniestro } from './siniestro.entity';
 import { Reclamo } from './reclamo.entity';
@@ -67,4 +68,8 @@ export class Documento {
   @ManyToOne(() => Reclamo, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'reclamo_id' })
   reclamo: Reclamo | null;
+
+  @ManyToOne(() => Endoso, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'endoso_id' })
+  endoso: Endoso | null;
 }

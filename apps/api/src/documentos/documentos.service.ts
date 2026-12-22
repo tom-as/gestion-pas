@@ -12,6 +12,7 @@ import { Documento } from '../database/entities/documento.entity';
 import { Asegurado } from '../database/entities/asegurado.entity';
 import { BienAsegurado } from '../database/entities/bien-asegurado.entity';
 import { Poliza } from '../database/entities/poliza.entity';
+import { Endoso } from '../database/entities/endoso.entity';
 import { Cuota } from '../database/entities/cuota.entity';
 import { Siniestro } from '../database/entities/siniestro.entity';
 import { Reclamo } from '../database/entities/reclamo.entity';
@@ -23,7 +24,7 @@ import { ARCHIVO_URL_PREFIX, UPLOADS_DIR } from './archivos';
 /** Entidades a las que el asegurado puede adjuntar archivos (las suyas) */
 const ENTIDADES_DEL_ASEGURADO = [EntidadDocumento.SINIESTRO, EntidadDocumento.RECLAMO];
 
-type EntidadCargada = Asegurado | BienAsegurado | Poliza | Cuota | Siniestro | Reclamo;
+type EntidadCargada = Asegurado | BienAsegurado | Poliza | Cuota | Siniestro | Reclamo | Endoso;
 
 @Injectable()
 export class DocumentosService {
@@ -42,6 +43,8 @@ export class DocumentosService {
     private readonly siniestroRepo: Repository<Siniestro>,
     @InjectRepository(Reclamo)
     private readonly reclamoRepo: Repository<Reclamo>,
+    @InjectRepository(Endoso)
+    private readonly endosoRepo: Repository<Endoso>,
   ) {}
 
   async findByEntidad(
@@ -82,6 +85,9 @@ export class DocumentosService {
       if (usuario.perfil === UserRole.ASEGURADO && !ENTIDADES_DEL_ASEGURADO.includes(dto.entidadVinculada)) {
         throw new ForbiddenException('Solo podés adjuntar archivos a tus siniestros y reclamos');
       }
+      if (dto.entidadVinculada === EntidadDocumento.ENDOSO && archivo.mimetype !== 'application/pdf') {
+        throw new BadRequestException('El endoso se adjunta en PDF');
+      }
       return await this.create({ ...dto, archivoUrl: ARCHIVO_URL_PREFIX + archivo.filename }, usuario);
     } catch (err) {
       // Si no se registra el documento, no dejar el archivo huérfano en disco
@@ -94,7 +100,7 @@ export class DocumentosService {
   async getRutaArchivo(nombre: string, usuario: Usuario): Promise<string> {
     const documento = await this.documentoRepo.findOne({
       where: { archivoUrl: ARCHIVO_URL_PREFIX + nombre },
-      relations: ['asegurado', 'bienAsegurado', 'poliza', 'cuota', 'siniestro', 'reclamo'],
+      relations: ['asegurado', 'bienAsegurado', 'poliza', 'cuota', 'siniestro', 'reclamo', 'endoso'],
     });
     if (!documento) throw new NotFoundException('Archivo no encontrado');
 
@@ -104,7 +110,8 @@ export class DocumentosService {
       documento.poliza ??
       documento.cuota ??
       documento.siniestro ??
-      documento.reclamo;
+      documento.reclamo ??
+      documento.endoso;
     if (vinculada) {
       const entidad = await this.loadEntidad(documento.entidadVinculada, vinculada.id);
       this.checkAcceso(documento.entidadVinculada, entidad, usuario);
@@ -142,8 +149,9 @@ export class DocumentosService {
         const { asegurado } = cargada as BienAsegurado;
         return { aseguradoId: asegurado?.id, productorId: asegurado?.productor?.id };
       }
-      case EntidadDocumento.CUOTA: {
-        const { poliza } = cargada as Cuota;
+      case EntidadDocumento.CUOTA:
+      case EntidadDocumento.ENDOSO: {
+        const { poliza } = cargada as Cuota | Endoso;
         return { aseguradoId: poliza?.asegurado?.id, productorId: poliza?.productor?.id };
       }
       default: {
@@ -156,6 +164,7 @@ export class DocumentosService {
   private async loadEntidad(entidad: EntidadDocumento, id: string): Promise<EntidadCargada> {
     const where = { id };
     const conTitulares = { where, relations: ['asegurado', 'productor'] };
+    const conPoliza = { where, relations: ['poliza', 'poliza.asegurado', 'poliza.productor'] };
     let found: EntidadCargada | null;
     switch (entidad) {
       case EntidadDocumento.ASEGURADO:
@@ -168,10 +177,10 @@ export class DocumentosService {
         found = await this.polizaRepo.findOne(conTitulares);
         break;
       case EntidadDocumento.CUOTA:
-        found = await this.cuotaRepo.findOne({
-          where,
-          relations: ['poliza', 'poliza.asegurado', 'poliza.productor'],
-        });
+        found = await this.cuotaRepo.findOne(conPoliza);
+        break;
+      case EntidadDocumento.ENDOSO:
+        found = await this.endosoRepo.findOne(conPoliza);
         break;
       case EntidadDocumento.SINIESTRO:
         found = await this.siniestroRepo.findOne(conTitulares);
@@ -194,6 +203,7 @@ export class DocumentosService {
       [EntidadDocumento.CUOTA]: 'cuota',
       [EntidadDocumento.SINIESTRO]: 'siniestro',
       [EntidadDocumento.RECLAMO]: 'reclamo',
+      [EntidadDocumento.ENDOSO]: 'endoso',
     };
     return map[entidad];
   }

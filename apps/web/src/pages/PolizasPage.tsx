@@ -14,6 +14,7 @@ import { DocumentosDe, EnlaceBien, EnlaceCelda, EnlaceCompania, EnlaceProductor,
 import { descripcionBien, etiqueta, nombreBien } from '@/lib/etiquetas';
 import { diasHasta, partesFecha } from '@/lib/fechas';
 import Ventana from '@/components/Ventana';
+import { errorPdf, subirPdfEndoso } from '@/lib/documentos';
 import { cn, cls, estadoPolicaBadge } from '@/lib/cn';
 import { useAuth } from '@/context/AuthContext';
 
@@ -192,20 +193,31 @@ function PolizaForm({ onClose }: { onClose: () => void }) {
 /* ══════════════════════════════════════════════════════════
    FORMULARIO ENDOSO
 ══════════════════════════════════════════════════════════ */
-function EndosoForm({ polizaId, onClose }: { polizaId: string; onClose: () => void }) {
+function EndosoForm({ polizaId, onClose, onSinPdf }: {
+  polizaId: string; onClose: () => void;
+  /** El endoso se registró pero su PDF no se pudo subir */
+  onSinPdf: (endoso: Endoso) => void;
+}) {
   const qc = useQueryClient();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [pdf, setPdf] = useState<File | null>(null);
+  const problemaPdf = pdf && errorPdf(pdf);
   const { register, handleSubmit, formState: { errors, isSubmitting } } =
     useForm<EndosoValues>({ resolver: zodResolver(endosoSchema) });
 
   const mutation = useMutation({
-    mutationFn: (data: EndosoValues) => api.post(`/polizas/${polizaId}/endosos`, data),
-    onSuccess: () => {
+    mutationFn: async (data: EndosoValues) => {
+      const { data: endoso } = await api.post<Endoso>(`/polizas/${polizaId}/endosos`, data);
+      const subido = !pdf || await subirPdfEndoso(endoso.id, pdf).then(() => true, () => false);
+      return { endoso, subido };
+    },
+    onSuccess: ({ endoso, subido }) => {
       qc.invalidateQueries({ queryKey: ['endosos', polizaId] });
       // El endoso puede haber cambiado la cuota vigente de la póliza
       qc.invalidateQueries({ queryKey: ['poliza', polizaId] });
       qc.invalidateQueries({ queryKey: ['polizas'] });
       onClose();
+      if (!subido) onSinPdf(endoso);
     },
     onError: (err: unknown) => {
       setServerError((err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Error.');
@@ -214,7 +226,7 @@ function EndosoForm({ polizaId, onClose }: { polizaId: string; onClose: () => vo
 
   return (
     <Ventana titulo="Registrar endoso" onClose={onClose}>
-          <form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate>
+          <form onSubmit={handleSubmit((v) => { if (!problemaPdf) mutation.mutate(v); })} noValidate>
             <div className="grid gap-4 sm:grid-cols-2">
               <Campo label="Número de endoso *" error={errors.numeroEndoso?.message}>
                 <input className={cn(cls.input, errors.numeroEndoso && cls.inputError)} {...register('numeroEndoso')} />
@@ -231,8 +243,11 @@ function EndosoForm({ polizaId, onClose }: { polizaId: string; onClose: () => vo
               <Campo label="Nueva suma asegurada">
                 <input type="number" className={cls.input} {...register('sumaAseguradaActualizada')} />
               </Campo>
+              <Campo label="PDF del endoso" error={problemaPdf ?? undefined} full>
+                <input type="file" accept="application/pdf" className={cn(cls.input, problemaPdf && cls.inputError)} onChange={(e) => setPdf(e.target.files?.[0] ?? null)} />
+              </Campo>
             </div>
-            <PieFormulario onClose={onClose} guardando={isSubmitting} error={serverError} />
+            <PieFormulario onClose={onClose} guardando={isSubmitting || mutation.isPending} error={serverError} />
           </form>
     </Ventana>
   );
@@ -282,6 +297,7 @@ function PolizaDetalle({ id }: { id: string }) {
   const [showEndoso, setShowEndoso] = useState(false);
   const [showCuota, setShowCuota] = useState(false);
   const [endosoAbierto, setEndosoAbierto] = useState<Endoso | null>(null);
+  const [sinPdf, setSinPdf] = useState(false);
   const qc = useQueryClient();
   // El asegurado consulta su póliza; la gestión es del organizador y del productor
   const { isAsegurado } = useAuth();
@@ -396,15 +412,16 @@ function PolizaDetalle({ id }: { id: string }) {
         </div>
       </div>
 
-      {endosoAbierto && <EndosoDetalle endoso={endosoAbierto} poliza={poliza} onClose={() => setEndosoAbierto(null)} />}
-      {showEndoso && <EndosoForm polizaId={id} onClose={() => setShowEndoso(false)} />}
+      {endosoAbierto && <EndosoDetalle endoso={endosoAbierto} poliza={poliza} sinPdf={sinPdf} onClose={() => { setEndosoAbierto(null); setSinPdf(false); }} />}
+      {showEndoso && <EndosoForm polizaId={id} onClose={() => setShowEndoso(false)} onSinPdf={(e) => { setEndosoAbierto(e); setSinPdf(true); }} />}
       {showCuota && <CuotaForm polizaId={id} onClose={() => setShowCuota(false)} />}
     </div>
   );
 }
 
 /* ── Detalle de un endoso ────────────────────────────────── */
-function EndosoDetalle({ endoso, poliza, onClose }: { endoso: Endoso; poliza: Poliza; onClose: () => void }) {
+function EndosoDetalle({ endoso, poliza, sinPdf, onClose }: { endoso: Endoso; poliza: Poliza; sinPdf: boolean; onClose: () => void }) {
+  const { isAsegurado } = useAuth();
   return (
     <Ventana titulo={etiqueta(endoso.tipoModificacion)} onClose={onClose}>
       <Datos items={[
@@ -415,7 +432,36 @@ function EndosoDetalle({ endoso, poliza, onClose }: { endoso: Endoso; poliza: Po
         ['Nueva cuota', endoso.importeActualizado !== null ? formatImporte(endoso.importeActualizado) : 'Sin cambio'],
         ['Nueva suma asegurada', endoso.sumaAseguradaActualizada !== null ? formatImporte(endoso.sumaAseguradaActualizada) : 'Sin cambio'],
       ]} />
+      <div className="mt-8"><DocumentosDe entidad={EntidadDocumento.ENDOSO} id={endoso.id} /></div>
+      {!isAsegurado && <AdjuntarPdf endosoId={endoso.id} avisoInicial={sinPdf ? 'El endoso quedó registrado, pero no se pudo subir el PDF. Volvé a adjuntarlo.' : null} />}
     </Ventana>
+  );
+}
+
+function AdjuntarPdf({ endosoId, avisoInicial }: { endosoId: string; avisoInicial: string | null }) {
+  const qc = useQueryClient();
+  const [error, setError] = useState(avisoInicial);
+  const subir = useMutation({
+    mutationFn: (pdf: File) => subirPdfEndoso(endosoId, pdf),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['documentos', EntidadDocumento.ENDOSO, endosoId] }),
+    onError: (err: unknown) => {
+      setError((err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'No se pudo subir el PDF.');
+    },
+  });
+  const elegir = (pdf?: File) => {
+    if (!pdf) return;
+    const problema = errorPdf(pdf);
+    setError(problema);
+    if (!problema) subir.mutate(pdf);
+  };
+  return (
+    <div className="border-t border-linea pt-5">
+      {error && <p role="alert" className={cn(cls.aviso, 'mb-4')}>{error}</p>}
+      <label className={cn(cls.btn, cls.btnMd, cls.btnSecond, 'w-full cursor-pointer hover:bg-suave has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-senal sm:w-auto', subir.isPending && 'pointer-events-none opacity-45')}>
+        {subir.isPending ? 'Subiendo…' : 'Adjuntar PDF'}
+        <input type="file" accept="application/pdf" className="sr-only" disabled={subir.isPending} onChange={(e) => { elegir(e.target.files?.[0]); e.target.value = ''; }} />
+      </label>
+    </div>
   );
 }
 

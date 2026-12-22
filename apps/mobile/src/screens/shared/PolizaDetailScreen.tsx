@@ -8,6 +8,7 @@ import { diasHasta, partesFecha } from '../../lib/fechas';
 import { formatDate, formatImporte } from '../../lib/format';
 import { useSiniestrosDePoliza } from '../../hooks/useRelacionados';
 import Datos from '../../components/Datos';
+import DocumentosEndoso from '../../components/DocumentosEndoso';
 import Enlace from '../../components/Enlace';
 import ErrorState from '../../components/ErrorState';
 import { EstadoTexto } from '../../components/Estado';
@@ -114,11 +115,14 @@ export default function PolizaDetailScreen({ route, navigation }: any) {
             </View>
             </View>
             {endosoAbierto === e.id && (
+              <>
               <Datos items={[
                 ['Nueva cuota', e.importeActualizado !== null ? formatImporte(e.importeActualizado) : 'Sin cambio'],
                 ['Nueva suma asegurada', e.sumaAseguradaActualizada !== null ? formatImporte(e.sumaAseguradaActualizada) : 'Sin cambio'],
                 ['Bien', descripcionBien(poliza.bien), abrirBien],
               ]} />
+              <DocumentosEndoso endosoId={e.id} />
+              </>
             )}
           </Pressable>
         ))}

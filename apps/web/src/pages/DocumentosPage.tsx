@@ -19,6 +19,7 @@ const ENTIDAD_LABEL: Record<EntidadDocumento, string> = {
   [EntidadDocumento.ASEGURADO]: 'Asegurado',
   [EntidadDocumento.BIEN]: 'Bien',
   [EntidadDocumento.POLIZA]: 'Póliza',
+  [EntidadDocumento.ENDOSO]: 'Endoso',
   [EntidadDocumento.CUOTA]: 'Cuota',
   [EntidadDocumento.SINIESTRO]: 'Siniestro',
   [EntidadDocumento.RECLAMO]: 'Reclamo',
@@ -44,7 +45,11 @@ interface Registro {
   marca?: string | null; modelo?: string | null; patente?: string | null;
 }
 
-const LISTADO: Record<Exclude<EntidadDocumento, EntidadDocumento.CUOTA>, { url: string; texto: (r: Registro) => string }> = {
+/** Cuotas y endosos se eligen dentro de su póliza */
+type DePoliza = EntidadDocumento.CUOTA | EntidadDocumento.ENDOSO;
+const esDePoliza = (e: EntidadDocumento): e is DePoliza => e === EntidadDocumento.CUOTA || e === EntidadDocumento.ENDOSO;
+
+const LISTADO: Record<Exclude<EntidadDocumento, DePoliza>, { url: string; texto: (r: Registro) => string }> = {
   [EntidadDocumento.ASEGURADO]: { url: '/asegurados', texto: (r) => `${r.nombre}, ${r.dniCuil}` },
   [EntidadDocumento.BIEN]:      { url: '/bienes',     texto: (r) => `${descripcionBien(r as BienRef)}, de ${r.asegurado?.nombre ?? '—'}` },
   [EntidadDocumento.POLIZA]:    { url: '/polizas',    texto: (r) => `${r.numeroPoliza}, de ${r.asegurado?.nombre ?? '—'}` },
@@ -52,23 +57,27 @@ const LISTADO: Record<Exclude<EntidadDocumento, EntidadDocumento.CUOTA>, { url: 
   [EntidadDocumento.RECLAMO]:   { url: '/reclamos',   texto: (r) => `${etiqueta(r.tipo)} del ${formatDate(r.fechaApertura)}, de ${r.asegurado?.nombre ?? '—'}` },
 };
 
-function useOpciones(entidad: Exclude<EntidadDocumento, EntidadDocumento.CUOTA>): Opcion[] {
+function useOpciones(entidad: Exclude<EntidadDocumento, DePoliza>): Opcion[] {
   const { url, texto } = LISTADO[entidad];
   const { data = [] } = useQuery<Registro[]>({ queryKey: [url.slice(1)], queryFn: () => api.get(url).then((r) => r.data) });
   return data.map((r) => ({ id: r.id, texto: texto(r) }));
 }
 
-/** Las cuotas no tienen listado propio: primero se elige la póliza */
+/** Las cuotas y los endosos no tienen listado propio: primero se elige la póliza */
 function SelectorEntidad({ entidad, value, onChange, error }: {
   entidad: EntidadDocumento; value: string; onChange: (id: string) => void; error?: string;
 }) {
   const [polizaId, setPolizaId] = useState('');
-  const esCuota = entidad === EntidadDocumento.CUOTA;
-  const opciones = useOpciones(entidad === EntidadDocumento.CUOTA ? EntidadDocumento.POLIZA : entidad);
+  const opciones = useOpciones(esDePoliza(entidad) ? EntidadDocumento.POLIZA : entidad);
   const { data: cuotas = [] } = useQuery<{ id: string; numeroCuota: number; fechaVencimiento: string }[]>({
     queryKey: ['cuotas', polizaId],
     queryFn: () => api.get(`/cuotas?polizaId=${polizaId}`).then((r) => r.data),
-    enabled: esCuota && !!polizaId,
+    enabled: entidad === EntidadDocumento.CUOTA && !!polizaId,
+  });
+  const { data: endosos = [] } = useQuery<{ id: string; numeroEndoso: string; tipoModificacion: string }[]>({
+    queryKey: ['endosos', polizaId],
+    queryFn: () => api.get(`/polizas/${polizaId}/endosos`).then((r) => r.data),
+    enabled: entidad === EntidadDocumento.ENDOSO && !!polizaId,
   });
 
   const lista = (rotulo: string, valor: string, cambiar: (v: string) => void, items: Opcion[], conError?: string, inactivo = false) => (
@@ -80,11 +89,14 @@ function SelectorEntidad({ entidad, value, onChange, error }: {
     </Campo>
   );
 
-  if (!esCuota) return lista(ENTIDAD_LABEL[entidad], value, onChange, opciones, error);
+  if (!esDePoliza(entidad)) return lista(ENTIDAD_LABEL[entidad], value, onChange, opciones, error);
+  const items = entidad === EntidadDocumento.CUOTA
+    ? cuotas.map((c) => ({ id: c.id, texto: `Cuota ${c.numeroCuota}, vence el ${formatDate(c.fechaVencimiento)}` }))
+    : endosos.map((e) => ({ id: e.id, texto: `${e.numeroEndoso}, ${etiqueta(e.tipoModificacion)}` }));
   return (
     <>
       {lista('Póliza', polizaId, (v) => { setPolizaId(v); onChange(''); }, opciones)}
-      {lista('Cuota', value, onChange, cuotas.map((c) => ({ id: c.id, texto: `Cuota ${c.numeroCuota}, vence el ${formatDate(c.fechaVencimiento)}` })), error, !polizaId)}
+      {lista(ENTIDAD_LABEL[entidad], value, onChange, items, error, !polizaId)}
     </>
   );
 }
