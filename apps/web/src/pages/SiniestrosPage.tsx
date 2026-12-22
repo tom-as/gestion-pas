@@ -6,12 +6,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import api from '@/lib/api';
 import { formatDate } from '@/lib/format';
-import { EstadoSiniestro, TipoSiniestro, TipoBien } from '@gestion-pas/types';
+import { EntidadDocumento, EstadoSiniestro, TipoSiniestro, TipoBien } from '@gestion-pas/types';
 import { useAuth } from '@/context/AuthContext';
 import { cn, cls, estadoSiniestroBadge } from '@/lib/cn';
 import { Campo } from '@/components/Campo';
 import DibujoBien from '@/components/DibujoBien';
 import { Datos, Encabezado, Filtrado, Mensaje, Volver } from '@/components/Pagina';
+import { DocumentosDe, EnlaceBien, EnlaceCelda, EnlaceCompania, EnlaceProductor, FilaEnlace, PolizaDelSiniestro } from '@/components/Relacionados';
 import PasosEstado from '@/components/PasosEstado';
 import { descripcionBien, etiqueta, nombreBien } from '@/lib/etiquetas';
 import { nombreZona, ZONAS } from '@/lib/zonas';
@@ -311,7 +312,7 @@ function SiniestroDetalle({ id }: { id: string }) {
 
       <div className="flex flex-wrap gap-x-12 gap-y-8 pb-10">
         <section className="min-w-0 flex-[999_1_560px]">
-          <h1 className="titulo">{nombreBien(bien)}</h1>
+          <h1 className="titulo"><Link to={`/bienes/${bien.id}`} className="hover:underline">{nombreBien(bien)}</Link></h1>
           <p className="mb-4 mt-3 text-lg">{[bien.patente, `de ${siniestro.asegurado.nombre}`].filter(Boolean).join(', ').replace(/^de/, 'De')}</p>
           <DibujoBien tipo={bien.tipo} modelo={bien.modelo} sinDatos={esAuto && !bien.marca && !bien.modelo && zonas.length === 0} zonas={zonas} className={esAuto ? undefined : 'max-w-xl'} />
           {esAuto && (zonas.length > 0
@@ -327,8 +328,10 @@ function SiniestroDetalle({ id }: { id: string }) {
           </div>
           <Datos items={[
             ['Asegurado', <Link key="a" to={`/asegurados/${siniestro.asegurado.id}`} className="enlace">{siniestro.asegurado.nombre}</Link>],
-            ['Productor', siniestro.productor.nombre],
-            ['Compañía', siniestro.compania.nombre],
+            ['Bien', <EnlaceBien key="b" bien={bien} />],
+            ['Póliza', <PolizaDelSiniestro key="z" siniestro={siniestro} />],
+            ['Productor', <EnlaceProductor key="p" productor={siniestro.productor} />],
+            ['Compañía', <EnlaceCompania key="c" compania={siniestro.compania} />],
             ['Denuncia', siniestro.numeroDenunciaCompania],
             ['Lugar', siniestro.lugarOcurrencia],
           ]} />
@@ -370,6 +373,8 @@ function SiniestroDetalle({ id }: { id: string }) {
         </section>
       </div>
 
+      <div className="pb-10"><DocumentosDe entidad={EntidadDocumento.SINIESTRO} id={id} /></div>
+
       <CommentThread entidad="siniestros" entidadId={id} />
     </div>
   );
@@ -380,7 +385,6 @@ function SiniestroDetalle({ id }: { id: string }) {
 ══════════════════════════════════════════════════════════ */
 function SiniestrosListado() {
   const { isAsegurado } = useAuth();
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const filtroAseguradoId = searchParams.get('asegurado');
 
@@ -419,14 +423,14 @@ function SiniestrosListado() {
               <tr><td colSpan={6}>{filtroAseguradoId ? 'Este asegurado no tiene siniestros registrados.' : 'Sin siniestros registrados.'}</td></tr>
             )}
             {rows.map((s) => (
-              <tr key={s.id} className={cls.trHover} onClick={() => navigate(`/siniestros/${s.id}`)}>
+              <FilaEnlace key={s.id} to={`/siniestros/${s.id}`}>
                 <td><Link to={`/siniestros/${s.id}`}>{etiqueta(s.tipo)}</Link></td>
-                <td>{s.asegurado.nombre}</td>
-                <td>{descripcionBien(s.bien)}</td>
+                <td><EnlaceCelda to={`/asegurados/${s.asegurado.id}`}>{s.asegurado.nombre}</EnlaceCelda></td>
+                <td><EnlaceCelda to={`/bienes/${s.bien.id}`}>{descripcionBien(s.bien)}</EnlaceCelda></td>
                 <td>{formatDate(s.fechaOcurrencia)}</td>
                 <td>{s.compania.nombre}</td>
                 <td><span className={cn(cls.badge, estadoSiniestroBadge[s.estado])}>{etiqueta(s.estado)}</span></td>
-              </tr>
+              </FilaEnlace>
             ))}
           </tbody>
         </table>

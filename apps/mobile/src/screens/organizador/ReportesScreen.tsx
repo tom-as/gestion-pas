@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { EstadoPoliza, EstadoReclamo, EstadoSiniestro, UserRole } from '@gestion-pas/types';
 import api from '../../lib/api';
@@ -36,9 +36,9 @@ function Seccion({ titulo, total, vacio, children }: { titulo: string; total: nu
   );
 }
 
-function Renglon({ titulo, detalle, dato, nota, alerta }: { titulo: string; detalle?: string; dato?: string; nota?: string; alerta?: boolean }) {
+function Renglon({ titulo, detalle, dato, nota, alerta, onPress }: { titulo: string; detalle?: string; dato?: string; nota?: string; alerta?: boolean; onPress: () => void }) {
   return (
-    <View style={styles.renglon}>
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.renglon, pressed && { opacity: 0.6 }]}>
       <View style={styles.crece}>
         <Texto variante="negrita">{titulo}</Texto>
         {detalle ? <Texto variante="mut">{detalle}</Texto> : null}
@@ -47,11 +47,11 @@ function Renglon({ titulo, detalle, dato, nota, alerta }: { titulo: string; deta
         {dato ? <Texto variante="negrita">{dato}</Texto> : null}
         {nota ? <Texto variante={alerta ? 'alerta' : 'mut'}>{nota}</Texto> : null}
       </View>
-    </View>
+    </Pressable>
   );
 }
 
-export function ReportesScreen() {
+export function ReportesScreen({ navigation }: any) {
   const { user } = useAuth();
   const isOrganizador = user?.perfil === UserRole.ORGANIZADOR;
 
@@ -113,17 +113,17 @@ export function ReportesScreen() {
         <Seccion titulo="Cuotas que vencen en 30 días" total={cuotas.length} vacio="Ninguna cuota vence en los próximos 30 días.">
           {cuotas.slice(0, MAX_FILAS).map((c) => {
             const dias = diasHasta(c.fechaVencimiento);
-            return <Renglon key={c.id} titulo={c.poliza?.asegurado ?? '—'} detalle={c.poliza?.numeroPoliza} dato={formatImporte(c.importe)} nota={enDias(dias)} alerta={dias <= 7} />;
+            return <Renglon key={c.id} titulo={c.poliza?.asegurado ?? '—'} detalle={c.poliza?.numeroPoliza} dato={formatImporte(c.importe)} nota={enDias(dias)} alerta={dias <= 7} onPress={() => navigation.push('PolizaDetail', { polizaId: c.poliza.id })} />;
           })}
         </Seccion>
 
         <Seccion titulo="Pólizas por vencer en 30 días" total={porVencer.length} vacio="Ninguna póliza termina en los próximos 30 días.">
-          {porVencer.slice(0, MAX_FILAS).map((p) => <Renglon key={p.id} titulo={p.numeroPoliza} detalle={p.asegurado?.nombre} dato={formatDate(p.vigenciaFin)} />)}
+          {porVencer.slice(0, MAX_FILAS).map((p) => <Renglon key={p.id} titulo={p.numeroPoliza} detalle={p.asegurado?.nombre} dato={formatDate(p.vigenciaFin)} onPress={() => navigation.push('PolizaDetail', { polizaId: p.id })} />)}
         </Seccion>
 
         <Seccion titulo="Bienes con datos incompletos" total={bienes.length} vacio="Todos los bienes tienen sus datos completos.">
           {bienes.slice(0, MAX_FILAS).map((b) => (
-            <Renglon key={b.id} titulo={nombreBien(b)} detalle={b.asegurado?.nombre} alerta
+            <Renglon key={b.id} titulo={nombreBien(b)} detalle={b.asegurado?.nombre} alerta onPress={() => navigation.push('BienDetail', { bienId: b.id })}
               nota={b.camposFaltantes?.length ? `Falta ${b.camposFaltantes.map((c: string) => etiqueta(c).toLowerCase()).join(', ')}` : undefined} />
           ))}
         </Seccion>

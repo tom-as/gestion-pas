@@ -3,7 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../../lib/api';
-import { formatDate } from '../../lib/format';
+import { nombreBien } from '../../lib/etiquetas';
+import { formatDate, formatImporte } from '../../lib/format';
 import { irASeccion, type Seccion } from '../../lib/secciones';
 import Datos from '../../components/Datos';
 import ErrorState from '../../components/ErrorState';
@@ -19,7 +20,7 @@ const TRAMITES: { texto: string; seccion: Seccion }[] = [
   { texto: 'Reclamos', seccion: 'reclamos' },
 ];
 
-export default function AseguradoDetailScreen({ route }: any) {
+export default function AseguradoDetailScreen({ route, navigation }: any) {
   const { aseguradoId } = route.params;
 
   const { data: asegurado, isLoading } = useQuery<any>({
@@ -41,6 +42,14 @@ export default function AseguradoDetailScreen({ route }: any) {
         ))}
       </Bloque>
       <Banda final>
+        <Texto variante="subtitulo" style={styles.subtitulo}>Bienes</Texto>
+        {asegurado.bienes?.length === 0 && <Texto variante="mut">Sin bienes registrados.</Texto>}
+        {asegurado.bienes?.map((b: any) => (
+          <Fila key={b.id} titulo={nombreBien(b)} detalle={b.patente ?? undefined}
+            derecha={b.sumaAsegurada !== null ? <Texto variante="negrita">{formatImporte(b.sumaAsegurada)}</Texto> : <Texto variante="alerta">Falta la suma</Texto>}
+            onPress={() => navigation.push('BienDetail', { bienId: b.id })} />
+        ))}
+        <View style={styles.bloque} />
         <Texto variante="subtitulo" style={styles.subtitulo}>Datos personales</Texto>
         <Datos columnas={1} items={[['Email', asegurado.email], ['Dirección', asegurado.direccion]]} />
         <View style={styles.separacion} />
@@ -58,5 +67,6 @@ export default function AseguradoDetailScreen({ route }: any) {
 const styles = StyleSheet.create({
   bajada: { marginTop: 4, marginBottom: 22 },
   subtitulo: { marginBottom: 16 },
+  bloque: { height: 30 },
   separacion: { height: 18 },
 });

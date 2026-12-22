@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '@/lib/api';
 import { Campo, PieFormulario } from '@/components/Campo';
 import { Encabezado } from '@/components/Pagina';
@@ -147,7 +147,9 @@ export default function AseguradosPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [search,          setSearch]          = useState('');
-  const [productorFilter, setProductorFilter] = useState('');
+  // En la URL, para llegar desde la cartera de un productor
+  const [searchParams, setSearchParams] = useSearchParams();
+  const productorFilter = searchParams.get('productor') ?? '';
   const [showForm,        setShowForm]        = useState(false);
   const [sortField,       setSortField]       = useState<SortField>('nombre');
   const [sortDir,         setSortDir]         = useState<SortDir>('asc');
@@ -208,7 +210,7 @@ export default function AseguradosPage() {
         <input type="search" aria-label="Buscar asegurado" placeholder="Nombre o DNI" value={search}
           onChange={(e) => setSearch(e.target.value)} className={cn(cls.input, 'sm:max-w-80')} />
         {user?.perfil === UserRole.ORGANIZADOR && (
-          <select aria-label="Filtrar por productor" value={productorFilter} onChange={(e) => setProductorFilter(e.target.value)} className={cn(cls.select, 'sm:max-w-72')}>
+          <select aria-label="Filtrar por productor" value={productorFilter} onChange={(e) => setSearchParams(e.target.value ? { productor: e.target.value } : {}, { replace: true })} className={cn(cls.select, 'sm:max-w-72')}>
             <option value="">Todos los productores</option>
             {productores.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
           </select>

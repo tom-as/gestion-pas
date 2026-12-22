@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { UserRole } from '@gestion-pas/types';
 import api from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { etiqueta } from '@/lib/etiquetas';
+import type { BienCompleto } from '@/lib/bienes';
+import { descripcionBien, etiqueta } from '@/lib/etiquetas';
 import { IconSearch } from './ui/icons';
 
 /* ── Tipos ──────────────────────────────────────────────── */
@@ -52,7 +53,6 @@ interface Props {
 ════════════════════════════════════════════════════════════ */
 export default function GlobalSearch({ perfil, paginas }: Props) {
   const navigate  = useNavigate();
-  const qc        = useQueryClient();
   const inputRef  = useRef<HTMLInputElement>(null);
 
   const [open,        setOpen]        = useState(false);
@@ -93,9 +93,11 @@ export default function GlobalSearch({ perfil, paginas }: Props) {
     staleTime: 30_000,
   });
 
-  /* Búsqueda client-side sobre cache de pólizas ─────────── */
-  const polizasCache = qc.getQueryData<{ id: string; numeroPoliza: string; asegurado: { nombre: string } }[]>(['polizas']);
-  const siniestrosCache = qc.getQueryData<{ id: string; tipo: string; asegurado: { nombre: string } }[]>(['siniestros']);
+  /* Pólizas, bienes y siniestros: se filtran acá, sobre las mismas listas que usan sus páginas */
+  const conTexto = { enabled: open && debouncedQuery.length >= 2 };
+  const { data: polizasCache } = useQuery<{ id: string; numeroPoliza: string; asegurado: { nombre: string } }[]>({ queryKey: ['polizas'], queryFn: () => api.get('/polizas').then((r) => r.data), ...conTexto });
+  const { data: siniestrosCache } = useQuery<{ id: string; tipo: string; asegurado: { nombre: string } }[]>({ queryKey: ['siniestros'], queryFn: () => api.get('/siniestros').then((r) => r.data), ...conTexto });
+  const { data: bienes } = useQuery<BienCompleto[]>({ queryKey: ['bienes'], queryFn: () => api.get('/bienes').then((r) => r.data), ...conTexto });
 
   /* Construir resultados ───────────────────────────────── */
   const results: SearchResult[] = [];
@@ -115,6 +117,14 @@ export default function GlobalSearch({ perfil, paginas }: Props) {
       if (results.filter((r) => r.category === 'Pólizas').length >= 3) break;
       if (norm(p.numeroPoliza).includes(q) || norm(p.asegurado?.nombre ?? '').includes(q)) {
         results.push({ id: `p-${p.id}`, label: p.numeroPoliza, sub: p.asegurado?.nombre ?? '—', href: `/polizas/${p.id}`, category: 'Pólizas' });
+      }
+    }
+
+    /* Bienes: por patente, marca, modelo o asegurado */
+    for (const b of bienes ?? []) {
+      if (results.filter((r) => r.category === 'Bienes').length >= 3) break;
+      if (norm(`${descripcionBien(b)} ${b.asegurado?.nombre ?? ''}`).includes(q)) {
+        results.push({ id: `b-${b.id}`, label: descripcionBien(b), sub: b.asegurado?.nombre ?? '—', href: `/bienes/${b.id}`, category: 'Bienes' });
       }
     }
 
@@ -169,7 +179,7 @@ export default function GlobalSearch({ perfil, paginas }: Props) {
           <div role="dialog" aria-modal="true" aria-label="Buscar" className="flex h-dvh w-full max-w-xl flex-col bg-panel sm:h-fit sm:max-h-[70vh] sm:rounded-2xl">
             <div className="flex items-center gap-3 border-b border-linea px-5 py-3">
               <input ref={inputRef} type="search" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onKeyDown}
-                aria-label="Buscar asegurados, pólizas y siniestros" placeholder={perfil === UserRole.ASEGURADO ? 'Póliza o siniestro' : 'Asegurado, póliza o siniestro'}
+                aria-label="Buscar asegurados, pólizas, bienes y siniestros" placeholder={perfil === UserRole.ASEGURADO ? 'Póliza, bien o siniestro' : 'Asegurado, póliza, bien o siniestro'}
                 className="min-h-12 min-w-0 flex-1 bg-transparent text-xl font-bold outline-none placeholder:font-medium placeholder:text-mut" />
               <button type="button" onClick={close} className="min-h-11 shrink-0 rounded-lg px-3 font-bold hover:bg-suave">Cerrar</button>
             </div>

@@ -9,6 +9,7 @@ import { formatDate, formatImporte } from '@/lib/format';
 import { etiqueta, nombreBien } from '@/lib/etiquetas';
 import { Campo, PieFormulario } from '@/components/Campo';
 import { Datos, Encabezado, Mensaje, Volver } from '@/components/Pagina';
+import { EnlaceProductor } from '@/components/Relacionados';
 import Ventana from '@/components/Ventana';
 import { cn, cls, estadoPolicaBadge } from '@/lib/cn';
 import { useAuth } from '@/context/AuthContext';
@@ -141,7 +142,7 @@ export default function AseguradoDetailPage() {
         ['Teléfono', asegurado.telefono],
         ['Email', asegurado.email],
         ['Dirección', [asegurado.direccion, asegurado.codigoPostal && `CP ${asegurado.codigoPostal}`].filter(Boolean).join(', ')],
-        ['Productor', asegurado.productor?.nombre],
+        ['Productor', <EnlaceProductor key="p" productor={asegurado.productor} />],
       ]} />
 
       <nav aria-label={`Trámites de ${asegurado.nombre}`} className="mb-10 flex flex-wrap gap-x-7">
@@ -179,12 +180,14 @@ export default function AseguradoDetailPage() {
             {asegurado.bienes.length === 0 && <p className="border-t border-linea py-4 text-mut">Sin bienes registrados.</p>}
             <ul>
               {asegurado.bienes.map((b) => (
-                <li key={b.id} className="flex items-baseline justify-between gap-4 border-t border-linea py-4">
+                <li key={b.id} className="border-t border-linea">
+                  <Link to={`/bienes/${b.id}`} className="group flex items-baseline justify-between gap-4 py-4">
                   <span>
-                    <strong className="block text-lg">{nombreBien(b)}</strong>
+                    <strong className="block text-lg group-hover:underline">{nombreBien(b)}</strong>
                     <span className="text-mut">{b.patente ?? (b.tipo === 'automotor' ? 'Sin patente' : '')}</span>
                   </span>
                   <strong className="text-lg">{b.sumaAsegurada ? formatImporte(b.sumaAsegurada) : <span className="text-base text-alerta">Falta la suma</span>}</strong>
+                  </Link>
                 </li>
               ))}
             </ul>

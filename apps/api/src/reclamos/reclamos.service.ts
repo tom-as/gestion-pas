@@ -91,6 +91,12 @@ export class ReclamosService {
     ) {
       throw new ForbiddenException('Solo podés crear reclamos en tu propia cartera');
     }
+    if (
+      usuario.perfil === UserRole.PRODUCTOR &&
+      asegurado.productor?.id !== usuario.productor?.id
+    ) {
+      throw new ForbiddenException('Este asegurado no pertenece a tu cartera');
+    }
 
     let compania: CompaniaAseguradora | null = null;
     if (dto.companiaId) {
@@ -218,7 +224,7 @@ export class ReclamosService {
         destinatario,
         'estado_reclamo',
         `Estado de reclamo actualizado`,
-        `El reclamo pasó a "${reclamo.estado}"`,
+        `El reclamo pasó a "${reclamo.estado.replace('_', ' ').replace('gestion', 'gestión')}"`,
         `/reclamos/${reclamo.id}`,
       );
     }

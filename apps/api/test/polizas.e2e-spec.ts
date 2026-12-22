@@ -120,6 +120,7 @@ describe('Pólizas — GET /api/polizas (e2e)', () => {
   describe('POST /api/polizas/:id/endosos — cuota vigente', () => {
     // Crea datos: usa una póliza propia del test y la elimina al terminar
     let polizaId: string;
+    let bienId: string;
     const numeroPoliza = `POL-E2E-${Date.now()}`;
 
     const endosar = (body: object) =>
@@ -141,7 +142,8 @@ describe('Pólizas — GET /api/polizas (e2e)', () => {
       const lista = await request(app.getHttpServer())
         .get('/api/polizas')
         .set('Authorization', `Bearer ${prodToken}`);
-      const base = lista.body[0];
+      const base = lista.body.find((p: { bien: { sumaAsegurada: string | null } }) => p.bien.sumaAsegurada !== null);
+      bienId = base.bien.id;
       const res = await request(app.getHttpServer())
         .post('/api/polizas')
         .set('Authorization', `Bearer ${prodToken}`)
@@ -181,6 +183,25 @@ describe('Pólizas — GET /api/polizas (e2e)', () => {
     it('un endoso de la misma fecha reemplaza al anterior', async () => {
       await endosar({ fechaEmision: '2026-06-01', importeActualizado: 1600 });
       expect(await cuotaVigente()).toBe(1600);
+    });
+
+    it('un endoso con suma asegurada actualiza el bien, salvo que haya uno posterior', async () => {
+      const suma = async () => {
+        const res = await request(app.getHttpServer())
+          .get(`/api/bienes/${bienId}`)
+          .set('Authorization', `Bearer ${prodToken}`)
+          .expect(200);
+        return Number(res.body.sumaAsegurada);
+      };
+      const original = await suma();
+      try {
+        await endosar({ fechaEmision: '2026-08-01', sumaAseguradaActualizada: original + 5000 });
+        expect(await suma()).toBe(original + 5000);
+        await endosar({ fechaEmision: '2026-02-01', sumaAseguradaActualizada: 1 });
+        expect(await suma()).toBe(original + 5000);
+      } finally {
+        await app.get(DataSource).query('UPDATE bienes_asegurados SET suma_asegurada = $1 WHERE id = $2', [original, bienId]);
+      }
     });
   });
 });

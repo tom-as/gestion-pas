@@ -236,7 +236,7 @@ async function seed() {
     // Autos completos
     bienRepo.create({
       tipo: TipoBien.AUTOMOTOR,
-      sumaAsegurada: 8500000,
+      sumaAsegurada: 9000000,
       patente: 'AB123CD',
       marca: 'Peugeot',
       modelo: '208',
@@ -260,7 +260,7 @@ async function seed() {
     }),
     bienRepo.create({
       tipo: TipoBien.AUTOMOTOR,
-      sumaAsegurada: 6200000,
+      sumaAsegurada: 7000000,
       patente: 'IJ789KL',
       marca: 'Volkswagen',
       modelo: 'Gol',

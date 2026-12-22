@@ -4,13 +4,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { EntidadDocumento, EstadoSiniestro, TipoBien, UserRole } from '@gestion-pas/types';
 import api from '../../lib/api';
 import { useAuthContext } from '../../context/AuthContext';
-import { etiqueta, nombreBien } from '../../lib/etiquetas';
+import { usePolizasDelSiniestro } from '../../hooks/useRelacionados';
+import { descripcionBien, etiqueta, nombreBien } from '../../lib/etiquetas';
 import { formatDate } from '../../lib/format';
 import { nombreZona } from '../../lib/zonas';
 import AdjuntosSection from '../../components/AdjuntosSection';
 import CommentThread from '../../components/CommentThread';
-import Datos from '../../components/Datos';
+import Datos, { type Dato } from '../../components/Datos';
 import DibujoVehiculo from '../../components/DibujoVehiculo';
+import Enlace from '../../components/Enlace';
 import ErrorState from '../../components/ErrorState';
 import { PasosDetalle } from '../../components/Estado';
 import { Campo, Entrada } from '../../components/Formulario';
@@ -41,7 +43,7 @@ const ACCIONES: Partial<Record<EstadoSiniestro, AccionEstado<EstadoSiniestro>[]>
   ],
 };
 
-export default function SiniestroDetailScreen({ route }: any) {
+export default function SiniestroDetailScreen({ route, navigation }: any) {
   const { siniestroId } = route.params;
   const { user } = useAuthContext();
   const qc = useQueryClient();
@@ -73,13 +75,17 @@ export default function SiniestroDetailScreen({ route }: any) {
     },
   });
 
+  const polizas = usePolizasDelSiniestro(s);
+
   if (isLoading) return <LoadingState />;
   if (!s) return <ErrorState message="No se pudo cargar el siniestro." />;
 
   const esAuto = s.bien?.tipo === TipoBien.AUTOMOTOR;
   const zonas: string[] = s.zonasAfectadas ?? [];
+  const abrirAsegurado = () => navigation.push('AseguradoDetail', { aseguradoId: s.asegurado.id });
+  const abrirPoliza = (p: any) => () => navigation.push('PolizaDetail', { polizaId: p.id });
   const hora = s.horaOcurrencia ? `, ${s.horaOcurrencia.slice(0, 5)} h` : '';
-  const datos: [string, string | null][] = [
+  const datos: Dato[] = [
     ['Compañía', s.compania?.nombre],
     ['Denuncia', s.numeroDenunciaCompania],
     ['Productor', s.productor?.nombre],
@@ -89,7 +95,7 @@ export default function SiniestroDetailScreen({ route }: any) {
     <Pantalla>
       <Bloque>
         <Texto variante="titulo">{nombreBien(s.bien)}</Texto>
-        <Texto style={styles.bajada}>{s.bien?.patente ? `${s.bien.patente}, de` : 'De'} {s.asegurado?.nombre}</Texto>
+        <Texto style={styles.bajada}>{s.bien?.patente ? `${s.bien.patente}, de` : 'De'} <Enlace onPress={abrirAsegurado}>{s.asegurado?.nombre}</Enlace></Texto>
         {esAuto ? (
           <View style={styles.vehiculo}>
             <DibujoVehiculo modelo={s.bien.modelo} sinDatos={!s.bien.marca && !s.bien.modelo && zonas.length === 0} zonas={zonas} ancho={Math.min(150, width * 0.37)} />
@@ -124,6 +130,14 @@ export default function SiniestroDetailScreen({ route }: any) {
           </GestionEstadoCard>
         )}
 
+        <View style={styles.relacionados}>
+          <Datos columnas={1} items={[
+            ['Bien', descripcionBien(s.bien), () => navigation.push('BienDetail', { bienId: s.bien.id })],
+            ...(polizas?.length ? polizas.map((p, i): Dato => [i ? `Póliza ${i + 1}` : 'Póliza', p.numeroPoliza, abrirPoliza(p)])
+              : [['Póliza', polizas ? 'Ninguna vigente en esa fecha' : 'Cargando…'] as Dato]),
+          ]} />
+        </View>
+
         <Texto variante="subtitulo" style={styles.subtitulo}>Relato</Texto>
         <Texto>{s.relato || 'Sin relato.'}</Texto>
         <Texto variante="subtitulo" style={styles.subtitulo}>Datos de terceros</Texto>
@@ -141,6 +155,7 @@ const styles = StyleSheet.create({
   vehiculo: { flexDirection: 'row', alignItems: 'center', gap: 24 },
   alLado: { flex: 1, gap: 18 },
   zonas: { fontSize: 16, lineHeight: 22, color: colors.alerta },
+  relacionados: { marginTop: 26 },
   pasos: { marginTop: 18 },
   subtitulo: { marginTop: 30, marginBottom: 6 },
   adjuntos: { paddingTop: 28 },

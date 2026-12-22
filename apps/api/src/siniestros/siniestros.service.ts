@@ -233,7 +233,7 @@ export class SiniestrosService {
         destinatario,
         'estado_siniestro',
         `Estado de siniestro actualizado`,
-        `El siniestro pasó a "${siniestro.estado}"`,
+        `El siniestro pasó a "${siniestro.estado.replace('_', ' ').replace('gestion', 'gestión')}"`,
         `/siniestros/${siniestro.id}`,
       );
     }

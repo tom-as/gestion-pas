@@ -10,46 +10,10 @@ import { EntidadDocumento, TipoDocumento } from '@gestion-pas/types';
 import { Campo, PieFormulario } from '@/components/Campo';
 import { Encabezado } from '@/components/Pagina';
 import { useAuth } from '@/context/AuthContext';
+import { abrirDocumento, TIPO_DOCUMENTO, type Documento } from '@/lib/documentos';
 import { descripcionBien, etiqueta } from '@/lib/etiquetas';
 import Ventana from '@/components/Ventana';
 import { cn, cls } from '@/lib/cn';
-
-/* ── Apertura de archivos ───────────────────────────────── */
-
-/** Archivos subidos a nuestro servidor (desde la app): requieren el JWT para descargarse */
-const PREFIJO_ARCHIVO_PROPIO = '/api/documentos/archivo/';
-
-async function abrirDocumento(url: string) {
-  if (!url.startsWith(PREFIJO_ARCHIVO_PROPIO)) {
-    window.open(url, '_blank', 'noreferrer');
-    return;
-  }
-  // La pestaña se abre antes de la descarga para que el navegador no la bloquee
-  const pestania = window.open('', '_blank');
-  try {
-    const { data } = await api.get<Blob>(url.replace(/^\/api/, ''), { responseType: 'blob' });
-    const objectUrl = URL.createObjectURL(data);
-    if (pestania) pestania.location.href = objectUrl;
-    else window.location.href = objectUrl;
-  } catch {
-    pestania?.close();
-    alert('No se pudo abrir el archivo.');
-  }
-}
-
-/* ── Tipos ──────────────────────────────────────────────── */
-interface Documento {
-  id: string; tipo: TipoDocumento; entidadVinculada: EntidadDocumento;
-  archivoUrl: string; tramiteContexto: string | null; fechaIncorporacion: string;
-}
-
-const TIPO_LABEL: Record<TipoDocumento, string> = {
-  [TipoDocumento.POLIZA]: 'Póliza',
-  [TipoDocumento.COMPROBANTE_PAGO]: 'Comprobante de pago',
-  [TipoDocumento.FOTOGRAFIA_DANOS]: 'Fotografía de daños',
-  [TipoDocumento.DOCUMENTACION_PERSONAL]: 'Documentación personal',
-  [TipoDocumento.FACTURA_ACCESORIOS]: 'Factura de accesorios',
-};
 
 const ENTIDAD_LABEL: Record<EntidadDocumento, string> = {
   [EntidadDocumento.ASEGURADO]: 'Asegurado',
@@ -165,7 +129,7 @@ function DocumentoForm({ onClose, defaultEntidad, defaultEntidadId }: {
             <div className="grid gap-4 sm:grid-cols-2">
               <Campo label="Tipo de documento *">
                 <select className={cls.select} {...register('tipo')}>
-                  {Object.entries(TIPO_LABEL).map(([v, l]) => (
+                  {Object.entries(TIPO_DOCUMENTO).map(([v, l]) => (
                     <option key={v} value={v}>{l}</option>
                   ))}
                 </select>
@@ -247,7 +211,7 @@ export default function DocumentosPage() {
             {!!entidadId && !isLoading && !isError && documentos.length === 0 && <tr><td colSpan={4}>Todavía no hay documentos cargados.</td></tr>}
             {documentos.map((d) => (
               <tr key={d.id}>
-                <td>{TIPO_LABEL[d.tipo]}</td>
+                <td>{TIPO_DOCUMENTO[d.tipo]}</td>
                 <td>{d.tramiteContexto ?? '—'}</td>
                 <td>{formatDate(d.fechaIncorporacion)}</td>
                 <td className="md:text-right"><button type="button" onClick={() => abrirDocumento(d.archivoUrl)} className="enlace min-h-11">Abrir</button></td>

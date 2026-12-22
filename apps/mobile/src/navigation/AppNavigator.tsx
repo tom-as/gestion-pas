@@ -31,7 +31,7 @@ function tabIcon(name: IoniconsName) {
   return ({ color }: { color: string }) => <Ionicons name={name} size={22} color={color} />;
 }
 
-/** Tabs for asegurado role: Mis Pólizas / Mis Siniestros / Mis Reclamos */
+/** Tabs for asegurado role: Mis Pólizas / Mis Siniestros / Mis Reclamos / Más */
 function AseguradoTabs() {
   return (
     <Tab.Navigator screenOptions={OPCIONES}>
@@ -49,6 +49,11 @@ function AseguradoTabs() {
         name="MisReclamos"
         component={ReclamosStack}
         options={{ title: 'Mis reclamos', tabBarIcon: tabIcon('chatbox-outline') }}
+      />
+      <Tab.Screen
+        name="Mas"
+        component={MasNavigator}
+        options={{ title: 'Más', tabBarIcon: tabIcon('ellipsis-horizontal-outline') }}
       />
     </Tab.Navigator>
   );

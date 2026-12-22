@@ -47,3 +47,11 @@ export async function getProductorToken(app: INestApplication): Promise<string> 
     .send({ identificadorAcceso: 'leandro@gestionpas.com.ar', password: 'productor1234' });
   return res.body.accessToken as string;
 }
+
+/** Obtiene un JWT válido para el asegurado del seed. */
+export async function getAseguradoToken(app: INestApplication): Promise<string> {
+  const res = await request(app.getHttpServer())
+    .post('/api/auth/login')
+    .send({ identificadorAcceso: 'carlos@gestionpas.com.ar', password: 'cliente1234' });
+  return res.body.accessToken as string;
+}

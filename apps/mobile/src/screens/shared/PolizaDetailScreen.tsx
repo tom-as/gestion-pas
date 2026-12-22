@@ -1,14 +1,17 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { EstadoCuota } from '@gestion-pas/types';
 import api from '../../lib/api';
 import { descripcionBien, etiqueta } from '../../lib/etiquetas';
 import { diasHasta, partesFecha } from '../../lib/fechas';
 import { formatDate, formatImporte } from '../../lib/format';
+import { useSiniestrosDePoliza } from '../../hooks/useRelacionados';
 import Datos from '../../components/Datos';
+import Enlace from '../../components/Enlace';
 import ErrorState from '../../components/ErrorState';
 import { EstadoTexto } from '../../components/Estado';
+import { Fila } from '../../components/Lista';
 import LoadingState from '../../components/LoadingState';
 import Pantalla, { Banda, Bloque } from '../../components/Pantalla';
 import Texto from '../../components/Texto';
@@ -51,8 +54,9 @@ function CuotaCelda({ cuota }: { cuota: any }) {
   );
 }
 
-export default function PolizaDetailScreen({ route }: any) {
+export default function PolizaDetailScreen({ route, navigation }: any) {
   const { polizaId } = route.params;
+  const [endosoAbierto, setEndosoAbierto] = useState<string | null>(null);
 
   const { data: poliza, isLoading } = useQuery<any>({
     queryKey: ['poliza', polizaId],
@@ -67,17 +71,22 @@ export default function PolizaDetailScreen({ route }: any) {
     queryFn: () => api.get(`/cuotas?polizaId=${polizaId}`).then((r) => r.data),
   });
 
+  const siniestros = useSiniestrosDePoliza(poliza);
+
   if (isLoading) return <LoadingState />;
   if (!poliza) return <ErrorState message="No se pudo cargar la póliza." />;
 
   const ordenCuotas = [...(cuotas ?? [])].sort((a, b) => a.fechaVencimiento.localeCompare(b.fechaVencimiento));
   const ordenEndosos = [...(endosos ?? [])].sort((a, b) => b.fechaEmision.localeCompare(a.fechaEmision));
 
+  const abrirBien = () => navigation.push('BienDetail', { bienId: poliza.bien.id });
+  const abrirAsegurado = () => navigation.push('AseguradoDetail', { aseguradoId: poliza.asegurado.id });
+
   return (
     <Pantalla>
       <Bloque>
         <Texto variante="titulo" adjustsFontSizeToFit numberOfLines={1}>{poliza.numeroPoliza}</Texto>
-        <Texto style={styles.bajada}>{descripcionBien(poliza.bien)}, de {poliza.asegurado?.nombre}</Texto>
+        <Texto style={styles.bajada}><Enlace onPress={abrirBien}>{descripcionBien(poliza.bien)}</Enlace>, de <Enlace onPress={abrirAsegurado}>{poliza.asegurado?.nombre}</Enlace></Texto>
         <Vigencia inicio={poliza.vigenciaInicio} fin={poliza.vigenciaFin} />
       </Bloque>
 
@@ -92,7 +101,9 @@ export default function PolizaDetailScreen({ route }: any) {
         <Texto variante="subtitulo" style={styles.subtitulo}>Endosos</Texto>
         {endosos?.length === 0 && <Texto variante="mut">Sin endosos registrados.</Texto>}
         {ordenEndosos.map((e) => (
-          <View key={e.id} style={styles.endoso}>
+          <Pressable key={e.id} onPress={() => setEndosoAbierto(endosoAbierto === e.id ? null : e.id)} accessibilityRole="button"
+            accessibilityState={{ expanded: endosoAbierto === e.id }} style={({ pressed }) => [styles.endoso, pressed && { opacity: 0.6 }]}>
+            <View style={styles.renglon}>
             <View style={styles.crece}>
               <Texto variante="negrita">{etiqueta(e.tipoModificacion)}</Texto>
               <Texto variante="mut">{e.numeroEndoso}</Texto>
@@ -101,11 +112,28 @@ export default function PolizaDetailScreen({ route }: any) {
               <Texto variante="negrita">{e.importeActualizado ? formatImporte(e.importeActualizado) : 'Sin cambio'}</Texto>
               <Texto variante="mut">{formatDate(e.fechaEmision)}</Texto>
             </View>
-          </View>
+            </View>
+            {endosoAbierto === e.id && (
+              <Datos items={[
+                ['Nueva cuota', e.importeActualizado !== null ? formatImporte(e.importeActualizado) : 'Sin cambio'],
+                ['Nueva suma asegurada', e.sumaAseguradaActualizada !== null ? formatImporte(e.sumaAseguradaActualizada) : 'Sin cambio'],
+                ['Bien', descripcionBien(poliza.bien), abrirBien],
+              ]} />
+            )}
+          </Pressable>
+        ))}
+
+        <Texto variante="subtitulo" style={styles.subtitulo}>Siniestros</Texto>
+        {siniestros?.length === 0 && <Texto variante="mut">Sin siniestros durante esta vigencia.</Texto>}
+        {siniestros?.map((s) => (
+          <Fila key={s.id} titulo={etiqueta(s.tipo)} detalle={formatDate(s.fechaOcurrencia)} derecha={<EstadoTexto valor={s.estado} />}
+            onPress={() => navigation.push('SiniestroDetail', { siniestroId: s.id })} />
         ))}
 
         <Texto variante="subtitulo" style={styles.subtitulo}>Datos de la póliza</Texto>
         <Datos items={[
+          ['Bien', descripcionBien(poliza.bien), abrirBien],
+          ['Asegurado', poliza.asegurado?.nombre, abrirAsegurado],
           ['Compañía', poliza.compania?.nombre],
           ['Productor', poliza.productor?.nombre],
           ['Modalidad de pago', etiqueta(poliza.modalidadPago)],
@@ -128,7 +156,8 @@ const styles = StyleSheet.create({
   cuotaPendiente: { backgroundColor: colors.panel, borderColor: colors.ink },
   cuotaProblema: { backgroundColor: colors.alerta, borderColor: colors.alerta },
   chico: { fontSize: 14, lineHeight: 20 },
-  endoso: { flexDirection: 'row', gap: 16, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.linea },
+  renglon: { flexDirection: 'row', gap: 16 },
+  endoso: { gap: 14, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.linea },
   crece: { flex: 1 },
   derecha: { alignItems: 'flex-end' },
 });

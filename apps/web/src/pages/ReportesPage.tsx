@@ -3,17 +3,18 @@ import api from '@/lib/api';
 import { formatDate, formatImporte } from '@/lib/format';
 import { EstadoPoliza, EstadoSiniestro, EstadoReclamo } from '@gestion-pas/types';
 import { Encabezado } from '@/components/Pagina';
+import { EnlaceCelda } from '@/components/Relacionados';
 import { IconChevronRight } from '@/components/ui/icons';
 import { cn, cls, estadoPolicaBadge } from '@/lib/cn';
 import { etiqueta } from '@/lib/etiquetas';
 
 /* ── Tipos de respuesta ──────────────────────────────────── */
-interface CarteraResp    { total: number; asegurados: { id: string; nombre: string; dniCuil: string; productor: { nombre: string } | null }[] }
-interface VencimientosResp { total: number; cuotas: { id: string; numeroCuota: number; importe: number; fechaVencimiento: string; poliza: { numeroPoliza: string; asegurado?: string; compania?: string } }[] }
+interface CarteraResp    { total: number; asegurados: { id: string; nombre: string; dniCuil: string; productor: { id: string; nombre: string } | null }[] }
+interface VencimientosResp { total: number; cuotas: { id: string; numeroCuota: number; importe: number; fechaVencimiento: string; poliza: { id: string; numeroPoliza: string; asegurado?: string; compania?: string } }[] }
 interface EstadosResp    { total: number; porEstado: Record<string, number> }
-interface PolizasResp    { total: number; porEstado: Record<string, number>; polizas: { id: string; numeroPoliza: string; estado: EstadoPoliza; vigenciaFin: string; asegurado: { nombre: string }; compania: { nombre: string } }[] }
+interface PolizasResp    { total: number; porEstado: Record<string, number>; polizas: { id: string; numeroPoliza: string; estado: EstadoPoliza; vigenciaFin: string; asegurado: { id: string; nombre: string }; compania: { nombre: string } }[] }
 interface ComisionesResp { total: number; productores: { id: string; nombre: string; estado: string; polizasActivas: number; totalImporteCuotasMes: number }[] }
-interface IncompletosResp{ total: number; bienes: { id: string; tipo: string; asegurado: { nombre: string } | null; camposFaltantes: string[] }[] }
+interface IncompletosResp{ total: number; bienes: { id: string; tipo: string; asegurado: { id: string; nombre: string } | null; camposFaltantes: string[] }[] }
 
 /* ── Indicador ───────────────────────────────────────────── */
 function Indicador({ rotulo, valor, alerta }: { rotulo: string; valor?: number; alerta?: boolean }) {
@@ -146,7 +147,7 @@ export default function ReportesPage() {
             <tbody>
               {cartera.data?.asegurados.map((a) => (
                 <tr key={a.id}>
-                  <td>{a.nombre}</td>
+                  <td><EnlaceCelda to={`/asegurados/${a.id}`}>{a.nombre}</EnlaceCelda></td>
                   <td>{a.dniCuil}</td>
                   <td>{a.productor?.nombre ?? '—'}</td>
                 </tr>
@@ -172,7 +173,7 @@ export default function ReportesPage() {
              <tbody>
                {venc30.data?.cuotas.map((c) => (
                  <tr key={c.id}>
-                   <td>{c.poliza.numeroPoliza}</td>
+                   <td><EnlaceCelda to={`/polizas/${c.poliza.id}`}>{c.poliza.numeroPoliza}</EnlaceCelda></td>
                    <td>{c.poliza.asegurado ?? '—'}</td>
                    <td>{c.poliza.compania ?? '—'}</td>
                    <td>{formatDate(c.fechaVencimiento)}</td>
@@ -197,8 +198,8 @@ export default function ReportesPage() {
             <tbody>
               {polizas.data?.polizas.map((p) => (
                 <tr key={p.id}>
-                  <td>{p.numeroPoliza}</td>
-                  <td>{p.asegurado.nombre}</td>
+                  <td><EnlaceCelda to={`/polizas/${p.id}`}>{p.numeroPoliza}</EnlaceCelda></td>
+                  <td><EnlaceCelda to={`/asegurados/${p.asegurado.id}`}>{p.asegurado.nombre}</EnlaceCelda></td>
                   <td>{p.compania.nombre}</td>
                   <td>{formatDate(p.vigenciaFin)}</td>
                   <td>
@@ -259,9 +260,9 @@ export default function ReportesPage() {
                {incompletos.data?.bienes.map((b) => (
                  <tr key={b.id}>
                    <td>
-                     {etiqueta(b.tipo)}
+                     <EnlaceCelda to={`/bienes/${b.id}`}>{etiqueta(b.tipo)}</EnlaceCelda>
                    </td>
-                   <td>{b.asegurado?.nombre ?? '—'}</td>
+                   <td>{b.asegurado ? <EnlaceCelda to={`/asegurados/${b.asegurado.id}`}>{b.asegurado.nombre}</EnlaceCelda> : '—'}</td>
                    <td>
                      <span className="font-bold text-alerta">{b.camposFaltantes.map((c) => etiqueta(c).toLowerCase()).join(', ')}</span>
                    </td>

@@ -1,15 +1,16 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import api from '@/lib/api';
 import { formatDate } from '@/lib/format';
-import { EstadoReclamo, TipoReclamo } from '@gestion-pas/types';
+import { EntidadDocumento, EstadoReclamo, TipoReclamo } from '@gestion-pas/types';
 import { useAuth } from '@/context/AuthContext';
 import { Campo, PieFormulario } from '@/components/Campo';
 import { Datos, Encabezado, Filtrado, Mensaje, Volver } from '@/components/Pagina';
+import { DocumentosDe, EnlaceCelda, EnlaceCompania, EnlaceProductor, FilaEnlace } from '@/components/Relacionados';
 import PasosEstado from '@/components/PasosEstado';
 import { etiqueta } from '@/lib/etiquetas';
 import Ventana from '@/components/Ventana';
@@ -206,8 +207,8 @@ function ReclamoDetalle({ id }: { id: string }) {
           <PasosEstado estado={reclamo.estado} detalle />
           <Datos items={[
             ['Asegurado', <Link key="a" to={`/asegurados/${reclamo.asegurado.id}`} className="enlace">{reclamo.asegurado.nombre}</Link>],
-            ['Productor', reclamo.productor.nombre],
-            ['Compañía', reclamo.compania?.nombre],
+            ['Productor', <EnlaceProductor key="p" productor={reclamo.productor} />],
+            ['Compañía', <EnlaceCompania key="c" compania={reclamo.compania} />],
           ]} />
           {/* Gestión: organizador y productor */}
           {!isAsegurado && reclamo.estado === EstadoReclamo.ABIERTO && (
@@ -226,6 +227,8 @@ function ReclamoDetalle({ id }: { id: string }) {
         </aside>
       </div>
 
+      <div className="pb-10"><DocumentosDe entidad={EntidadDocumento.RECLAMO} id={id} /></div>
+
       {/* Hilo de comentarios */}
       <CommentThread
         entidad="reclamos"
@@ -240,7 +243,6 @@ function ReclamoDetalle({ id }: { id: string }) {
 ══════════════════════════════════════════════════════════ */
 function ReclamosListado() {
   const [showForm, setShowForm] = useState(false);
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const filtroAseguradoId = searchParams.get('asegurado');
 
@@ -278,13 +280,13 @@ function ReclamosListado() {
               <tr><td colSpan={5}>{filtroAseguradoId ? 'Este asegurado no tiene reclamos registrados.' : 'Sin reclamos registrados.'}</td></tr>
             )}
             {rows.map((r) => (
-              <tr key={r.id} className={cls.trHover} onClick={() => navigate(`/reclamos/${r.id}`)}>
+              <FilaEnlace key={r.id} to={`/reclamos/${r.id}`}>
                 <td><Link to={`/reclamos/${r.id}`}>{etiqueta(r.tipo)}</Link></td>
-                <td>{r.asegurado.nombre}</td>
+                <td><EnlaceCelda to={`/asegurados/${r.asegurado.id}`}>{r.asegurado.nombre}</EnlaceCelda></td>
                 <td>{r.compania?.nombre ?? '—'}</td>
                 <td>{formatDate(r.fechaApertura)}</td>
                 <td><span className={cn(cls.badge, estadoReclamoBadge[r.estado])}>{etiqueta(r.estado)}</span></td>
-              </tr>
+              </FilaEnlace>
             ))}
           </tbody>
         </table>

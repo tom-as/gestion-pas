@@ -10,6 +10,7 @@ import { formatImporte } from '@/lib/format';
 import { Campo, PieFormulario } from '@/components/Campo';
 import DibujoBien from '@/components/DibujoBien';
 import { Encabezado, Mensaje, Volver } from '@/components/Pagina';
+import { camposFaltantes, textoFaltantes, type BienCompleto as Bien } from '@/lib/bienes';
 import { etiqueta, nombreBien } from '@/lib/etiquetas';
 import Ventana from '@/components/Ventana';
 import { cn, cls } from '@/lib/cn';
@@ -17,13 +18,6 @@ import { useAuth } from '@/context/AuthContext';
 import { TipoBien, UserRole } from '@gestion-pas/types';
 
 /* ── Tipos ──────────────────────────────────────────────── */
-interface Bien {
-  id: string; tipo: TipoBien; sumaAsegurada: number | null;
-  patente: string | null; marca: string | null; modelo: string | null;
-  version: string | null; anioFabricacion: number | null;
-  tieneGnc: boolean | null; uso: string | null;
-  asegurado?: { id: string; nombre: string };
-}
 interface Asegurado { id: string; nombre: string }
 
 /* ── Schema alta ─────────────────────────────────────────── */
@@ -158,35 +152,19 @@ function BienForm({
   );
 }
 
-/* ── Datos que le faltan a un bien ───────────────────────── */
-function camposFaltantes(b: Bien): string[] {
-  const faltan: string[] = [];
-  if (b.tipo === TipoBien.AUTOMOTOR) {
-    if (!b.patente) faltan.push('patente');
-    if (!b.marca) faltan.push('marca');
-    if (!b.modelo) faltan.push('modelo');
-    if (!b.anioFabricacion) faltan.push('año');
-  }
-  if (b.sumaAsegurada === null) faltan.push('suma asegurada');
-  return faltan;
-}
-
-function textoFaltantes(faltan: string[]): string {
-  const lista = faltan.length > 1 ? `${faltan.slice(0, -1).join(', ')} y ${faltan[faltan.length - 1]}` : faltan[0];
-  return `${faltan.length > 1 ? 'Faltan' : 'Falta'} ${lista}`;
-}
-
 function TarjetaBien({ bien, mostrarAsegurado }: { bien: Bien; mostrarAsegurado: boolean }) {
   const faltan = camposFaltantes(bien);
   const esAuto = bien.tipo === TipoBien.AUTOMOTOR;
   const detalle = [bien.version, bien.anioFabricacion, bien.tieneGnc && 'GNC'].filter(Boolean).join(', ');
   return (
     <li className="min-w-0">
-      <DibujoBien tipo={bien.tipo} modelo={bien.modelo} sinDatos={esAuto && !bien.marca && !bien.modelo} />
-      <p className="mt-3 flex items-baseline justify-between gap-3">
-        <span className="text-xl font-black leading-tight">{nombreBien(bien)}</span>
-        {bien.patente && <span className="text-mut">{bien.patente}</span>}
-      </p>
+      <Link to={`/bienes/${bien.id}`} className="group block">
+        <DibujoBien tipo={bien.tipo} modelo={bien.modelo} sinDatos={esAuto && !bien.marca && !bien.modelo} />
+        <span className="mt-3 flex items-baseline justify-between gap-3">
+          <span className="text-xl font-black leading-tight group-hover:underline">{nombreBien(bien)}</span>
+          {bien.patente && <span className="text-mut">{bien.patente}</span>}
+        </span>
+      </Link>
       {mostrarAsegurado && bien.asegurado && (
         <p><Link to={`/asegurados/${bien.asegurado.id}`} className="inline-block py-0.5 underline-offset-3 hover:underline">{bien.asegurado.nombre}</Link></p>
       )}

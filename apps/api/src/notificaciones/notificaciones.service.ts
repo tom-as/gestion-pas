@@ -20,6 +20,15 @@ interface ExpoPushMessage {
   badge?: number;
 }
 
+const PANTALLAS: Record<string, string> = { siniestros: 'SiniestroDetail', reclamos: 'ReclamoDetail', polizas: 'PolizaDetail' };
+
+/** '/siniestros/<id>' → pantalla que abre la app móvil al tocar la notificación */
+function destinoEnApp(href: string): Record<string, string> {
+  const [, seccion, id] = href.split('/');
+  const screen = PANTALLAS[seccion];
+  return screen && id ? { screen, id } : {};
+}
+
 @Injectable()
 export class NotificacionesService {
   private readonly logger = new Logger(NotificacionesService.name);
@@ -67,8 +76,6 @@ export class NotificacionesService {
     titulo: string,
     subtitulo: string | null,
     href: string,
-    /** Datos extra para la navegación en la app mobile */
-    pushData?: Record<string, string>,
   ): Promise<void> {
     // Guardar en BD
     const notif = this.notifRepo.create({ destinatario, tipo, titulo, subtitulo, href });
@@ -86,7 +93,7 @@ export class NotificacionesService {
       title: titulo,
       body: subtitulo ?? titulo,
       sound: 'default',
-      data: pushData ?? {},
+      data: destinoEnApp(href),
     }));
 
     await this.sendPushBatch(messages);

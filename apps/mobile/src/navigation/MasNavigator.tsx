@@ -6,7 +6,6 @@ import { UserRole } from '@gestion-pas/types';
 import { ProductoresScreen, CompaniasScreen } from '../screens/organizador/ProductoresCompaniasScreens';
 import { ReportesScreen } from '../screens/organizador/ReportesScreen';
 import ReclamosScreen from '../screens/shared/ReclamosScreen';
-import ReclamoDetailScreen from '../screens/shared/ReclamoDetailScreen';
 import NuevoReclamoScreen from '../screens/shared/NuevoReclamoScreen';
 import Boton from '../components/Boton';
 import { Fila } from '../components/Lista';
@@ -14,6 +13,7 @@ import Pantalla, { Bloque } from '../components/Pantalla';
 import Texto from '../components/Texto';
 import { useAuth } from '../hooks/useAuth';
 import { colors } from '../theme/tokens';
+import { pantallasDetalle } from './detalles';
 import { listaPrincipal, opcionesPila } from './opciones';
 
 const Stack = createNativeStackNavigator();
@@ -21,7 +21,10 @@ const Stack = createNativeStackNavigator();
 function MasMenu({ navigation }: any) {
   const { user, logout } = useAuth();
 
-  const items = [
+  const esAsegurado = user?.perfil === UserRole.ASEGURADO;
+  const items: { texto: string; pantalla: string; params?: object }[] = esAsegurado ? [
+    { texto: 'Mis datos', pantalla: 'AseguradoDetail', params: { aseguradoId: user?.aseguradoId } },
+  ] : [
     ...(user?.perfil === UserRole.ORGANIZADOR
       ? [{ texto: 'Productores', pantalla: 'Productores' }, { texto: 'Compañías', pantalla: 'Companias' }]
       : []),
@@ -34,7 +37,7 @@ function MasMenu({ navigation }: any) {
       <Bloque style={styles.bloque}>
         <Texto variante="titulo" style={styles.titulo}>Más</Texto>
         {items.map((i) => (
-          <Fila key={i.pantalla} titulo={i.texto} onPress={() => navigation.navigate(i.pantalla)}
+          <Fila key={i.pantalla} titulo={i.texto} onPress={() => navigation.navigate(i.pantalla, i.params)}
             derecha={<Ionicons name="chevron-forward" size={20} color={colors.ink} />} />
         ))}
         <View style={styles.salir}>
@@ -52,7 +55,7 @@ export default function MasNavigator() {
       <Stack.Screen name="Productores" component={ProductoresScreen} />
       <Stack.Screen name="Companias" component={CompaniasScreen} />
       <Stack.Screen name="ReclamosList" component={ReclamosScreen} />
-      <Stack.Screen name="ReclamoDetail" component={ReclamoDetailScreen} />
+      {pantallasDetalle(Stack)}
       <Stack.Screen name="NuevoReclamo" component={NuevoReclamoScreen} />
       <Stack.Screen name="Reportes" component={ReportesScreen} />
     </Stack.Navigator>

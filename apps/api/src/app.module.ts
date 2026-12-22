@@ -70,8 +70,8 @@ const ALL_ENTITIES = [
       envFilePath: '.env',
     }),
 
-    // Rate limiting: máximo 100 peticiones por minuto por IP
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+    // Rate limiting: máximo 600 peticiones por minuto por IP (cada página hace varias)
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 600 }]),
 
     // Conexión a PostgreSQL vía TypeORM
     TypeOrmModule.forRootAsync({

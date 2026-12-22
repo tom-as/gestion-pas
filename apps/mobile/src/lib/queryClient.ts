@@ -1,6 +1,8 @@
-import { QueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryClient } from '@tanstack/react-query';
 
-export const queryClient = new QueryClient({
+export const queryClient: QueryClient = new QueryClient({
+  // Un cambio en un registro se ve en todas las pantallas que lo mencionan
+  mutationCache: new MutationCache({ onSuccess: () => { void queryClient.invalidateQueries(); } }),
   defaultOptions: {
     queries: {
       retry: 1,

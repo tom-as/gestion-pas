@@ -14,7 +14,7 @@ import {
   addNotificationResponseListener,
   getNavigationTarget,
 } from './lib/notifications';
-import { irASeccion } from './lib/secciones';
+import { irADetalle } from './lib/secciones';
 
 // Configurar cómo se muestran las notificaciones en foreground
 configureForegroundHandler();
@@ -26,9 +26,7 @@ export default function App() {
   useEffect(() => {
     const cleanup = addNotificationResponseListener((response) => {
       const target = getNavigationTarget(response);
-      if (target?.screen === 'SiniestroDetail') irASeccion('siniestros');
-      else if (target?.screen === 'ReclamoDetail') irASeccion('reclamos');
-      else if (target?.screen === 'PolizaDetail') irASeccion('polizas');
+      if (target) irADetalle(target.screen, target.id);
     });
     return cleanup;
   }, []);

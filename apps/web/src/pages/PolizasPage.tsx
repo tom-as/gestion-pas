@@ -3,13 +3,14 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import api from '@/lib/api';
 import { numeroOpcional, numeroRequerido } from '@/lib/zod';
 import { formatDate, formatImporte } from '@/lib/format';
-import { EstadoCuota, EstadoPoliza } from '@gestion-pas/types';
+import { EntidadDocumento, EstadoCuota, EstadoPoliza } from '@gestion-pas/types';
 import { Campo, PieFormulario } from '@/components/Campo';
 import { Datos, Encabezado, Filtrado, Mensaje, Volver } from '@/components/Pagina';
+import { DocumentosDe, EnlaceBien, EnlaceCelda, EnlaceCompania, EnlaceProductor, FilaEnlace, SiniestrosDelBien } from '@/components/Relacionados';
 import { descripcionBien, etiqueta, nombreBien } from '@/lib/etiquetas';
 import { diasHasta, partesFecha } from '@/lib/fechas';
 import Ventana from '@/components/Ventana';
@@ -26,7 +27,7 @@ interface Poliza {
   asegurado: Ref; bien: BienRef; productor: Ref; compania: Ref;
 }
 interface BienRef { id: string; tipo: string; patente?: string | null; marca?: string | null; modelo?: string | null }
-interface Endoso { id: string; numeroEndoso: string; tipoModificacion: string; fechaEmision: string; importeActualizado: number | null }
+interface Endoso { id: string; numeroEndoso: string; tipoModificacion: string; fechaEmision: string; importeActualizado: number | null; sumaAseguradaActualizada: number | null }
 interface Cuota { id: string; numeroCuota: number; importe: number; fechaVencimiento: string; estado: string; fechaPagoEfectivo: string | null }
 
 /* ── Schema alta poliza ──────────────────────────────────── */
@@ -280,6 +281,7 @@ function CuotaForm({ polizaId, onClose }: { polizaId: string; onClose: () => voi
 function PolizaDetalle({ id }: { id: string }) {
   const [showEndoso, setShowEndoso] = useState(false);
   const [showCuota, setShowCuota] = useState(false);
+  const [endosoAbierto, setEndosoAbierto] = useState<Endoso | null>(null);
   const qc = useQueryClient();
   // El asegurado consulta su póliza; la gestión es del organizador y del productor
   const { isAsegurado } = useAuth();
@@ -324,12 +326,12 @@ function PolizaDetalle({ id }: { id: string }) {
       <div className="flex flex-wrap gap-x-14 gap-y-9 pb-10">
         <section className="min-w-0 flex-[999_1_560px]">
           <h1 className="titulo">{poliza.numeroPoliza}</h1>
-          <p className="mb-9 mt-3 text-lg">{descripcionBien(poliza.bien)}</p>
+          <p className="mb-9 mt-3 text-lg"><EnlaceBien bien={poliza.bien} /></p>
           <Vigencia inicio={poliza.vigenciaInicio} fin={poliza.vigenciaFin} />
           <Datos className="mt-9" items={[
             ['Asegurado', <Link key="a" to={`/asegurados/${poliza.asegurado.id}`} className="enlace">{poliza.asegurado.nombre}</Link>],
-            ['Productor', poliza.productor.nombre],
-            ['Compañía', poliza.compania.nombre],
+            ['Productor', <EnlaceProductor key="p" productor={poliza.productor} />],
+            ['Compañía', <EnlaceCompania key="c" compania={poliza.compania} />],
             ['Modalidad de pago', etiqueta(poliza.modalidadPago)],
             ['Refacturación', etiqueta(poliza.periodicidadRefacturacion)],
           ]} />
@@ -378,19 +380,42 @@ function PolizaDetalle({ id }: { id: string }) {
             {endosos.length === 0 && <p className="border-t border-linea py-4 text-mut">Sin endosos registrados.</p>}
             <ul>
               {ordenEndosos.map((e) => (
-                <li key={e.id} className="flex items-baseline justify-between gap-4 border-t border-linea py-3.5">
-                  <span className="min-w-0"><strong className="block">{etiqueta(e.tipoModificacion)}</strong><span className="text-mut [overflow-wrap:anywhere]">{e.numeroEndoso}</span></span>
+                <li key={e.id} className="border-t border-linea">
+                  <button type="button" onClick={() => setEndosoAbierto(e)} className="group flex w-full items-baseline justify-between gap-4 py-3.5 text-left">
+                  <span className="min-w-0"><strong className="block group-hover:underline">{etiqueta(e.tipoModificacion)}</strong><span className="text-mut [overflow-wrap:anywhere]">{e.numeroEndoso}</span></span>
                   <span className="text-right"><strong className="block">{e.importeActualizado ? formatImporte(e.importeActualizado) : 'Sin cambio'}</strong><span className="text-mut">{formatDate(e.fechaEmision)}</span></span>
+                  </button>
                 </li>
               ))}
             </ul>
           </section>
         </div>
+        <div className="mt-12 flex flex-wrap gap-x-16 gap-y-11">
+          <SiniestrosDelBien bienId={poliza.bien.id} poliza={poliza} />
+          <DocumentosDe entidad={EntidadDocumento.POLIZA} id={poliza.id} />
+        </div>
       </div>
 
+      {endosoAbierto && <EndosoDetalle endoso={endosoAbierto} poliza={poliza} onClose={() => setEndosoAbierto(null)} />}
       {showEndoso && <EndosoForm polizaId={id} onClose={() => setShowEndoso(false)} />}
       {showCuota && <CuotaForm polizaId={id} onClose={() => setShowCuota(false)} />}
     </div>
+  );
+}
+
+/* ── Detalle de un endoso ────────────────────────────────── */
+function EndosoDetalle({ endoso, poliza, onClose }: { endoso: Endoso; poliza: Poliza; onClose: () => void }) {
+  return (
+    <Ventana titulo={etiqueta(endoso.tipoModificacion)} onClose={onClose}>
+      <Datos items={[
+        ['Número de endoso', endoso.numeroEndoso],
+        ['Fecha de emisión', formatDate(endoso.fechaEmision)],
+        ['Póliza', poliza.numeroPoliza],
+        ['Bien', <EnlaceBien key="b" bien={poliza.bien} />],
+        ['Nueva cuota', endoso.importeActualizado !== null ? formatImporte(endoso.importeActualizado) : 'Sin cambio'],
+        ['Nueva suma asegurada', endoso.sumaAseguradaActualizada !== null ? formatImporte(endoso.sumaAseguradaActualizada) : 'Sin cambio'],
+      ]} />
+    </Ventana>
   );
 }
 
@@ -440,7 +465,6 @@ function CuotaCelda({ cuota, onPagar }: { cuota: Cuota; onPagar?: () => void }) 
 function PolizasListado() {
   const [showForm, setShowForm] = useState(false);
   const { isAsegurado } = useAuth();
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const filtroAseguradoId = searchParams.get('asegurado');
   const filtroCompaniaId = searchParams.get('compania');
@@ -485,15 +509,15 @@ function PolizasListado() {
               <tr><td colSpan={7}>{filtroAseguradoId ? 'Este asegurado no tiene pólizas registradas.' : 'Sin pólizas registradas.'}</td></tr>
             )}
             {rows.map((p) => (
-              <tr key={p.id} className={cls.trHover} onClick={() => navigate(`/polizas/${p.id}`)}>
+              <FilaEnlace key={p.id} to={`/polizas/${p.id}`}>
                 <td><Link to={`/polizas/${p.id}`} className="whitespace-nowrap">{p.numeroPoliza}</Link></td>
-                <td>{p.asegurado.nombre}</td>
-                <td>{nombreBien(p.bien)}</td>
+                <td><EnlaceCelda to={`/asegurados/${p.asegurado.id}`}>{p.asegurado.nombre}</EnlaceCelda></td>
+                <td><EnlaceCelda to={`/bienes/${p.bien.id}`}>{nombreBien(p.bien)}</EnlaceCelda></td>
                 <td>{p.compania.nombre}</td>
                 <td data-rotulo="Hasta el">{formatDate(p.vigenciaFin)}</td>
                 <td>{formatImporte(p.importeCuotaVigente)}</td>
                 <td><span className={cn(cls.badge, estadoPolicaBadge[p.estado])}>{etiqueta(p.estado)}</span></td>
-              </tr>
+              </FilaEnlace>
             ))}
           </tbody>
         </table>

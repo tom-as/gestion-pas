@@ -10,6 +10,7 @@ import { useAuth } from '@/context/AuthContext';
 import { etiqueta } from '@/lib/etiquetas';
 import { Campo, PieFormulario } from '@/components/Campo';
 import { Encabezado } from '@/components/Pagina';
+import { EnlaceCelda } from '@/components/Relacionados';
 import Ventana from '@/components/Ventana';
 import { cn, cls } from '@/lib/cn';
 
@@ -125,7 +126,7 @@ export default function ProductoresPage() {
             {!isLoading && productores.length === 0 && <tr><td colSpan={6}>No hay productores registrados.</td></tr>}
             {productores.map((p) => (
               <tr key={p.id}>
-                <td>{p.nombre}</td>
+                <td><EnlaceCelda to={`/asegurados?productor=${p.id}`}>{p.nombre}</EnlaceCelda></td>
                 <td>{p.dniCuil}</td>
                 <td>
                   {p.email && <span className="block [overflow-wrap:anywhere]">{p.email}</span>}

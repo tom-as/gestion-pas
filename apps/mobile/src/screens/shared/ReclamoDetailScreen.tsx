@@ -9,6 +9,7 @@ import { formatDate } from '../../lib/format';
 import AdjuntosSection from '../../components/AdjuntosSection';
 import CommentThread from '../../components/CommentThread';
 import Datos from '../../components/Datos';
+import Enlace from '../../components/Enlace';
 import ErrorState from '../../components/ErrorState';
 import { PasosDetalle } from '../../components/Estado';
 import GestionEstadoCard, { AccionEstado } from '../../components/GestionEstadoCard';
@@ -31,7 +32,7 @@ const ACCIONES: Partial<Record<EstadoReclamo, AccionEstado<EstadoReclamo>[]>> = 
   ],
 };
 
-export default function ReclamoDetailScreen({ route }: any) {
+export default function ReclamoDetailScreen({ route, navigation }: any) {
   const { reclamoId } = route.params;
   const { user } = useAuthContext();
   const qc = useQueryClient();
@@ -61,7 +62,7 @@ export default function ReclamoDetailScreen({ route }: any) {
     <Pantalla>
       <Bloque>
         <Texto variante="titulo">{etiqueta(r.tipo)}</Texto>
-        <Texto style={styles.bajada}>De {r.asegurado?.nombre}, abierto el {formatDate(r.fechaApertura)}</Texto>
+        <Texto style={styles.bajada}>De <Enlace onPress={() => navigation.push('AseguradoDetail', { aseguradoId: r.asegurado.id })}>{r.asegurado?.nombre}</Enlace>, abierto el {formatDate(r.fechaApertura)}</Texto>
         <PasosDetalle estado={r.estado} />
         {user?.perfil !== UserRole.ASEGURADO && (
           <GestionEstadoCard

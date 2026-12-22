@@ -1,5 +1,5 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '@/context/AuthContext';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import AppLayout from '@/components/AppLayout';
@@ -8,6 +8,7 @@ import DashboardPage from '@/pages/DashboardPage';
 import AseguradoDetailPage from '@/pages/AseguradoDetailPage';
 import AseguradosPage from '@/pages/AseguradosPage';
 import BienesPage from '@/pages/BienesPage';
+import BienDetailPage from '@/pages/BienDetailPage';
 import PolizasPage from '@/pages/PolizasPage';
 import SiniestrosPage from '@/pages/SiniestrosPage';
 import ReclamosPage from '@/pages/ReclamosPage';
@@ -18,7 +19,9 @@ import CompaniasPage from '@/pages/CompaniasPage';
 import ExportarPage from '@/pages/ExportarPage';
 import { UserRole } from '@gestion-pas/types';
 
-const queryClient = new QueryClient({
+const queryClient: QueryClient = new QueryClient({
+  // Un cambio en un registro se ve en todas las páginas que lo mencionan
+  mutationCache: new MutationCache({ onSuccess: () => { void queryClient.invalidateQueries(); } }),
   defaultOptions: {
     queries: {
       retry: 1,
@@ -58,6 +61,10 @@ function AppRoutes() {
         <Route
           path="/bienes/asegurado/:aseguradoId"
           element={<AppLayout><BienesPage /></AppLayout>}
+        />
+        <Route
+          path="/bienes/:id"
+          element={<AppLayout><BienDetailPage /></AppLayout>}
         />
         <Route
           path="/polizas"
