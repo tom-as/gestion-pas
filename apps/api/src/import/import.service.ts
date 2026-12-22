@@ -410,15 +410,20 @@ export class ImportService {
       // Resolver bien: primero por patente, luego por id
       let bien: BienAsegurado | null = null;
       if (bienPatente) {
-        bien = await this.bienRepo.findOne({ where: { patente: bienPatente } });
+        bien = await this.bienRepo.findOne({ where: { patente: bienPatente }, relations: ['asegurado'] });
       }
       if (!bien && bienId) {
-        bien = await this.bienRepo.findOne({ where: { id: bienId } });
+        bien = await this.bienRepo.findOne({ where: { id: bienId }, relations: ['asegurado'] });
       }
       if (!bien) { result.errors.push({ row: rowNum, message: `Bien (patente="${bienPatente}" / id="${bienId}") no encontrado` }); continue; }
+      if (bien.asegurado?.id !== asegurado.id) { result.errors.push({ row: rowNum, message: `El bien no pertenece al asegurado "${aseguradoDni}"` }); continue; }
 
       const vigenciaInicio = col(row, m, 'vigencia_inicio');
       const vigenciaFin = col(row, m, 'vigencia_fin');
+      if (vigenciaInicio && vigenciaFin && new Date(vigenciaFin) <= new Date(vigenciaInicio)) {
+        result.errors.push({ row: rowNum, message: 'vigencia_fin debe ser posterior a vigencia_inicio' });
+        continue;
+      }
       const importeVal = col(row, m, 'importe_cuota_vigente');
       const estadoVal = col(row, m, 'estado');
       const periodicidad = col(row, m, 'periodicidad_refacturacion');
@@ -565,9 +570,10 @@ export class ImportService {
       if (!compania) { result.errors.push({ row: rowNum, message: `Compañía "${companiaNombre}" no encontrada` }); continue; }
 
       let bien: BienAsegurado | null = null;
-      if (bienPatente) bien = await this.bienRepo.findOne({ where: { patente: bienPatente } });
-      if (!bien && bienId) bien = await this.bienRepo.findOne({ where: { id: bienId } });
+      if (bienPatente) bien = await this.bienRepo.findOne({ where: { patente: bienPatente }, relations: ['asegurado'] });
+      if (!bien && bienId) bien = await this.bienRepo.findOne({ where: { id: bienId }, relations: ['asegurado'] });
       if (!bien) { result.errors.push({ row: rowNum, message: `Bien (patente="${bienPatente}" / id="${bienId}") no encontrado` }); continue; }
+      if (bien.asegurado?.id !== asegurado.id) { result.errors.push({ row: rowNum, message: `El bien no pertenece al asegurado "${aseguradoDni}"` }); continue; }
 
       const fechaOcurrencia = col(row, m, 'fecha_ocurrencia');
       const estadoVal = col(row, m, 'estado');
@@ -579,6 +585,7 @@ export class ImportService {
         lugarOcurrencia: nullableStr(col(row, m, 'lugar_ocurrencia')),
         relato: nullableStr(col(row, m, 'relato')),
         datosTerceros: nullableStr(col(row, m, 'datos_terceros')),
+        zonasAfectadas: col(row, m, 'zonas_afectadas').split('|').filter(Boolean),
         estado: (estadoVal as EstadoSiniestro) || EstadoSiniestro.ABIERTO,
         numeroDenunciaCompania: nullableStr(col(row, m, 'numero_denuncia_compania')),
         asegurado,

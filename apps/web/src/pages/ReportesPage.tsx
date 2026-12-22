@@ -210,28 +210,25 @@ function ComisionesChart({ data, dark }: {
   const totalImporte = data.reduce((s, p) => s + p.totalImporteCuotasMes, 0);
   const hayImporte   = totalImporte > 0;
 
-  // Ordenar de mayor a menor pólizas activas
-  const sorted = [...data].sort((a, b) => b.polizasActivas - a.polizasActivas);
+  // Ordenar de mayor a menor importe mensual
+  const sorted = [...data].sort((a, b) => b.totalImporteCuotasMes - a.totalImporteCuotasMes);
 
   const chartData = sorted.map((p) => ({
     nombre: p.nombre.split(' ')[0],
-    polizas: p.polizasActivas,
     importe: p.totalImporteCuotasMes,
-    pct: totalPolizas > 0 ? Math.round((p.polizasActivas / totalPolizas) * 100) : 0,
   }));
 
   const BAR_COLORS = ['#5b8fb0', '#7080a8', '#4a8a70', '#806898', '#9a7840'];
 
   return (
     <div>
-      {/* Gráfico de barras — pólizas activas */}
+      {/* Gráfico de barras — importe mensual */}
       <ResponsiveContainer width="100%" height={180}>
         <BarChart data={chartData} margin={{ left: 0, right: 8, top: 4, bottom: 4 }}>
           <XAxis dataKey="nombre" tick={{ fontSize: 11, fill: axisColor }} axisLine={false} tickLine={false} />
           <YAxis
-            tick={{ fontSize: 10, fill: axisColor }} axisLine={false} tickLine={false} width={36}
-            tickFormatter={(v: number) => String(v)}
-            allowDecimals={false}
+            tick={{ fontSize: 10, fill: axisColor }} axisLine={false} tickLine={false} width={52}
+            tickFormatter={(v: number) => `$${v.toLocaleString('es-AR', { notation: 'compact' })}`}
           />
           <Tooltip
             content={(props) => (
@@ -239,12 +236,12 @@ function ComisionesChart({ data, dark }: {
                 active={props.active}
                 payload={props.payload as unknown as { name: string; value: number; color: string }[]}
                 label={typeof props.label === 'string' ? props.label : undefined}
-                formatter={(v) => `${v} póliza${v !== 1 ? 's' : ''}`}
+                formatter={(v) => formatMoney(v)}
               />
             )}
             cursor={{ fill: cursorFill }}
           />
-          <Bar dataKey="polizas" radius={[4, 4, 0, 0]} maxBarSize={48}>
+          <Bar dataKey="importe" radius={[4, 4, 0, 0]} maxBarSize={48}>
             {chartData.map((_, i) => (
               <Cell key={i} fill={BAR_COLORS[i % BAR_COLORS.length]} fillOpacity={0.85} />
             ))}
@@ -255,7 +252,7 @@ function ComisionesChart({ data, dark }: {
       {/* Ranking tabla — participación % + importe si hay */}
       <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {sorted.map((p, i) => {
-          const pct = totalPolizas > 0 ? Math.round((p.polizasActivas / totalPolizas) * 100) : 0;
+          const pct = hayImporte ? Math.round((p.totalImporteCuotasMes / totalImporte) * 100) : 0;
           const color = BAR_COLORS[i % BAR_COLORS.length];
           return (
             <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>

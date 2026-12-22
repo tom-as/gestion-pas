@@ -4,7 +4,7 @@
  * Requieren la base de datos en ejecución con el seed rico aplicado.
  * Ejecutar con: pnpm test:e2e
  */
-import * as request from 'supertest';
+import request from 'supertest';
 import { INestApplication } from '@nestjs/common';
 import { createTestApp, getOrganizerToken, getProductorToken } from './test-app.helper';
 
@@ -68,6 +68,13 @@ describe('Cuotas — GET /api/cuotas/vencimientos-proximos (e2e)', () => {
       .expect(200);
 
     expect(prodRes.body.length).toBeLessThanOrEqual(orgRes.body.length);
+  });
+
+  it('400 — polizaId que no es un UUID', async () => {
+    await request(app.getHttpServer())
+      .get('/api/cuotas?polizaId=abc')
+      .set('Authorization', `Bearer ${orgToken}`)
+      .expect(400);
   });
 
   it('401 sin token de autenticación', async () => {

@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useParams, Link } from 'react-router-dom';
 import api from '@/lib/api';
+import { numeroOpcional } from '@/lib/zod';
 import { formatMoney } from '@/lib/format';
 import { TipoBien } from '@gestion-pas/types';
 import { cn, cls, tipoBienBadge } from '@/lib/cn';
@@ -25,13 +26,13 @@ interface Asegurado { id: string; nombre: string }
 /* ── Schema alta ─────────────────────────────────────────── */
 const baseSchema = z.object({
   tipo: z.nativeEnum(TipoBien),
-  sumaAsegurada: z.coerce.number().min(0, 'Requerida').optional(),
+  sumaAsegurada: numeroOpcional(),
   aseguradoId: z.string().uuid('Selecciona un asegurado'),
   patente: z.string().optional(),
   marca: z.string().optional(),
   modelo: z.string().optional(),
   version: z.string().optional(),
-  anioFabricacion: z.coerce.number().min(1900).max(2100).optional(),
+  anioFabricacion: numeroOpcional(z.number().int().min(1900, 'Año inválido').max(new Date().getFullYear() + 1, 'Año inválido')),
   tieneGnc: z.boolean().optional(),
   uso: z.string().optional(),
 });
@@ -135,6 +136,7 @@ function BienForm({
                   <div className="flex flex-col gap-1">
                     <label className={cls.label}>Año de fabricación</label>
                     <input type="number" className={cn(cls.input, '!rounded-sm')} placeholder="2021" {...register('anioFabricacion')} />
+                    {errors.anioFabricacion && <span className="text-xs text-red-500 mt-0.5">{errors.anioFabricacion.message}</span>}
                   </div>
                   <div className="flex flex-col gap-1">
                     <label className={cls.label}>Marca</label>

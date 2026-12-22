@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  DefaultValuePipe,
   Get,
   Param,
   ParseIntPipe,
@@ -29,7 +30,7 @@ export class CuotasController {
   @ApiResponse({ status: 200, description: 'Lista de cuotas PENDIENTE en el horizonte indicado' })
   @ApiResponse({ status: 401, description: 'No autenticado' })
   findVencimientosProximos(
-    @Query('dias', new ParseIntPipe({ optional: true })) dias: number = 30,
+    @Query('dias', new DefaultValuePipe(30), ParseIntPipe) dias: number,
     @CurrentUser() usuario: Usuario,
   ) {
     return this.service.findVencimientosProximos(dias, usuario);
@@ -42,7 +43,7 @@ export class CuotasController {
   @ApiResponse({ status: 401, description: 'No autenticado' })
   @ApiResponse({ status: 403, description: 'La póliza no pertenece a tu cartera' })
   @ApiResponse({ status: 404, description: 'Póliza no encontrada' })
-  findByPoliza(@Query('polizaId') polizaId: string, @CurrentUser() usuario: Usuario) {
+  findByPoliza(@Query('polizaId', ParseUUIDPipe) polizaId: string, @CurrentUser() usuario: Usuario) {
     return this.service.findByPoliza(polizaId, usuario);
   }
 

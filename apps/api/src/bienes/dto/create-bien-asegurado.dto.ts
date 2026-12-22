@@ -13,6 +13,7 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { TipoBien, UsoVehiculo } from '@gestion-pas/types';
+import { VacioAUndefined } from '../../common/vacio-a-undefined.decorator';
 
 export class CreateBienAseguradoDto {
   @ApiProperty({ enum: TipoBien })
@@ -61,6 +62,7 @@ export class CreateBienAseguradoDto {
   @ApiPropertyOptional({ enum: UsoVehiculo })
   @IsEnum(UsoVehiculo)
   @IsOptional()
+  @VacioAUndefined()
   uso?: UsoVehiculo;
 
   @ApiPropertyOptional({ example: false })

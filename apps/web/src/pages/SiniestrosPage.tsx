@@ -172,7 +172,10 @@ function SiniestroForm({ onClose }: { onClose: () => void }) {
     tipoActual === TipoSiniestro.ROBO_AUTOPARTES;
 
   const mutation = useMutation({
-    mutationFn: (data: FormValues) => api.post('/siniestros', { ...data, zonasAfectadas }),
+    mutationFn: (data: FormValues) => api.post('/siniestros', {
+      ...data,
+      zonasAfectadas: esAutoSiniestro ? zonasAfectadas : undefined,
+    }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['siniestros'] }); onClose(); },
     onError: (err: unknown) => {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;

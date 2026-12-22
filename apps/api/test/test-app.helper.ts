@@ -11,7 +11,7 @@
  */
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import * as request from 'supertest';
+import request from 'supertest';
 import { AppModule } from '../src/app.module';
 
 export async function createTestApp(): Promise<INestApplication> {
@@ -44,6 +44,6 @@ export async function getOrganizerToken(app: INestApplication): Promise<string> 
 export async function getProductorToken(app: INestApplication): Promise<string> {
   const res = await request(app.getHttpServer())
     .post('/api/auth/login')
-    .send({ identificadorAcceso: 'leandro@gestionpas.com.ar', password: 'prod1234' });
+    .send({ identificadorAcceso: 'leandro@gestionpas.com.ar', password: 'productor1234' });
   return res.body.accessToken as string;
 }

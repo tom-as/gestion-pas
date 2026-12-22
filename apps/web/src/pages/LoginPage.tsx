@@ -15,6 +15,7 @@ export default function LoginPage() {
   const { login } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
   const [showPass, setShowPass] = useState(false);
+  const [showForgot, setShowForgot] = useState(false);
 
   // El LoginPage vive fuera del AppLayout (que es quien normalmente aplica
   // la clase `dark`). Lo aplicamos aquí directamente, respetando la
@@ -217,15 +218,21 @@ export default function LoginPage() {
               ) : 'Ingresar'}
             </button>
 
-            {/* Forgot password (visual solamente) */}
+            {/* El restablecimiento lo gestiona el organizador: no hay autoservicio */}
             <div className="text-center">
               <button
                 type="button"
+                onClick={() => setShowForgot(true)}
                 className="text-sm transition-colors"
                 style={{ color: 'var(--accent-primary)', background: 'none', border: 'none', cursor: 'pointer' }}
               >
                 ¿Olvidaste tu contraseña?
               </button>
+              {showForgot && (
+                <p role="status" className="mt-2 text-sm" style={{ color: 'var(--text-muted)' }}>
+                  Solicitá al organizador de la red que restablezca tu contraseña.
+                </p>
+              )}
             </div>
           </form>
         </div>

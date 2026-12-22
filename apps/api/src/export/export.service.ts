@@ -272,7 +272,7 @@ export class ExportService {
 
     const headers = [
       'id', 'tipo', 'fecha_ocurrencia', 'hora_ocurrencia',
-      'lugar_ocurrencia', 'relato', 'datos_terceros', 'estado',
+      'lugar_ocurrencia', 'relato', 'datos_terceros', 'zonas_afectadas', 'estado',
       'numero_denuncia_compania', 'asegurado_dni_cuil',
       'bien_patente', 'bien_id', 'productor_dni_cuil', 'compania_nombre',
     ];
@@ -285,6 +285,7 @@ export class ExportService {
       s.lugarOcurrencia ?? '',
       s.relato ?? '',
       s.datosTerceros ?? '',
+      s.zonasAfectadas?.join('|') ?? '',
       s.estado,
       s.numeroDenunciaCompania ?? '',
       s.asegurado?.dniCuil ?? '',

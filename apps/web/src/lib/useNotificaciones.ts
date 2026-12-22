@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
+import { useAuth } from '@/context/AuthContext';
 
 /* ── Tipos ──────────────────────────────────────────────── */
 export type NotifSeverity = 'alert' | 'warn' | 'info';
@@ -43,6 +44,8 @@ const TIPO_SEV: Record<string, NotifSeverity> = {
 /* ── Hook ───────────────────────────────────────────────── */
 export function useNotificaciones() {
   const qc = useQueryClient();
+  // Los reportes son del organizador y del productor: al asegurado la API le responde 403
+  const { isAsegurado } = useAuth();
 
   /* Notificaciones de tickets (base de datos) */
   const notifQuery = useQuery<NotificacionApi[]>({
@@ -57,11 +60,13 @@ export function useNotificaciones() {
     queryKey: ['notif', 'vencimientos'],
     queryFn: () => api.get('/reportes/vencimientos-proximos?dias=7').then((r) => r.data),
     staleTime: STALE,
+    enabled: !isAsegurado,
   });
   const incompletos = useQuery<IncompletosResp>({
     queryKey: ['notif', 'incompletos'],
     queryFn: () => api.get('/reportes/datos-incompletos').then((r) => r.data),
     staleTime: STALE,
+    enabled: !isAsegurado,
   });
 
   /* Construir lista de items ────────────────────────────── */

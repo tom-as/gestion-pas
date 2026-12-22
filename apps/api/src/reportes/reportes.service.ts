@@ -18,22 +18,7 @@ import {
   TipoReclamo,
   UserRole,
 } from '@gestion-pas/types';
-
-// ── helpers internos ──────────────────────────────────────
-
-/** Devuelve la fecha de hoy como string 'YYYY-MM-DD'.
- *  Necesario para comparar contra columnas `date` de PG sin componente horario.
- */
-function hoyISO(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-/** Devuelve un objeto Date de hoy a medianoche — usado para calcular rangos relativos con setDate(). */
-function hoyMedianoche(): Date {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-}
+import { hoyISO, hoyMasDiasISO } from '../common/fechas';
 
 @Injectable()
 export class ReportesService {
@@ -84,11 +69,7 @@ export class ReportesService {
   async vencimientosProximos(dias: number, usuario: Usuario) {
     // Usar strings ISO para columnas `date` de PG (sin componente horario)
     const hoyStr = hoyISO();
-    const limiteStr = (() => {
-      const d = hoyMedianoche();
-      d.setDate(d.getDate() + dias);
-      return d.toISOString().slice(0, 10);
-    })();
+    const limiteStr = hoyMasDiasISO(dias);
 
     // Primero marcar pólizas vencidas para que sus cuotas no aparezcan
     await this.suspenderPolizasVencidas();
@@ -188,11 +169,7 @@ export class ReportesService {
     if (vencenEnDias !== undefined) {
       // Strings ISO para columna `date` de PG
       const hoyStr = hoyISO();
-      const limiteStr = (() => {
-        const d = hoyMedianoche();
-        d.setDate(d.getDate() + vencenEnDias);
-        return d.toISOString().slice(0, 10);
-      })();
+      const limiteStr = hoyMasDiasISO(vencenEnDias);
       where['vigenciaFin'] = Between(hoyStr, limiteStr);
     }
 

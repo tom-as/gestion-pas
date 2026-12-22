@@ -1,5 +1,6 @@
 import { IsDateString, IsEmail, IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { VacioAUndefined } from '../../common/vacio-a-undefined.decorator';
 
 export class CreateAseguradoDto {
   @ApiProperty({ example: 'Carlos Martínez' })
@@ -14,6 +15,7 @@ export class CreateAseguradoDto {
   @ApiPropertyOptional({ example: '1985-04-12' })
   @IsDateString()
   @IsOptional()
+  @VacioAUndefined()
   fechaNacimiento?: string;
 
   @ApiPropertyOptional({ example: 'Av. Mitre 1234' })
@@ -34,6 +36,7 @@ export class CreateAseguradoDto {
   @ApiPropertyOptional({ example: 'carlos@email.com' })
   @IsEmail()
   @IsOptional()
+  @VacioAUndefined()
   email?: string;
 
   @ApiProperty({ description: 'UUID del productor asignado' })

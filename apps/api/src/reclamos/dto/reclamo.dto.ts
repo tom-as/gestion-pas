@@ -7,6 +7,7 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { EstadoReclamo, TipoReclamo } from '@gestion-pas/types';
+import { VacioAUndefined } from '../../common/vacio-a-undefined.decorator';
 
 export class CreateReclamoDto {
   @ApiProperty({ enum: TipoReclamo })
@@ -33,6 +34,7 @@ export class CreateReclamoDto {
   @ApiPropertyOptional({ description: 'UUID de la compañía aseguradora (opcional)' })
   @IsUUID()
   @IsOptional()
+  @VacioAUndefined()
   companiaId?: string;
 }
 

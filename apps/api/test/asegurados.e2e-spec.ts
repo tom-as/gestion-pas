@@ -4,7 +4,7 @@
  * Requieren la base de datos en ejecución con el seed rico aplicado.
  * Ejecutar con: pnpm test:e2e
  */
-import * as request from 'supertest';
+import request from 'supertest';
 import { INestApplication } from '@nestjs/common';
 import { createTestApp, getOrganizerToken, getProductorToken } from './test-app.helper';
 
@@ -61,8 +61,7 @@ describe('Asegurados (e2e)', () => {
   // ── POST /api/asegurados ─────────────────────────────────────────────
 
   describe('POST /api/asegurados', () => {
-    // DNI del seed (debe existir en la DB antes de correr el test)
-    const DNI_EXISTENTE = '20123456001'; // DNI del primer asegurado del seed rico
+    const DNI_EXISTENTE = '20123456789'; // Carlos Martínez, creado por el seed
 
     it('409 si el DNI/CUIL ya está registrado', async () => {
       // Primero obtenemos el productor del organizador para usarlo en el DTO
@@ -71,7 +70,6 @@ describe('Asegurados (e2e)', () => {
         .set('Authorization', `Bearer ${orgToken}`);
       const productorId = prodRes.body[0]?.id as string;
 
-      // Intentar crear con un DNI que seguro existe (el primero del seed)
       const res = await request(app.getHttpServer())
         .post('/api/asegurados')
         .set('Authorization', `Bearer ${orgToken}`)
@@ -81,9 +79,7 @@ describe('Asegurados (e2e)', () => {
           productorId,
         });
 
-      // Puede ser 409 (DNI duplicado) o 201 si el DNI no coincide con el seed.
-      // Lo que NO debe ser es 500.
-      expect(res.status).not.toBe(500);
+      expect(res.status).toBe(409);
     });
 
     it('400 si falta el campo requerido productorId', async () => {

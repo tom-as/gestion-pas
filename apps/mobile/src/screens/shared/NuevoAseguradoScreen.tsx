@@ -49,7 +49,7 @@ export default function NuevoAseguradoScreen({ navigation }: any) {
   // For productor: get own productor record to pre-fill productorId
   const { data: myProductor, isLoading: loadingMyProductor } = useQuery({
     queryKey: ['my-productor'],
-    queryFn: () => api.get('/productores').then((r) => r.data[0]), // productor only sees their own
+    queryFn: () => api.get(`/productores/${user?.productorId}`).then((r) => r.data),
     enabled: isProductor,
   });
 

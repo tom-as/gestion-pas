@@ -11,6 +11,7 @@ import { z } from 'zod';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import api from '@/lib/api';
+import { numeroOpcional } from '@/lib/zod';
 import { PeriodicidadRefacturacion } from '@gestion-pas/types';
 import { useAuth } from '@/context/AuthContext';
 import { cn, cls } from '@/lib/cn';
@@ -58,7 +59,7 @@ function graceStyle(dias: number | null): { bg: string; text: string; border: st
 /* ── Schema ──────────────────────────────────────────────── */
 const schema = z.object({
   nombre: z.string().min(2, 'Requerido'),
-  periodoDGraciaDias: z.coerce.number().int().min(0).optional(),
+  periodoDGraciaDias: numeroOpcional(z.number().int().min(0)),
   periodicidadRefacturacion: z.nativeEnum(PeriodicidadRefacturacion).optional().or(z.literal('')),
   mecanismoNotificacion: z.string().optional(),
 });

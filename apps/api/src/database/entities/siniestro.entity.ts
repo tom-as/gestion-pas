@@ -37,6 +37,10 @@ export class Siniestro {
   @Column({ type: 'text', nullable: true })
   datosTerceros: string | null;
 
+  /** Zonas del vehículo marcadas como dañadas (solo siniestros de automotor) */
+  @Column({ type: 'text', array: true, nullable: true })
+  zonasAfectadas: string[] | null;
+
   @Column({
     type: 'enum',
     enum: EstadoSiniestro,

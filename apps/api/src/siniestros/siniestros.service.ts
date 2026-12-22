@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -82,7 +83,10 @@ export class SiniestrosService {
       dto.productorId = asegurado.productor.id;
     }
 
-    const bien = await this.bienRepo.findOne({ where: { id: dto.bienId } });
+    const bien = await this.bienRepo.findOne({
+      where: { id: dto.bienId },
+      relations: ['asegurado'],
+    });
     if (!bien) throw new NotFoundException(`Bien ${dto.bienId} no encontrado`);
 
     const productor = await this.productorRepo.findOne({ where: { id: dto.productorId } });
@@ -93,6 +97,15 @@ export class SiniestrosService {
       usuario.productor?.id !== dto.productorId
     ) {
       throw new ForbiddenException('Solo podés crear siniestros en tu propia cartera');
+    }
+    if (
+      usuario.perfil === UserRole.PRODUCTOR &&
+      asegurado.productor?.id !== usuario.productor?.id
+    ) {
+      throw new ForbiddenException('Este asegurado no pertenece a tu cartera');
+    }
+    if (bien.asegurado?.id !== asegurado.id) {
+      throw new BadRequestException('El bien seleccionado no pertenece al asegurado');
     }
 
     const compania = await this.companiaRepo.findOne({ where: { id: dto.companiaId } });
@@ -105,6 +118,7 @@ export class SiniestrosService {
       lugarOcurrencia: dto.lugarOcurrencia ?? null,
       relato: dto.relato ?? null,
       datosTerceros: dto.datosTerceros ?? null,
+      zonasAfectadas: dto.zonasAfectadas?.length ? dto.zonasAfectadas : null,
       numeroDenunciaCompania: dto.numeroDenunciaCompania ?? null,
       asegurado,
       bien,

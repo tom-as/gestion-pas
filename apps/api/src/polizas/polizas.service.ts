@@ -1,4 +1,6 @@
 import {
+  BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -13,6 +15,7 @@ import { Productor } from '../database/entities/productor.entity';
 import { CompaniaAseguradora } from '../database/entities/compania-aseguradora.entity';
 import { Usuario } from '../database/entities/usuario.entity';
 import { EstadoPoliza, UserRole } from '@gestion-pas/types';
+import { hoyISO } from '../common/fechas';
 import { CreatePolizaDto, UpdatePolizaDto, CreateEndosoDto } from './dto/poliza.dto';
 
 @Injectable()
@@ -59,10 +62,20 @@ export class PolizasService {
   }
 
   async create(dto: CreatePolizaDto, usuario: Usuario): Promise<Poliza> {
-    const asegurado = await this.aseguradoRepo.findOne({ where: { id: dto.aseguradoId } });
+    if (new Date(dto.vigenciaFin) <= new Date(dto.vigenciaInicio)) {
+      throw new BadRequestException('La vigencia fin debe ser posterior a la vigencia inicio');
+    }
+
+    const asegurado = await this.aseguradoRepo.findOne({
+      where: { id: dto.aseguradoId },
+      relations: ['productor'],
+    });
     if (!asegurado) throw new NotFoundException(`Asegurado ${dto.aseguradoId} no encontrado`);
 
-    const bien = await this.bienRepo.findOne({ where: { id: dto.bienId } });
+    const bien = await this.bienRepo.findOne({
+      where: { id: dto.bienId },
+      relations: ['asegurado'],
+    });
     if (!bien) throw new NotFoundException(`Bien ${dto.bienId} no encontrado`);
 
     const productor = await this.productorRepo.findOne({ where: { id: dto.productorId } });
@@ -75,9 +88,28 @@ export class PolizasService {
     ) {
       throw new ForbiddenException('Solo podés crear pólizas para tu propia cartera');
     }
+    if (
+      usuario.perfil === UserRole.PRODUCTOR &&
+      asegurado.productor?.id !== usuario.productor?.id
+    ) {
+      throw new ForbiddenException('Este asegurado no pertenece a tu cartera');
+    }
+    if (bien.asegurado?.id !== asegurado.id) {
+      throw new BadRequestException('El bien seleccionado no pertenece al asegurado');
+    }
 
     const compania = await this.companiaRepo.findOne({ where: { id: dto.companiaId } });
     if (!compania) throw new NotFoundException(`Compañía ${dto.companiaId} no encontrada`);
+
+    // El número lo asigna cada compañía: no puede repetirse dentro de la misma
+    const existente = await this.polizaRepo.findOne({
+      where: { numeroPoliza: dto.numeroPoliza, compania: { id: compania.id } },
+    });
+    if (existente) {
+      throw new ConflictException(
+        `Ya existe una póliza con el número '${dto.numeroPoliza}' en ${compania.nombre}`,
+      );
+    }
 
     const poliza = this.polizaRepo.create({
       numeroPoliza: dto.numeroPoliza,
@@ -137,7 +169,7 @@ export class PolizasService {
    */
   private async suspenderVencidas(): Promise<void> {
     // Columna `date` en PG no tiene hora — comparar como string YYYY-MM-DD
-    const hoy = new Date().toISOString().slice(0, 10); // '2025-07-28'
+    const hoy = hoyISO(); // '2025-07-28'
     await this.polizaRepo.update(
       { estado: EstadoPoliza.ACTIVA, vigenciaFin: LessThan(hoy) as unknown as Date },
       { estado: EstadoPoliza.SUSPENDIDA },

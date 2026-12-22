@@ -6,6 +6,7 @@ import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { SnakeCaseNamingStrategy } from './database/naming-strategy';
 import { InitialSchema1000000000000 } from './database/migrations/1000000000000-InitialSchema';
 import { ComentariosYNotificaciones1000000000001 } from './database/migrations/1000000000001-ComentariosYNotificaciones';
+import { ZonasAfectadasSiniestro1000000000002 } from './database/migrations/1000000000002-ZonasAfectadasSiniestro';
 
 import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
@@ -86,7 +87,11 @@ const ALL_ENTITIES = [
         // synchronize: solo en development para crear schema automáticamente
         synchronize: config.get<string>('NODE_ENV') !== 'production',
         // En producción no hay synchronize: el esquema se crea con las migraciones al arrancar
-        migrations: [InitialSchema1000000000000, ComentariosYNotificaciones1000000000001],
+        migrations: [
+          InitialSchema1000000000000,
+          ComentariosYNotificaciones1000000000001,
+          ZonasAfectadasSiniestro1000000000002,
+        ],
         migrationsRun: config.get<string>('NODE_ENV') === 'production',
         logging: config.get<string>('NODE_ENV') === 'development',
         namingStrategy: new SnakeCaseNamingStrategy(),

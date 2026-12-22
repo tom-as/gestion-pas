@@ -1,4 +1,4 @@
-import { Controller, Get, ParseIntPipe, Query } from '@nestjs/common';
+import { Controller, DefaultValuePipe, Get, ParseIntPipe, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ReportesService } from './reportes.service';
 import { Roles } from '../auth/decorators/roles.decorator';
@@ -35,7 +35,7 @@ export class ReportesController {
   @ApiResponse({ status: 401, description: 'No autenticado' })
   @ApiResponse({ status: 403, description: 'Solo organizador y productor acceden a reportes' })
   vencimientosProximos(
-    @Query('dias', new ParseIntPipe({ optional: true })) dias: number = 30,
+    @Query('dias', new DefaultValuePipe(30), ParseIntPipe) dias: number,
     @CurrentUser() usuario: Usuario,
   ) {
     return this.service.vencimientosProximos(dias, usuario);
@@ -80,7 +80,7 @@ export class ReportesController {
   @ApiResponse({ status: 403, description: 'Solo organizador y productor acceden a reportes' })
   polizas(
     @Query('estado') estado: EstadoPoliza | undefined,
-    @Query('vencenEnDias', new ParseIntPipe({ optional: true })) vencenEnDias: number | undefined,
+    @Query('vencenEnDias', new DefaultValuePipe(undefined), new ParseIntPipe({ optional: true })) vencenEnDias: number | undefined,
     @CurrentUser() usuario: Usuario,
   ) {
     return this.service.polizas(estado, vencenEnDias, usuario);

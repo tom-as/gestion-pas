@@ -1,6 +1,7 @@
 import { IsEnum, IsInt, IsOptional, IsString, Min } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PeriodicidadRefacturacion } from '@gestion-pas/types';
+import { VacioAUndefined } from '../../common/vacio-a-undefined.decorator';
 
 export class CreateCompaniaDto {
   @ApiProperty({ example: 'La Equitativa' })
@@ -16,6 +17,7 @@ export class CreateCompaniaDto {
   @ApiPropertyOptional({ enum: PeriodicidadRefacturacion })
   @IsEnum(PeriodicidadRefacturacion)
   @IsOptional()
+  @VacioAUndefined()
   periodicidadRefacturacion?: PeriodicidadRefacturacion;
 
   @ApiPropertyOptional({ example: 'portal', description: 'portal | email | ninguno' })
@@ -34,6 +36,7 @@ export class UpdateCompaniaDto {
   @ApiPropertyOptional({ enum: PeriodicidadRefacturacion })
   @IsEnum(PeriodicidadRefacturacion)
   @IsOptional()
+  @VacioAUndefined()
   periodicidadRefacturacion?: PeriodicidadRefacturacion;
 
   @ApiPropertyOptional()

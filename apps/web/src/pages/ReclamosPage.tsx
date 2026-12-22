@@ -142,7 +142,7 @@ function ReclamoForm({ onClose }: { onClose: () => void }) {
       resolver: zodResolver(schema),
       defaultValues: {
         tipo: TipoReclamo.COBERTURA,
-        fechaApertura: new Date().toISOString().slice(0, 10),
+        fechaApertura: new Date().toLocaleDateString('sv-SE'),
         aseguradoId: aseguradoId ?? '',
         productorId: fixedProductorId ?? '',
       },

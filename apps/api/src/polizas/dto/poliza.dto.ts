@@ -9,6 +9,7 @@ import {
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { EstadoPoliza, PeriodicidadRefacturacion } from '@gestion-pas/types';
+import { VacioAUndefined } from '../../common/vacio-a-undefined.decorator';
 
 export class CreatePolizaDto {
   @ApiProperty({ example: 'POL-2024-001' })
@@ -41,6 +42,7 @@ export class CreatePolizaDto {
   @ApiPropertyOptional({ enum: PeriodicidadRefacturacion })
   @IsEnum(PeriodicidadRefacturacion)
   @IsOptional()
+  @VacioAUndefined()
   periodicidadRefacturacion?: PeriodicidadRefacturacion;
 
   @ApiProperty({ description: 'UUID del asegurado' })
@@ -80,6 +82,7 @@ export class UpdatePolizaDto {
   @ApiPropertyOptional({ enum: PeriodicidadRefacturacion })
   @IsEnum(PeriodicidadRefacturacion)
   @IsOptional()
+  @VacioAUndefined()
   periodicidadRefacturacion?: PeriodicidadRefacturacion;
 }
 

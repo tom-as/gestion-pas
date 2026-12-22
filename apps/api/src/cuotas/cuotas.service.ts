@@ -9,6 +9,7 @@ import { Cuota } from '../database/entities/cuota.entity';
 import { Poliza } from '../database/entities/poliza.entity';
 import { Usuario } from '../database/entities/usuario.entity';
 import { EstadoCuota, UserRole } from '@gestion-pas/types';
+import { hoyISO, hoyMasDiasISO } from '../common/fechas';
 import { CreateCuotaDto, UpdateCuotaDto } from './dto/cuota.dto';
 
 @Injectable()
@@ -71,14 +72,9 @@ export class CuotasService {
   }
 
   async findVencimientosProximos(dias: number, usuario: Usuario): Promise<Cuota[]> {
-    const hoy = new Date();
-    hoy.setHours(0, 0, 0, 0);
-    const limite = new Date(hoy);
-    limite.setDate(limite.getDate() + dias);
-
     const cuotas = await this.cuotaRepo.find({
       where: {
-        fechaVencimiento: Between(hoy, limite),
+        fechaVencimiento: Between(hoyISO(), hoyMasDiasISO(dias)) as unknown as Date,
         estado: EstadoCuota.PENDIENTE,
       },
       relations: ['poliza', 'poliza.asegurado', 'poliza.productor', 'poliza.compania'],

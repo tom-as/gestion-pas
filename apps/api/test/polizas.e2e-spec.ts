@@ -4,7 +4,7 @@
  * Requieren la base de datos en ejecución con el seed rico aplicado.
  * Ejecutar con: pnpm test:e2e
  */
-import * as request from 'supertest';
+import request from 'supertest';
 import { INestApplication } from '@nestjs/common';
 import { createTestApp, getOrganizerToken, getProductorToken } from './test-app.helper';
 
@@ -56,46 +56,63 @@ describe('Pólizas — GET /api/polizas (e2e)', () => {
     await request(app.getHttpServer()).get('/api/polizas').expect(401);
   });
 
-  it('403 — el productor no puede crear póliza en cartera ajena', async () => {
-    // Obtenemos un productor distinto al del token de productor
-    // Buscamos un productor cuyo ID NO sea el del usuario leandro
-    const loginRes = await request(app.getHttpServer())
-      .post('/api/auth/login')
-      .send({ identificadorAcceso: 'leandro@gestionpas.com.ar', password: 'prod1234' });
+  describe('POST /api/polizas — validaciones', () => {
+    type Ref = { id: string };
+    type PolizaResp = {
+      numeroPoliza: string;
+      asegurado: Ref; bien: Ref; productor: Ref; compania: Ref;
+    };
+    let polizas: PolizaResp[];
+    let propia: PolizaResp; // póliza de la cartera de Leandro
+    let ajena: PolizaResp;  // póliza de otra cartera
 
-    // El usuario productor tiene su propio productor.id — buscamos uno diferente
-    const usuarios = await request(app.getHttpServer())
-      .get('/api/productores')
-      .set('Authorization', `Bearer ${orgToken}`);
+    const crear = (token: string, base: PolizaResp, cambios: object = {}) =>
+      request(app.getHttpServer())
+        .post('/api/polizas')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          numeroPoliza: 'POL-E2E',
+          aseguradoId: base.asegurado.id,
+          bienId: base.bien.id,
+          productorId: base.productor.id,
+          companiaId: base.compania.id,
+          vigenciaInicio: '2026-01-01',
+          vigenciaFin: '2027-01-01',
+          importeCuotaVigente: 1000,
+          ...cambios,
+        });
 
-    const ajenoProd = (usuarios.body as Array<{ id: string }>).find(
-      (p) => p.id !== loginRes.body.id,
-    );
+    beforeAll(async () => {
+      const server = app.getHttpServer();
+      const [todas, propias] = await Promise.all(
+        [orgToken, prodToken].map((t) =>
+          request(server).get('/api/polizas').set('Authorization', `Bearer ${t}`),
+        ),
+      );
+      polizas = todas.body;
+      propia = propias.body[0];
+      ajena = polizas.find((p) => p.productor.id !== propia.productor.id)!;
+    });
 
-    if (!ajenoProd) {
-      // Si solo hay un productor en el seed local, saltar el test
-      console.warn('Solo hay un productor en el seed — omitiendo test de cartera ajena');
-      return;
-    }
+    it('403 — el productor no puede crear póliza en cartera ajena', async () => {
+      await crear(prodToken, ajena).expect(403);
+    });
 
-    // Intentar crear póliza en cartera de otro productor
-    const res = await request(app.getHttpServer())
-      .post('/api/polizas')
-      .set('Authorization', `Bearer ${prodToken}`)
-      .send({
-        numeroPoliza: 'POL-TEST-403',
-        productorId: ajenoProd.id,
-        aseguradoId: 'cualquier-uuid',
-        bienId: 'cualquier-uuid',
-        companiaId: 'cualquier-uuid',
-        vigenciaInicio: '2025-01-01',
-        vigenciaFin: '2026-01-01',
-        importeCuotaVigente: 1000,
-        estado: 'activa',
-      });
+    it('403 — el productor no puede usar un asegurado de otra cartera', async () => {
+      await crear(prodToken, ajena, { productorId: propia.productor.id }).expect(403);
+    });
 
-    // Puede ser 403 (cartera ajena) o 404 (entidad no encontrada) — no debe ser 201
-    expect(res.status).not.toBe(201);
-    expect([403, 404]).toContain(res.status);
+    it('409 — número de póliza repetido en la misma compañía', async () => {
+      await crear(orgToken, propia, { numeroPoliza: propia.numeroPoliza }).expect(409);
+    });
+
+    it('400 — vigencia fin anterior o igual al inicio', async () => {
+      await crear(orgToken, propia, { vigenciaFin: '2025-12-31' }).expect(400);
+      await crear(orgToken, propia, { vigenciaFin: '2026-01-01' }).expect(400);
+    });
+
+    it('400 — el bien no pertenece al asegurado', async () => {
+      await crear(orgToken, propia, { bienId: ajena.bien.id }).expect(400);
+    });
   });
 });

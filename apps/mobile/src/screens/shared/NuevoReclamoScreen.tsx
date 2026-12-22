@@ -54,7 +54,7 @@ export default function NuevoReclamoScreen({ navigation }: any) {
   });
   const { data: myProductor, isLoading: loadingMP } = useQuery({
     queryKey: ['my-productor'],
-    queryFn: () => api.get('/productores').then((r) => r.data[0]),
+    queryFn: () => api.get(`/productores/${user?.productorId}`).then((r) => r.data),
     enabled: isProductor,
   });
   const { data: productores, isLoading: loadingP } = useQuery({

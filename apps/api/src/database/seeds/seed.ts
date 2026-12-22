@@ -352,13 +352,17 @@ async function seed() {
   // Variedad: activas vigentes, activa con vigencia vencida (se auto-suspenderá),
   // suspendida manual, anulada, historial de cuotas variado
   const hoy = new Date();
-  const make = (y: number, m: number, d: number) => new Date(y, m - 1, d);
+  // Las fechas de ejemplo están escritas como si hoy fuera julio de 2025. Se corren
+  // los meses transcurridos desde entonces para que las pólizas sigan vigentes.
+  const mesesDesdeReferencia = (hoy.getFullYear() - 2025) * 12 + (hoy.getMonth() - 6);
+  const make = (y: number, m: number, d: number) =>
+    new Date(y, m - 1 + mesesDesdeReferencia, d);
 
   const [
     pol1, pol2, pol3, pol4, pol5,
     _pol6, pol7, pol8, pol9, pol10,
   ] = await polizaRepo.save([
-    // pol1 — activa vigente (2025–2026)
+    // pol1 — activa vigente
     polizaRepo.create({
       numeroPoliza: 'FP-2025-00001',
       vigenciaInicio: make(2025, 1, 1),
@@ -369,7 +373,7 @@ async function seed() {
       periodicidadRefacturacion: PeriodicidadRefacturacion.MENSUAL,
       asegurado: aseg1, bien: bienAuto1, productor: prod1, compania: compFed,
     }),
-    // pol2 — activa vigente (2025–2026), hogar
+    // pol2 — activa vigente, hogar
     polizaRepo.create({
       numeroPoliza: 'EQ-2025-00150',
       vigenciaInicio: make(2025, 3, 1),
@@ -669,14 +673,14 @@ async function seed() {
   await reclamoRepo.save([
     reclamoRepo.create({
       tipo: TipoReclamo.COBERTURA,
-      descripcion: 'La compañía no reconoce el siniestro del 14/05 alegando falta de documentación.',
+      descripcion: `La compañía no reconoce el siniestro del ${make(2025, 5, 14).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })} alegando falta de documentación.`,
       estado: EstadoReclamo.EN_GESTION,
       fechaApertura: make(2025, 5, 20),
       asegurado: aseg1, productor: prod1, compania: compFed,
     }),
     reclamoRepo.create({
       tipo: TipoReclamo.FACTURACION,
-      descripcion: 'Débito duplicado en el mes de abril. Se cobró dos veces la cuota 3.',
+      descripcion: 'Débito duplicado. Se cobró dos veces la cuota 3.',
       estado: EstadoReclamo.RESUELTO,
       fechaApertura: make(2025, 4, 18),
       asegurado: aseg2, productor: prod1, compania: compEquit,

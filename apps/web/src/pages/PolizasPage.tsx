@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import api from '@/lib/api';
+import { numeroOpcional, numeroRequerido } from '@/lib/zod';
 import { formatDate, formatMoney } from '@/lib/format';
 import { EstadoCuota, EstadoPoliza } from '@gestion-pas/types';
 import { cn, cls, estadoPolicaBadge, estadoCuotaBadge } from '@/lib/cn';
@@ -29,13 +30,16 @@ const schema = z.object({
   numeroPoliza: z.string().min(1, 'Requerido'),
   vigenciaInicio: z.string().min(1, 'Requerido'),
   vigenciaFin: z.string().min(1, 'Requerido'),
-  importeCuotaVigente: z.coerce.number().min(0, 'Requerido'),
+  importeCuotaVigente: numeroRequerido(),
   modalidadPago: z.string().optional(),
   periodicidadRefacturacion: z.string().optional(),
   aseguradoId: z.string().uuid('Requerido'),
   bienId: z.string().uuid('Requerido'),
   productorId: z.string().uuid('Requerido'),
   companiaId: z.string().uuid('Requerido'),
+}).refine((d) => !d.vigenciaInicio || !d.vigenciaFin || d.vigenciaFin > d.vigenciaInicio, {
+  path: ['vigenciaFin'],
+  message: 'Debe ser posterior al inicio',
 });
 type FormValues = z.infer<typeof schema>;
 
@@ -44,15 +48,15 @@ const endosoSchema = z.object({
   numeroEndoso: z.string().min(1, 'Requerido'),
   tipoModificacion: z.string().min(1, 'Requerido'),
   fechaEmision: z.string().min(1, 'Requerido'),
-  importeActualizado: z.coerce.number().optional(),
-  sumaAseguradaActualizada: z.coerce.number().optional(),
+  importeActualizado: numeroOpcional(),
+  sumaAseguradaActualizada: numeroOpcional(),
 });
 type EndosoValues = z.infer<typeof endosoSchema>;
 
 /* ── Schema cuota ────────────────────────────────────────── */
 const cuotaSchema = z.object({
-  numeroCuota: z.coerce.number().min(1, 'Requerido'),
-  importe: z.coerce.number().min(0, 'Requerido'),
+  numeroCuota: numeroRequerido(1),
+  importe: numeroRequerido(),
   fechaVencimiento: z.string().min(1, 'Requerido'),
 });
 type CuotaValues = z.infer<typeof cuotaSchema>;
@@ -123,10 +127,10 @@ function PolizaForm({ onClose }: { onClose: () => void }) {
                 <input className={cn(cls.input, '!rounded-sm', errors.numeroPoliza ? cls.inputError : '')} {...register('numeroPoliza')} />
               </Field>
 
-              <Field label="Vigencia inicio *">
+              <Field label="Vigencia inicio *" error={errors.vigenciaInicio?.message}>
                 <input type="date" className={cn(cls.input, '!rounded-sm')} {...register('vigenciaInicio')} />
               </Field>
-              <Field label="Vigencia fin *">
+              <Field label="Vigencia fin *" error={errors.vigenciaFin?.message}>
                 <input type="date" className={cn(cls.input, '!rounded-sm')} {...register('vigenciaFin')} />
               </Field>
 
@@ -236,7 +240,7 @@ function EndosoForm({ polizaId, onClose }: { polizaId: string; onClose: () => vo
               <Field label="Número de endoso *" error={errors.numeroEndoso?.message}>
                 <input className={cn(cls.input, '!rounded-sm', errors.numeroEndoso ? cls.inputError : '')} {...register('numeroEndoso')} />
               </Field>
-              <Field label="Fecha de emisión *">
+              <Field label="Fecha de emisión *" error={errors.fechaEmision?.message}>
                 <input type="date" className={cn(cls.input, '!rounded-sm')} {...register('fechaEmision')} />
               </Field>
               <Field label="Tipo de modificación *" error={errors.tipoModificacion?.message} full>
@@ -296,7 +300,7 @@ function CuotaForm({ polizaId, onClose }: { polizaId: string; onClose: () => voi
               <Field label="Importe *" error={errors.importe?.message}>
                 <input type="number" className={cn(cls.input, '!rounded-sm', errors.importe ? cls.inputError : '')} {...register('importe')} />
               </Field>
-              <Field label="Fecha de vencimiento *">
+              <Field label="Fecha de vencimiento *" error={errors.fechaVencimiento?.message}>
                 <input type="date" className={cn(cls.input, '!rounded-sm')} {...register('fechaVencimiento')} />
               </Field>
             </div>

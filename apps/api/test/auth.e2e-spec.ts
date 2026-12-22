@@ -4,7 +4,7 @@
  * Requieren la base de datos en ejecución con el seed rico aplicado.
  * Ejecutar con: pnpm test:e2e
  */
-import * as request from 'supertest';
+import request from 'supertest';
 import { INestApplication } from '@nestjs/common';
 import { createTestApp } from './test-app.helper';
 

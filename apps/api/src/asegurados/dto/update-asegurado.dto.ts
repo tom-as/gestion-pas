@@ -1,5 +1,6 @@
-import { IsDateString, IsEmail, IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsDateString, IsEmail, IsOptional, IsString, IsUUID, ValidateIf } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { VacioAUndefined } from '../../common/vacio-a-undefined.decorator';
 
 export class UpdateAseguradoDto {
   @ApiPropertyOptional()
@@ -10,6 +11,7 @@ export class UpdateAseguradoDto {
   @ApiPropertyOptional()
   @IsDateString()
   @IsOptional()
+  @VacioAUndefined()
   fechaNacimiento?: string;
 
   @ApiPropertyOptional()
@@ -28,6 +30,7 @@ export class UpdateAseguradoDto {
   telefono?: string;
 
   @ApiPropertyOptional()
+  @ValidateIf((o: UpdateAseguradoDto) => o.email !== '') // '' borra el email
   @IsEmail()
   @IsOptional()
   email?: string;

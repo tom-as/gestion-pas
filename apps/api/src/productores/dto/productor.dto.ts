@@ -1,6 +1,7 @@
 import { IsDateString, IsEmail, IsEnum, IsOptional, IsString, IsUUID, Length } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { EstadoProductor } from '@gestion-pas/types';
+import { VacioAUndefined } from '../../common/vacio-a-undefined.decorator';
 
 export class CreateProductorDto {
   @ApiProperty({ example: 'Sofía Rodríguez' })
@@ -20,11 +21,13 @@ export class CreateProductorDto {
   @ApiPropertyOptional()
   @IsEmail()
   @IsOptional()
+  @VacioAUndefined()
   email?: string;
 
   @ApiPropertyOptional({ example: '2021-06-15' })
   @IsDateString()
   @IsOptional()
+  @VacioAUndefined()
   fechaIncorporacion?: string;
 
   @ApiPropertyOptional({ example: 'Federación Patronal, Galicia' })
@@ -51,11 +54,13 @@ export class UpdateProductorDto {
   @ApiPropertyOptional()
   @IsEmail()
   @IsOptional()
+  @VacioAUndefined()
   email?: string;
 
   @ApiPropertyOptional()
   @IsDateString()
   @IsOptional()
+  @VacioAUndefined()
   fechaIncorporacion?: string;
 
   @ApiPropertyOptional()
