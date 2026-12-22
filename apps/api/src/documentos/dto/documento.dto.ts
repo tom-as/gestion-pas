@@ -30,3 +30,23 @@ export class CreateDocumentoDto {
   @IsOptional()
   tramiteContexto?: string;
 }
+
+/** Campos que acompañan al archivo en la subida multipart (POST /documentos/archivo) */
+export class UploadDocumentoDto {
+  @ApiProperty({ enum: TipoDocumento })
+  @IsEnum(TipoDocumento)
+  tipo: TipoDocumento;
+
+  @ApiProperty({ enum: EntidadDocumento, description: 'Tipo de entidad a la que pertenece' })
+  @IsEnum(EntidadDocumento)
+  entidadVinculada: EntidadDocumento;
+
+  @ApiProperty({ description: 'UUID de la entidad vinculada' })
+  @IsUUID()
+  entidadId: string;
+
+  @ApiPropertyOptional({ example: 'Fotos del frente del vehículo' })
+  @IsString()
+  @IsOptional()
+  tramiteContexto?: string;
+}

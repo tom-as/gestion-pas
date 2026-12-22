@@ -29,7 +29,15 @@
     },
     "newArchEnabled": true,
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Gestión PAS usa la cámara para sacar fotos de los daños y de la documentación de tus siniestros y reclamos.",
+          "photosPermission": "Gestión PAS accede a tus fotos para adjuntarlas a tus siniestros y reclamos.",
+          "microphonePermission": false
+        }
+      ]
     ]
   }
 }

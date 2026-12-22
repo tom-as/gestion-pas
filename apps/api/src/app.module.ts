@@ -28,6 +28,7 @@ import {
   ComentarioSiniestro,
   CompaniaAseguradora,
   Cuota,
+  DeviceToken,
   Documento,
   Endoso,
   Notificacion,
@@ -55,6 +56,7 @@ const ALL_ENTITIES = [
   ComentarioReclamo,
   ComentarioSiniestro,
   Notificacion,
+  DeviceToken,
 ];
 
 @Module({

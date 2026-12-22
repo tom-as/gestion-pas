@@ -48,7 +48,7 @@ export default function SlaIndicator({ status, pct, diasLabel }: SlaIndicatorPro
         alignItems: 'center',
         gap: '6px',
         padding: '2px 8px',
-        borderRadius: '3px',
+        borderRadius: 0,
         background: s.bg,
         color: s.text,
         border: `1px solid ${s.border}`,
@@ -67,7 +67,7 @@ export default function SlaIndicator({ status, pct, diasLabel }: SlaIndicatorPro
             display: 'inline-block',
             width: 32,
             height: 4,
-            borderRadius: 2,
+            borderRadius: 0,
             background: 'rgba(128,128,128,0.2)',
             overflow: 'hidden',
             verticalAlign: 'middle',
@@ -79,7 +79,7 @@ export default function SlaIndicator({ status, pct, diasLabel }: SlaIndicatorPro
               height: '100%',
               width: `${barPct}%`,
               background: s.bar,
-              borderRadius: 2,
+              borderRadius: 0,
             }}
           />
         </span>

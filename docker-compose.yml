@@ -37,6 +37,8 @@ services:
       JWT_SECRET: cambiar_por_secreto_seguro_en_produccion
       JWT_EXPIRES_IN: 8h
       FRONTEND_URL: http://localhost:8080
+    volumes:
+      - uploads-data:/app/uploads
     ports:
       - "3000:3000"
     depends_on:
@@ -57,4 +59,6 @@ services:
 
 volumes:
   postgres-data:
+    driver: local
+  uploads-data:
     driver: local

@@ -44,7 +44,7 @@ type FormValues = z.infer<typeof schema>;
 /* ── Labels ─────────────────────────────────────────────── */
 const ESTADO_LABEL: Record<EstadoSiniestro, string> = {
   [EstadoSiniestro.ABIERTO]: 'Abierto',
-  [EstadoSiniestro.EN_GESTION]: 'En gestion',
+  [EstadoSiniestro.EN_GESTION]: 'En gestión',
   [EstadoSiniestro.RESUELTO]: 'Resuelto',
   [EstadoSiniestro.RECHAZADO]: 'Rechazado',
 };
@@ -533,7 +533,7 @@ function SiniestroDetalle({ id }: { id: string }) {
 
       {/* Stepper */}
       <div className={cn('surface rounded-sm p-6', 'mb-5')}>
-        <h2 className={cn(cls.sectionTitle, 'mb-4')}>Estado del tramite</h2>
+        <h2 className={cn(cls.sectionTitle, 'mb-4')}>Estado del trámite</h2>
         <EstadoStepper estado={siniestro.estado} />
       </div>
 
@@ -553,7 +553,7 @@ function SiniestroDetalle({ id }: { id: string }) {
               {siniestro.bien.patente ? ` (${siniestro.bien.patente})` : ''}
             </>
           } />
-          <DR label="Compania" value={siniestro.compania.nombre} />
+          <DR label="Compañía" value={siniestro.compania.nombre} />
           <DR label="Productor" value={siniestro.productor.nombre} />
           <DR label="Fecha y hora" value={
             <>
@@ -563,7 +563,7 @@ function SiniestroDetalle({ id }: { id: string }) {
           } />
           <DR label="Lugar" value={siniestro.lugarOcurrencia ?? '—'} />
           {siniestro.numeroDenunciaCompania && (
-            <DR label="N° denuncia compania" value={siniestro.numeroDenunciaCompania} />
+            <DR label="N° denuncia compañía" value={siniestro.numeroDenunciaCompania} />
           )}
         </div>
 
@@ -585,7 +585,7 @@ function SiniestroDetalle({ id }: { id: string }) {
       {/* Silueta con zonas marcadas */}
       {esAuto && (
         <div className={cn('surface rounded-sm p-6', 'mb-5')}>
-          <h2 className={cn(cls.sectionTitle, 'mb-4')}>Zonas de dano marcadas</h2>
+          <h2 className={cn(cls.sectionTitle, 'mb-4')}>Zonas de daño marcadas</h2>
           {siniestro.zonasAfectadas && siniestro.zonasAfectadas.length > 0 ? (
             <VehiculoSilueta
               zonasSeleccionadas={siniestro.zonasAfectadas}
@@ -593,7 +593,7 @@ function SiniestroDetalle({ id }: { id: string }) {
               readOnly
             />
           ) : (
-            <p className="text-sm txt-tertiary">No se marcaron zonas de dano al registrar el siniestro.</p>
+            <p className="text-sm txt-tertiary">No se marcaron zonas de daño al registrar el siniestro.</p>
           )}
         </div>
       )}
@@ -601,10 +601,10 @@ function SiniestroDetalle({ id }: { id: string }) {
       {/* Panel de gestion — solo para org/productor */}
       {!isAsegurado && (
         <div className={cn('surface rounded-sm p-6')}>
-          <h2 className={cn(cls.sectionTitle, 'mb-4')}>Gestion del siniestro</h2>
+          <h2 className={cn(cls.sectionTitle, 'mb-4')}>Gestión del siniestro</h2>
           <div className="flex flex-wrap gap-3 items-end">
             <div className="flex flex-col gap-1" style={{ minWidth: 200 }}>
-              <label className={cls.label}>N° denuncia compania</label>
+              <label className={cls.label}>N° denuncia compañía</label>
               <input
                 className={cn(cls.input, '!rounded-sm')}
                 value={nuevaNumDenuncia}
@@ -710,7 +710,7 @@ function SiniestrosListado() {
               <th className={cls.th}>Asegurado</th>
               <th className={cls.th}>Bien</th>
               <th className={cls.th}>Fecha</th>
-              <th className={cls.th}>Compania</th>
+              <th className={cls.th}>Compañía</th>
               <th className={cls.th}>Estado</th>
             </tr>
           </thead>

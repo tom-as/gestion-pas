@@ -75,10 +75,12 @@ export default function GlobalSearch() {
 
   const debouncedQuery = useDebounce(query, 300);
 
-  /* Abrir con tecla "/" ────────────────────────────────── */
+  /* Abrir con "/" · cerrar con Escape ─────────────────── */
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
+      if (e.key === 'Escape') {
+        setOpen(false);
+      } else if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
         e.preventDefault();
         setOpen(true);
       }

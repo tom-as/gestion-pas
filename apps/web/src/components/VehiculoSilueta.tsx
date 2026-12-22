@@ -116,7 +116,7 @@ export default function VehiculoSilueta({ zonasSeleccionadas, onChange, readOnly
         viewBox="0 0 500 220"
         className="w-full max-w-[520px] h-auto block rounded-lg border border-slate-200 bg-slate-50"
         role="img"
-        aria-label="Silueta de vehiculo — marcar zonas de dano"
+        aria-label="Silueta de vehículo — marcar zonas de daño"
       >
         {/* Contorno del auto (decorativo) */}
         <rect x="10" y="10" width="480" height="200" rx="28" ry="28"
@@ -128,7 +128,7 @@ export default function VehiculoSilueta({ zonasSeleccionadas, onChange, readOnly
             fill="#4b5563" stroke="#374151" strokeWidth="1.5" />
         ))}
 
-        {/* Zonas de dano — inline styles para fill/stroke dinámicos en SVG */}
+        {/* Zonas de daño — inline styles para fill/stroke dinámicos en SVG */}
         {ZONAS.map((zona) => {
           const selected = zonasSeleccionadas.includes(zona.id);
           const isHovered = hovered === zona.id && !readOnly;
@@ -151,7 +151,7 @@ export default function VehiculoSilueta({ zonasSeleccionadas, onChange, readOnly
               onMouseEnter={() => !readOnly && setHovered(zona.id)}
               onMouseLeave={() => setHovered(null)}
             >
-              <title>{zona.label}{selected ? ' — DANO MARCADO' : ''}</title>
+              <title>{zona.label}{selected ? ' — DAÑO MARCADO' : ''}</title>
             </path>
           );
         })}
@@ -161,7 +161,7 @@ export default function VehiculoSilueta({ zonasSeleccionadas, onChange, readOnly
       {hovered && !readOnly && (
         <p className="text-xs txt-tertiary min-h-[1.2em]">
           {ZONAS.find((z) => z.id === hovered)?.label}
-          {zonasSeleccionadas.includes(hovered) ? ' — click para desmarcar' : ' — click para marcar dano'}
+          {zonasSeleccionadas.includes(hovered) ? ' — click para desmarcar' : ' — click para marcar daño'}
         </p>
       )}
 

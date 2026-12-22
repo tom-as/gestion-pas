@@ -63,7 +63,7 @@ export class AseguradosService {
   async findOne(id: string, usuario: Usuario): Promise<Asegurado> {
     const asegurado = await this.aseguradoRepo.findOne({
       where: { id },
-      relations: ['productor', 'bienes', 'polizas'],
+      relations: ['productor', 'bienes', 'polizas', 'polizas.compania'],
     });
     if (!asegurado) throw new NotFoundException(`Asegurado ${id} no encontrado`);
     this.checkAccess(asegurado, usuario);

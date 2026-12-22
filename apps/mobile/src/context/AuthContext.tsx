@@ -10,6 +10,15 @@ import {
   setUser,
 } from '../lib/auth';
 import { setUnauthorizedListener } from '../lib/authEvents';
+import { registerForPushNotifications, unregisterPushNotifications } from '../lib/notifications';
+import { queryClient } from '../lib/queryClient';
+import { asyncStoragePersister } from '../lib/persistence';
+
+/** Borra los datos cacheados (memoria y disco) para que no los vea el próximo usuario */
+async function clearCachedData() {
+  queryClient.clear();
+  await asyncStoragePersister.removeClient();
+}
 
 export interface AuthState {
   user: AuthUser | null;
@@ -43,6 +52,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUnauthorizedListener(() => {
       setTokenState(null);
       setUserState(null);
+      clearCachedData().catch(() => {});
     });
   }, []);
 
@@ -62,13 +72,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await setUser(authUser);
     setTokenState(data.accessToken);
     setUserState(authUser);
+    // Registrar token de push en background (no bloqueante)
+    registerForPushNotifications().catch(() => {});
   };
 
   const logout = async () => {
+    // Primero la baja del push: necesita el JWT, que se borra a continuación
+    await unregisterPushNotifications();
     await removeToken();
     await removeUser();
     setTokenState(null);
     setUserState(null);
+    await clearCachedData();
   };
 
   return (

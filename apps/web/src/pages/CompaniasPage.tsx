@@ -2,7 +2,6 @@
  * CompaniasPage.tsx — Vista operativa de compañías aseguradoras
  *
  * Filas expandibles (acordeón) con información operativa completa.
- * Sin modificar el modelo de datos ni las APIs existentes.
  */
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -10,6 +9,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import api from '@/lib/api';
 import { PeriodicidadRefacturacion } from '@gestion-pas/types';
 import { useAuth } from '@/context/AuthContext';
@@ -65,19 +65,30 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 /* ── Form modal ──────────────────────────────────────────── */
-function CompaniaForm({ onClose }: { onClose: () => void }) {
+/** Alta de una compañía nueva o, si recibe `compania`, edición de una existente */
+function CompaniaForm({ onClose, compania }: { onClose: () => void; compania?: Compania }) {
   const qc = useQueryClient();
   const [serverError, setServerError] = useState<string | null>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } =
-    useForm<FormValues>({ resolver: zodResolver(schema) });
+    useForm<FormValues>({
+      resolver: zodResolver(schema),
+      defaultValues: compania && {
+        nombre: compania.nombre,
+        periodoDGraciaDias: compania.periodoDGraciaDias ?? undefined,
+        periodicidadRefacturacion: compania.periodicidadRefacturacion ?? '',
+        mecanismoNotificacion: compania.mecanismoNotificacion ?? '',
+      },
+    });
 
   const mutation = useMutation({
-    mutationFn: (data: FormValues) =>
-      api.post('/companias', {
+    mutationFn: (data: FormValues) => {
+      const body = {
         ...data,
         periodicidadRefacturacion: data.periodicidadRefacturacion || undefined,
         periodoDGraciaDias: data.periodoDGraciaDias ?? undefined,
-      }),
+      };
+      return compania ? api.patch(`/companias/${compania.id}`, body) : api.post('/companias', body);
+    },
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['companias-list'] }); onClose(); },
     onError: (err: unknown) => {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
@@ -89,7 +100,7 @@ function CompaniaForm({ onClose }: { onClose: () => void }) {
     <div className={cls.overlay}>
       <div className={cn(cls.modal, cls.modalMd)}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border-subtle)]">
-          <h2 className="text-sm font-bold txt-primary">Nueva compañía aseguradora</h2>
+          <h2 className="text-sm font-bold txt-primary">{compania ? 'Editar compañía aseguradora' : 'Nueva compañía aseguradora'}</h2>
           <button
             onClick={onClose}
             aria-label="Cerrar formulario"
@@ -151,8 +162,9 @@ function CompaniaForm({ onClose }: { onClose: () => void }) {
 }
 
 /* ── Fila expandible ─────────────────────────────────────── */
-function CompaniaRow({ c, defaultOpen = false }: { c: Compania; defaultOpen?: boolean }) {
+function CompaniaRow({ c, defaultOpen = false, onEdit }: { c: Compania; defaultOpen?: boolean; onEdit?: () => void }) {
   const [open, setOpen] = useState(defaultOpen);
+  const navigate = useNavigate();
   const gs = graceStyle(c.periodoDGraciaDias);
 
   return (
@@ -287,27 +299,6 @@ function CompaniaRow({ c, defaultOpen = false }: { c: Compania; defaultOpen?: bo
                   ? c.mecanismoNotificacion.charAt(0).toUpperCase() + c.mecanismoNotificacion.slice(1)
                   : '—'}
               />
-
-              {/* Ramos — placeholder informativo */}
-              <InfoBlock
-                label="Ramos habilitados"
-                value="Automotor · Hogar · Vida"
-                muted
-              />
-
-              {/* Reglas de documentación — placeholder */}
-              <InfoBlock
-                label="Documentación requerida"
-                value="DNI + Póliza + Comprobante"
-                muted
-              />
-
-              {/* Última actualización */}
-              <InfoBlock
-                label="Última actualización"
-                value="—"
-                muted
-              />
             </div>
 
             {/* Acciones */}
@@ -327,22 +318,26 @@ function CompaniaRow({ c, defaultOpen = false }: { c: Compania; defaultOpen?: bo
                   fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)',
                   cursor: 'pointer',
                 }}
+                onClick={() => navigate(`/polizas?compania=${c.id}`)}
               >
                 <IconPoliza size={12} />
                 Ver pólizas
               </button>
-              <button
-                style={{
-                  display: 'inline-flex', alignItems: 'center', gap: 5,
-                  padding: '5px 12px', borderRadius: 3,
-                  background: 'none',
-                  border: '1px solid var(--border-subtle)',
-                  fontSize: 12, fontWeight: 600, color: 'var(--text-faint)',
-                  cursor: 'pointer',
-                }}
-              >
-                Editar
-              </button>
+              {onEdit && (
+                <button
+                  style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 5,
+                    padding: '5px 12px', borderRadius: 3,
+                    background: 'none',
+                    border: '1px solid var(--border-subtle)',
+                    fontSize: 12, fontWeight: 600, color: 'var(--text-faint)',
+                    cursor: 'pointer',
+                  }}
+                  onClick={onEdit}
+                >
+                  Editar
+                </button>
+              )}
             </div>
           </motion.div>
         )}
@@ -390,6 +385,7 @@ function CompaniaSkeleton() {
 export default function CompaniasPage() {
   const { isOrganizador } = useAuth();
   const [showForm, setShowForm] = useState(false);
+  const [editando, setEditando] = useState<Compania | null>(null);
 
   const { data: companias = [], isLoading } = useQuery<Compania[]>({
     queryKey: ['companias-list'],
@@ -445,12 +441,17 @@ export default function CompaniasPage() {
 
         {companias.map((c, i) => (
           <div key={c.id} role="listitem">
-            <CompaniaRow c={c} defaultOpen={i === 0 && companias.length === 1} />
+            <CompaniaRow
+              c={c}
+              defaultOpen={i === 0 && companias.length === 1}
+              onEdit={isOrganizador ? () => setEditando(c) : undefined}
+            />
           </div>
         ))}
       </motion.div>
 
       {showForm && <CompaniaForm onClose={() => setShowForm(false)} />}
+      {editando && <CompaniaForm compania={editando} onClose={() => setEditando(null)} />}
     </div>
   );
 }

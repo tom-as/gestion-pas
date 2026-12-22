@@ -13,3 +13,4 @@ export { Usuario } from './usuario.entity';
 export { ComentarioReclamo } from './comentario-reclamo.entity';
 export { ComentarioSiniestro } from './comentario-siniestro.entity';
 export { Notificacion } from './notificacion.entity';
+export { DeviceToken } from './device-token.entity';

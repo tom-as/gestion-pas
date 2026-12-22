@@ -80,13 +80,7 @@ interface Props { onClose: () => void }
 export default function NotificationsPanel({ onClose }: Props) {
   const navigate   = useNavigate();
   const panelRef   = useRef<HTMLDivElement>(null);
-  const { items, isLoading, markAsRead, markOneAsRead } = useNotificaciones();
-
-  /* Mark all DB notifications as read when panel opens */
-  useEffect(() => {
-    markAsRead();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const { items, isLoading, markOneAsRead } = useNotificaciones();
 
   /* Close on Esc */
   useEffect(() => {

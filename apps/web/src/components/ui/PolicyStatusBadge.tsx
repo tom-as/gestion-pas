@@ -64,7 +64,7 @@ export default function PolicyStatusBadge({ status, iconOnly = false }: PolicySt
         alignItems: 'center',
         gap: '5px',
         padding: iconOnly ? '2px 6px' : '2px 8px',
-        borderRadius: '3px',
+        borderRadius: 0,
         background: s.bg,
         color: s.text,
         border: `1px solid ${s.border}`,

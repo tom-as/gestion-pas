@@ -214,7 +214,7 @@ export class ReportesService {
     return { total: lista.length, porEstado, polizas: lista };
   }
 
-  /** R6 — Comisiones estimadas por productor (pólizas activas × importe cuota vigente) */
+  /** R6 — Volumen mensual por productor (suma del importe de cuota vigente de sus pólizas activas) */
   async comisiones(usuario: Usuario) {
     const productores = await this.productorRepo.find({
       relations: ['polizas', 'polizas.compania'],

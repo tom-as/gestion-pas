@@ -104,21 +104,19 @@ export function useNotificaciones() {
 
   const hasUnread = (notifQuery.data?.length ?? 0) > 0;
 
-  /* Mutación: marcar todas leídas */
-  const marcarTodas = useMutation({
-    mutationFn: () => api.patch('/notificaciones/leer-todas'),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['notificaciones'] }),
-  });
-
   /* Mutación: marcar una leída */
   const marcarUna = useMutation({
     mutationFn: (id: string) => api.patch(`/notificaciones/${id}/leer`),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['notificaciones'] }),
   });
 
+  /* Marcar todas leídas. Llamada directa (no mutación) porque se ejecuta
+     al cerrar el panel, cuando el componente ya se está desmontando. */
   function markAsRead() {
     if ((notifQuery.data?.length ?? 0) > 0) {
-      marcarTodas.mutate();
+      api.patch('/notificaciones/leer-todas')
+        .then(() => qc.invalidateQueries({ queryKey: ['notificaciones'] }))
+        .catch(() => { /* se reintenta al próximo cierre */ });
     }
   }
 

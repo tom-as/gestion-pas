@@ -55,9 +55,12 @@ type FormValues = z.infer<typeof schema>;
 /* ── Nuevo asegurado form ────────────────────────────────── */
 function AseguradoForm({ onClose, productores }: { onClose: () => void; productores: Productor[] }) {
   const qc = useQueryClient();
+  const { user } = useAuth();
+  // Un productor da de alta asegurados solo en su propia cartera
+  const fixedProductorId = user?.productorId ?? null;
   const [serverError, setServerError] = useState<string | null>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } =
-    useForm<FormValues>({ resolver: zodResolver(schema) });
+    useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { productorId: fixedProductorId ?? '' } });
 
   const mutation = useMutation({
     mutationFn: (data: FormValues) => api.post('/asegurados', data),
@@ -117,10 +120,17 @@ function AseguradoForm({ onClose, productores }: { onClose: () => void; producto
               </div>
               <div className="space-y-1">
                 <label className={cls.label}>Productor *</label>
-                <select className={cn(cls.select, errors.productorId && cls.inputError)} {...register('productorId')}>
-                  <option value="">Seleccionar…</option>
-                  {productores.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-                </select>
+                {fixedProductorId ? (
+                  <>
+                    <input type="hidden" {...register('productorId')} />
+                    <input className={cn(cls.input, 'opacity-70 cursor-not-allowed')} readOnly value={user?.nombre ?? ''} />
+                  </>
+                ) : (
+                  <select className={cn(cls.select, errors.productorId && cls.inputError)} {...register('productorId')}>
+                    <option value="">Seleccionar…</option>
+                    {productores.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+                  </select>
+                )}
                 {errors.productorId && <p className="text-xs text-[var(--policy-cancelled-text)]">{errors.productorId.message}</p>}
               </div>
             </div>

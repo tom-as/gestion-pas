@@ -9,6 +9,7 @@ import { formatDate, formatMoney } from '@/lib/format';
 import { EstadoCuota, EstadoPoliza } from '@gestion-pas/types';
 import { cn, cls, estadoPolicaBadge, estadoCuotaBadge } from '@/lib/cn';
 import { motion } from 'framer-motion';
+import { useAuth } from '@/context/AuthContext';
 
 /* ── Tipos ──────────────────────────────────────────────── */
 interface Ref { id: string; nombre: string }
@@ -72,10 +73,13 @@ function Field({ label, error, children, full }: { label: string; error?: string
 ══════════════════════════════════════════════════════════ */
 function PolizaForm({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
+  const { user } = useAuth();
+  // Un productor emite pólizas solo en su propia cartera
+  const fixedProductorId = user?.productorId ?? null;
   const [serverError, setServerError] = useState<string | null>(null);
 
   const { register, handleSubmit, control, formState: { errors, isSubmitting } } =
-    useForm<FormValues>({ resolver: zodResolver(schema) });
+    useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { productorId: fixedProductorId ?? '' } });
 
   const aseguradoSeleccionado = useWatch({ control, name: 'aseguradoId' });
 
@@ -84,6 +88,7 @@ function PolizaForm({ onClose }: { onClose: () => void }) {
   });
   const { data: productores = [] } = useQuery<Ref[]>({
     queryKey: ['productores'], queryFn: () => api.get('/productores').then((r) => r.data),
+    enabled: !fixedProductorId,
   });
   const { data: companias = [] } = useQuery<Ref[]>({
     queryKey: ['companias'], queryFn: () => api.get('/companias').then((r) => r.data),
@@ -108,13 +113,13 @@ function PolizaForm({ onClose }: { onClose: () => void }) {
     <div className={cls.overlay}>
       <div className={cn(cls.modal, cls.modalLg, '!rounded-md')}>
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/6">
-          <span className="text-base font-semibold txt-primary">Nueva poliza</span>
+          <span className="text-base font-semibold txt-primary">Nueva póliza</span>
           <button onClick={onClose} className="txt-faint hover:txt-primary hover:bg-black/5 dark:hover:bg-white/8 transition-colors"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
         </div>
         <div className="px-6 py-5 max-h-[80vh] overflow-y-auto">
           <form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate>
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Numero de poliza *" error={errors.numeroPoliza?.message} full>
+              <Field label="Número de póliza *" error={errors.numeroPoliza?.message} full>
                 <input className={cn(cls.input, '!rounded-sm', errors.numeroPoliza ? cls.inputError : '')} {...register('numeroPoliza')} />
               </Field>
 
@@ -129,10 +134,10 @@ function PolizaForm({ onClose }: { onClose: () => void }) {
                 <input type="number" className={cn(cls.input, '!rounded-sm', errors.importeCuotaVigente ? cls.inputError : '')} {...register('importeCuotaVigente')} />
               </Field>
               <Field label="Modalidad de pago">
-                <input className={cn(cls.input, '!rounded-sm')} placeholder="debito automatico, efectivo..." {...register('modalidadPago')} />
+                <input className={cn(cls.input, '!rounded-sm')} placeholder="débito automático, efectivo..." {...register('modalidadPago')} />
               </Field>
 
-              <Field label="Periodicidad refacturacion">
+              <Field label="Periodicidad de refacturación">
                 <select className={cn(cls.select, '!rounded-sm')} {...register('periodicidadRefacturacion')}>
                   <option value="">Sin periodicidad</option>
                   <option value="mensual">Mensual</option>
@@ -166,13 +171,20 @@ function PolizaForm({ onClose }: { onClose: () => void }) {
               </Field>
 
               <Field label="Productor *" error={errors.productorId?.message}>
-                <select className={cn(cls.select, '!rounded-sm', errors.productorId ? cls.inputError : '')} {...register('productorId')}>
-                  <option value="">Seleccionar…</option>
-                  {productores.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-                </select>
+                {fixedProductorId ? (
+                  <>
+                    <input type="hidden" {...register('productorId')} />
+                    <input className={cn(cls.input, '!rounded-sm opacity-70 cursor-not-allowed')} readOnly value={user?.nombre ?? ''} />
+                  </>
+                ) : (
+                  <select className={cn(cls.select, '!rounded-sm', errors.productorId ? cls.inputError : '')} {...register('productorId')}>
+                    <option value="">Seleccionar…</option>
+                    {productores.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+                  </select>
+                )}
               </Field>
 
-              <Field label="Compania aseguradora *" error={errors.companiaId?.message} full>
+              <Field label="Compañía aseguradora *" error={errors.companiaId?.message} full>
                 <select className={cn(cls.select, '!rounded-sm', errors.companiaId ? cls.inputError : '')} {...register('companiaId')}>
                   <option value="">Seleccionar…</option>
                   {companias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
@@ -221,13 +233,13 @@ function EndosoForm({ polizaId, onClose }: { polizaId: string; onClose: () => vo
         <div className="px-6 py-5">
           <form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate>
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Numero de endoso *" error={errors.numeroEndoso?.message}>
+              <Field label="Número de endoso *" error={errors.numeroEndoso?.message}>
                 <input className={cn(cls.input, '!rounded-sm', errors.numeroEndoso ? cls.inputError : '')} {...register('numeroEndoso')} />
               </Field>
-              <Field label="Fecha de emision *">
+              <Field label="Fecha de emisión *">
                 <input type="date" className={cn(cls.input, '!rounded-sm')} {...register('fechaEmision')} />
               </Field>
-              <Field label="Tipo de modificacion *" error={errors.tipoModificacion?.message} full>
+              <Field label="Tipo de modificación *" error={errors.tipoModificacion?.message} full>
                 <input className={cn(cls.input, '!rounded-sm', errors.tipoModificacion ? cls.inputError : '')} {...register('tipoModificacion')} />
               </Field>
               <Field label="Nuevo importe de cuota">
@@ -278,7 +290,7 @@ function CuotaForm({ polizaId, onClose }: { polizaId: string; onClose: () => voi
         <div className="px-6 py-5">
           <form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate>
             <div className="flex flex-col gap-4">
-              <Field label="Numero de cuota *" error={errors.numeroCuota?.message}>
+              <Field label="Número de cuota *" error={errors.numeroCuota?.message}>
                 <input type="number" className={cn(cls.input, '!rounded-sm', errors.numeroCuota ? cls.inputError : '')} {...register('numeroCuota')} />
               </Field>
               <Field label="Importe *" error={errors.importe?.message}>
@@ -319,6 +331,9 @@ function PolizaDetalle({ id }: { id: string }) {
   const [showEndoso, setShowEndoso] = useState(false);
   const [showCuota, setShowCuota] = useState(false);
   const qc = useQueryClient();
+  // El asegurado consulta su póliza; la gestión es del organizador y del productor
+  const { isAsegurado } = useAuth();
+  const canManage = !isAsegurado;
 
   const { data: poliza, isLoading } = useQuery<Poliza>({
     queryKey: ['poliza', id],
@@ -345,7 +360,7 @@ function PolizaDetalle({ id }: { id: string }) {
   });
 
   if (isLoading) return <p className="py-10 text-center txt-tertiary text-sm">Cargando...</p>;
-  if (!poliza) return <p className="py-10 text-center txt-tertiary text-sm">Poliza no encontrada.</p>;
+  if (!poliza) return <p className="py-10 text-center txt-tertiary text-sm">Póliza no encontrada.</p>;
 
   return (
     <div>
@@ -360,13 +375,13 @@ function PolizaDetalle({ id }: { id: string }) {
           <span className={cn(cls.badge, estadoPolicaBadge[poliza.estado])}>
             {poliza.estado}
           </span>
-          {poliza.estado === EstadoPoliza.ACTIVA && (
+          {canManage && poliza.estado === EstadoPoliza.ACTIVA && (
             <button className={cn(cls.btn, cls.btnSm, cls.btnSecond)}
               onClick={() => patchEstado.mutate(EstadoPoliza.SUSPENDIDA)}>
               Suspender
             </button>
           )}
-          {poliza.estado === EstadoPoliza.SUSPENDIDA && (
+          {canManage && poliza.estado === EstadoPoliza.SUSPENDIDA && (
             <button className={cn(cls.btn, cls.btnSm, cls.btnSecond)}
               onClick={() => patchEstado.mutate(EstadoPoliza.ACTIVA)}>
               Reactivar
@@ -377,7 +392,7 @@ function PolizaDetalle({ id }: { id: string }) {
 
       {/* Datos principales */}
       <div className={cn('surface rounded-sm p-6', 'mb-5')}>
-        <h2 className={cn(cls.sectionTitle, 'mb-4')}>Datos de la poliza</h2>
+        <h2 className={cn(cls.sectionTitle, 'mb-4')}>Datos de la póliza</h2>
         <div>
           <DR label="Asegurado" value={
             <Link to={`/asegurados/${poliza.asegurado.id}`} className="text-accent-400 hover:underline">
@@ -391,7 +406,7 @@ function PolizaDetalle({ id }: { id: string }) {
               {poliza.bien.patente ? ` (${poliza.bien.patente})` : ''}
             </>
           } />
-          <DR label="Compania" value={poliza.compania.nombre} />
+          <DR label="Compañía" value={poliza.compania.nombre} />
           <DR label="Productor" value={poliza.productor.nombre} />
           <DR label="Vigencia" value={`${formatDate(poliza.vigenciaInicio)} – ${formatDate(poliza.vigenciaFin)}`} />
           <DR label="Cuota vigente" value={formatMoney(poliza.importeCuotaVigente)} />
@@ -404,9 +419,11 @@ function PolizaDetalle({ id }: { id: string }) {
       <div className={cn('surface rounded-sm p-6', 'mb-5')}>
         <div className="flex items-center justify-between mb-4">
           <h2 className={cls.sectionTitle}>Endosos ({endosos.length})</h2>
-          <button className={cn(cls.btn, cls.btnSm, cls.btnSecond)} onClick={() => setShowEndoso(true)}>
-            + Agregar endoso
-          </button>
+          {canManage && (
+            <button className={cn(cls.btn, cls.btnSm, cls.btnSecond)} onClick={() => setShowEndoso(true)}>
+              + Agregar endoso
+            </button>
+          )}
         </div>
         {endosos.length === 0
           ? <p className="text-sm txt-tertiary">Sin endosos registrados.</p>
@@ -414,7 +431,7 @@ function PolizaDetalle({ id }: { id: string }) {
             <table className={cls.table}>
               <thead>
                 <tr>
-                  <th className={cls.th}>Numero</th>
+                  <th className={cls.th}>Número</th>
                   <th className={cls.th}>Tipo</th>
                   <th className={cls.th}>Fecha</th>
                   <th className={cls.th}>Nuevo importe</th>
@@ -439,9 +456,11 @@ function PolizaDetalle({ id }: { id: string }) {
       <div className={cn('surface rounded-sm p-6')}>
         <div className="flex items-center justify-between mb-4">
           <h2 className={cls.sectionTitle}>Cuotas ({cuotas.length})</h2>
-          <button className={cn(cls.btn, cls.btnSm, cls.btnSecond)} onClick={() => setShowCuota(true)}>
-            + Agregar cuota
-          </button>
+          {canManage && (
+            <button className={cn(cls.btn, cls.btnSm, cls.btnSecond)} onClick={() => setShowCuota(true)}>
+              + Agregar cuota
+            </button>
+          )}
         </div>
         {cuotas.length === 0
           ? <p className="text-sm txt-tertiary">Sin cuotas registradas.</p>
@@ -453,7 +472,7 @@ function PolizaDetalle({ id }: { id: string }) {
                   <th className={cls.th}>Importe</th>
                   <th className={cls.th}>Vencimiento</th>
                   <th className={cls.th}>Estado</th>
-                  <th className={cls.th}></th>
+                  {canManage && <th className={cls.th}></th>}
                 </tr>
               </thead>
               <tbody>
@@ -467,7 +486,7 @@ function PolizaDetalle({ id }: { id: string }) {
                         {c.estado}
                       </span>
                     </td>
-                    <td className={cls.td}>
+                    {canManage && <td className={cls.td}>
                       {c.estado === EstadoCuota.PENDIENTE && (
                         <button
                           className={cn(cls.btn, cls.btnSm, cls.btnSecond)}
@@ -476,7 +495,7 @@ function PolizaDetalle({ id }: { id: string }) {
                           Marcar pagada
                         </button>
                       )}
-                    </td>
+                    </td>}
                   </tr>
                 ))}
               </tbody>
@@ -496,33 +515,37 @@ function PolizaDetalle({ id }: { id: string }) {
 ══════════════════════════════════════════════════════════ */
 function PolizasListado() {
   const [showForm, setShowForm] = useState(false);
+  const { isAsegurado } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const filtroAseguradoId = searchParams.get('asegurado');
+  const filtroCompaniaId = searchParams.get('compania');
 
   const { data: polizas = [], isLoading } = useQuery<Poliza[]>({
     queryKey: ['polizas'],
     queryFn: () => api.get('/polizas').then((r) => r.data),
   });
 
-  // Filtro local por asegurado cuando se navega desde su panel
-  const rows = filtroAseguradoId
-    ? polizas.filter((p) => p.asegurado.id === filtroAseguradoId)
-    : polizas;
+  // Filtro local por asegurado (desde su panel) o por compañía (desde Compañías)
+  const rows = polizas.filter((p) =>
+    (!filtroAseguradoId || p.asegurado.id === filtroAseguradoId) &&
+    (!filtroCompaniaId || p.compania.id === filtroCompaniaId));
 
-  const nombreAsegurado = filtroAseguradoId
+  const nombreFiltro = filtroAseguradoId
     ? (polizas.find((p) => p.asegurado.id === filtroAseguradoId)?.asegurado.nombre ?? '')
-    : null;
+    : filtroCompaniaId
+      ? (polizas.find((p) => p.compania.id === filtroCompaniaId)?.compania.nombre ?? '')
+      : null;
 
   return (
     <div>
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className={cls.pageTitle}>Polizas</h1>
-          {nombreAsegurado && (
+          <h1 className={cls.pageTitle}>Pólizas</h1>
+          {(filtroAseguradoId || filtroCompaniaId) && (
             <p className="text-sm txt-faint mt-0.5">
               Filtrando por:{' '}
-              <span className="text-accent-400 font-medium">{nombreAsegurado}</span>
+              <span className="text-accent-400 font-medium">{nombreFiltro || 'sin pólizas'}</span>
               {' · '}
               <button
                 onClick={() => navigate('/polizas')}
@@ -533,9 +556,11 @@ function PolizasListado() {
             </p>
           )}
         </div>
-        <button className={cn(cls.btn, cls.btnMd, cls.btnPrimary)} onClick={() => setShowForm(true)}>
-          + Nueva poliza
-        </button>
+        {!isAsegurado && (
+          <button className={cn(cls.btn, cls.btnMd, cls.btnPrimary)} onClick={() => setShowForm(true)}>
+            + Nueva póliza
+          </button>
+        )}
       </div>
 
       <motion.div
@@ -547,9 +572,9 @@ function PolizasListado() {
         <table className={cls.table}>
           <thead>
             <tr>
-              <th className={cls.th}>Numero</th>
+              <th className={cls.th}>Número</th>
               <th className={cls.th}>Asegurado</th>
-              <th className={cls.th}>Compania</th>
+              <th className={cls.th}>Compañía</th>
               <th className={cls.th}>Vigencia fin</th>
               <th className={cls.th}>Cuota vigente</th>
               <th className={cls.th}>Estado</th>
@@ -561,7 +586,7 @@ function PolizasListado() {
             )}
             {!isLoading && rows.length === 0 && (
               <tr><td colSpan={6} className="px-4 py-8 text-center txt-tertiary text-sm">
-                {filtroAseguradoId ? 'Este asegurado no tiene pólizas registradas.' : 'Sin polizas registradas.'}
+                {filtroAseguradoId ? 'Este asegurado no tiene pólizas registradas.' : 'Sin pólizas registradas.'}
               </td></tr>
             )}
             {rows.map((p) => (

@@ -13,11 +13,13 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Redirige al login si el servidor devuelve 401
+// Redirige al login si el servidor devuelve 401 (salvo en el propio login,
+// donde el 401 significa credenciales inválidas y lo muestra el formulario)
 api.interceptors.response.use(
   (res) => res,
   (error) => {
-    if (error.response?.status === 401) {
+    const isLoginRequest = error.config?.url?.includes('/auth/login');
+    if (error.response?.status === 401 && !isLoginRequest) {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       window.location.href = '/login';

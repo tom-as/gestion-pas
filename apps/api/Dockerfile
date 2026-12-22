@@ -36,10 +36,12 @@ COPY --from=builder /app/packages/types/dist ./packages/types/dist
 COPY --from=builder /app/apps/api/dist       ./apps/api/dist
 
 RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+RUN mkdir -p /app/uploads && chown appuser:appgroup /app/uploads
 USER appuser
 
 ENV NODE_ENV=production \
-    PORT=3000
+    PORT=3000 \
+    UPLOADS_DIR=/app/uploads
 
 EXPOSE 3000
 

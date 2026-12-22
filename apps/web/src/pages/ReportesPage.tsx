@@ -514,7 +514,7 @@ export default function ReportesPage() {
              : <EmptyChart msg="Sin datos de pólizas" />}
         </div>
 
-        {/* Comisiones estimadas */}
+        {/* Volumen mensual por productor */}
         <div
           style={{
             background: 'var(--surface-panel)',
@@ -524,15 +524,15 @@ export default function ReportesPage() {
           }}
         >
           <p style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-faint)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>
-            Comisiones estimadas por productor
+            Volumen mensual por productor
           </p>
           <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 14 }}>
-            Total de cuotas activas por productor este mes
+            Suma de las cuotas vigentes de las pólizas activas de cada productor
           </p>
           {comisiones.isLoading ? <Loading /> :
            comisiones.data?.productores.length
              ? <ComisionesChart data={comisiones.data.productores} dark={dark} />
-             : <EmptyChart msg="Sin datos de comisiones" />}
+             : <EmptyChart msg="Sin pólizas activas" />}
         </div>
       </div>
 
@@ -615,7 +615,7 @@ export default function ReportesPage() {
         )}
       </Section>
 
-      <Section title="Comisiones estimadas" badge={comisiones.data?.productores.length}>
+      <Section title="Volumen mensual por productor" badge={comisiones.data?.productores.length}>
         {comisiones.isLoading ? <Loading /> :
          !comisiones.data?.productores.length
            ? <p className="text-sm txt-faint">Sin datos.</p>

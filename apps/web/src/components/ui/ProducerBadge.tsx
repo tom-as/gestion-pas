@@ -24,7 +24,7 @@ export default function ProducerBadge({ nombre, compact = false }: ProducerBadge
         alignItems: 'center',
         gap: '6px',
         padding: '2px 8px',
-        borderRadius: '3px',
+        borderRadius: 0,
         background: 'var(--badge-gray-bg)',
         color: 'var(--badge-gray-text)',
         border: '1px solid var(--badge-gray-ring)',
@@ -39,7 +39,7 @@ export default function ProducerBadge({ nombre, compact = false }: ProducerBadge
         style={{
           width: 16,
           height: 16,
-          borderRadius: 2,
+          borderRadius: 0,
           background: 'var(--claim-docs-bg)',
           color: 'var(--claim-docs-text)',
           display: 'inline-flex',

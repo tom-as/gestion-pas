@@ -58,7 +58,7 @@ export default function ExpirationIndicator({ diasRestantes, fechaLabel }: Expir
         alignItems: 'center',
         gap: '6px',
         padding: urgency !== 'normal' ? '2px 8px' : '0',
-        borderRadius: '3px',
+        borderRadius: 0,
         background: s.bg,
         color: s.text,
         border: urgency !== 'normal' ? `1px solid ${s.border}` : 'none',

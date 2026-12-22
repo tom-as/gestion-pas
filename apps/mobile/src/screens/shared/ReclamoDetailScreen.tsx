@@ -1,11 +1,16 @@
 import React from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, Alert, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { EntidadDocumento, EstadoReclamo, UserRole } from '@gestion-pas/types';
 import api from '../../lib/api';
+import { useAuthContext } from '../../context/AuthContext';
 import LoadingState from '../../components/LoadingState';
 import ErrorState from '../../components/ErrorState';
 import StatusBadge from '../../components/StatusBadge';
+import CommentThread from '../../components/CommentThread';
+import AdjuntosSection from '../../components/AdjuntosSection';
+import GestionEstadoCard, { AccionEstado } from '../../components/GestionEstadoCard';
 import { formatDate } from '../../lib/format';
 import { colors, font, spacing, radius } from '../../theme/tokens';
 
@@ -33,14 +38,44 @@ const rowStyles = StyleSheet.create({
   value: { color: colors.textPrimary, fontSize: font.sm, maxWidth: '58%', textAlign: 'right' },
 });
 
+/** Transiciones disponibles desde cada estado (mismas que en la web) */
+const ACCIONES: Partial<Record<EstadoReclamo, AccionEstado<EstadoReclamo>[]>> = {
+  [EstadoReclamo.ABIERTO]: [
+    { label: 'Pasar a En gestión', estado: EstadoReclamo.EN_GESTION, variante: 'primaria' },
+  ],
+  [EstadoReclamo.EN_GESTION]: [
+    {
+      label: 'Marcar resuelto',
+      estado: EstadoReclamo.RESUELTO,
+      variante: 'primaria',
+      confirmacion: 'El reclamo quedará resuelto y se avisará al asegurado.',
+    },
+  ],
+};
+
 // ─── main screen ──────────────────────────────────────────────────────────────
 
 export default function ReclamoDetailScreen({ route }: any) {
   const { reclamoId } = route.params;
+  const { user } = useAuthContext();
+  const qc = useQueryClient();
 
   const { data: r, isLoading, isError } = useQuery({
     queryKey: ['reclamo', reclamoId],
     queryFn: () => api.get(`/reclamos/${reclamoId}`).then((res) => res.data),
+  });
+
+  const cambiarEstado = useMutation({
+    mutationFn: (estado: EstadoReclamo) => api.patch(`/reclamos/${reclamoId}/estado`, { estado }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['reclamo', reclamoId] });
+      qc.invalidateQueries({ queryKey: ['reclamos'] });
+      qc.invalidateQueries({ queryKey: ['r-reclamos-abiertos'] });
+    },
+    onError: (err: any) => {
+      const msg = err?.response?.data?.message;
+      Alert.alert('No se pudo cambiar el estado', typeof msg === 'string' ? msg : 'Revisá la conexión e intentá de nuevo.');
+    },
   });
 
   if (isLoading) return <LoadingState />;
@@ -83,6 +118,21 @@ export default function ReclamoDetailScreen({ route }: any) {
             <Text style={styles.blockBody}>{r.descripcion}</Text>
           </View>
         ) : null}
+
+        {/* Gestión — solo organizador y productor */}
+        {user?.perfil !== UserRole.ASEGURADO && (
+          <GestionEstadoCard
+            acciones={ACCIONES[r.estado as EstadoReclamo] ?? []}
+            onCambiar={(estado) => cambiarEstado.mutate(estado)}
+            isPending={cambiarEstado.isPending}
+          />
+        )}
+
+        {/* Fotos y documentos */}
+        <AdjuntosSection entidad={EntidadDocumento.RECLAMO} entidadId={reclamoId} />
+
+        {/* Comentarios */}
+        <CommentThread entidad="reclamos" entidadId={reclamoId} />
 
       </ScrollView>
     </SafeAreaView>

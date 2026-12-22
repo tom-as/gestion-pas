@@ -9,6 +9,29 @@ import { formatDate } from '@/lib/format';
 import { EntidadDocumento, TipoDocumento } from '@gestion-pas/types';
 import { cn, cls } from '@/lib/cn';
 
+/* ── Apertura de archivos ───────────────────────────────── */
+
+/** Archivos subidos a nuestro servidor (desde la app): requieren el JWT para descargarse */
+const PREFIJO_ARCHIVO_PROPIO = '/api/documentos/archivo/';
+
+async function abrirDocumento(url: string) {
+  if (!url.startsWith(PREFIJO_ARCHIVO_PROPIO)) {
+    window.open(url, '_blank', 'noreferrer');
+    return;
+  }
+  // La pestaña se abre antes de la descarga para que el navegador no la bloquee
+  const pestania = window.open('', '_blank');
+  try {
+    const { data } = await api.get<Blob>(url.replace(/^\/api/, ''), { responseType: 'blob' });
+    const objectUrl = URL.createObjectURL(data);
+    if (pestania) pestania.location.href = objectUrl;
+    else window.location.href = objectUrl;
+  } catch {
+    pestania?.close();
+    alert('No se pudo abrir el archivo.');
+  }
+}
+
 /* ── Tipos ──────────────────────────────────────────────── */
 interface Documento {
   id: string; tipo: TipoDocumento; entidadVinculada: EntidadDocumento;
@@ -16,17 +39,17 @@ interface Documento {
 }
 
 const TIPO_LABEL: Record<TipoDocumento, string> = {
-  [TipoDocumento.POLIZA]: 'Poliza',
+  [TipoDocumento.POLIZA]: 'Póliza',
   [TipoDocumento.COMPROBANTE_PAGO]: 'Comprobante de pago',
-  [TipoDocumento.FOTOGRAFIA_DANOS]: 'Fotografia de danos',
-  [TipoDocumento.DOCUMENTACION_PERSONAL]: 'Documentacion personal',
+  [TipoDocumento.FOTOGRAFIA_DANOS]: 'Fotografía de daños',
+  [TipoDocumento.DOCUMENTACION_PERSONAL]: 'Documentación personal',
   [TipoDocumento.FACTURA_ACCESORIOS]: 'Factura de accesorios',
 };
 
 const ENTIDAD_LABEL: Record<EntidadDocumento, string> = {
   [EntidadDocumento.ASEGURADO]: 'Asegurado',
   [EntidadDocumento.BIEN]: 'Bien',
-  [EntidadDocumento.POLIZA]: 'Poliza',
+  [EntidadDocumento.POLIZA]: 'Póliza',
   [EntidadDocumento.CUOTA]: 'Cuota',
   [EntidadDocumento.SINIESTRO]: 'Siniestro',
   [EntidadDocumento.RECLAMO]: 'Reclamo',
@@ -36,8 +59,8 @@ const ENTIDAD_LABEL: Record<EntidadDocumento, string> = {
 const schema = z.object({
   tipo: z.nativeEnum(TipoDocumento),
   entidadVinculada: z.nativeEnum(EntidadDocumento),
-  entidadId: z.string().uuid('Debe ser un UUID valido'),
-  archivoUrl: z.string().url('URL invalida'),
+  entidadId: z.string().uuid('Debe ser un UUID válido'),
+  archivoUrl: z.string().url('URL inválida'),
   tramiteContexto: z.string().optional(),
 });
 type FormValues = z.infer<typeof schema>;
@@ -117,9 +140,9 @@ function DocumentoForm({ onClose, defaultEntidad, defaultEntidadId }: {
                 {errors.archivoUrl && <span className="text-xs text-red-500 mt-0.5">{errors.archivoUrl.message}</span>}
               </div>
               <div className="flex flex-col gap-1 col-span-2">
-                <label className={cls.label}>Contexto del tramite</label>
+                <label className={cls.label}>Contexto del trámite</label>
                 <input className={cn(cls.input, '!rounded-sm')}
-                  placeholder="Ej: Poliza emitida en renovacion 2024"
+                  placeholder="Ej: Póliza emitida en renovación 2024"
                   {...register('tramiteContexto')} />
               </div>
             </div>
@@ -235,10 +258,10 @@ export default function DocumentosPage() {
                 <td className={cls.td}>{d.tramiteContexto ?? '—'}</td>
                 <td className={cls.td}>{formatDate(d.fechaIncorporacion)}</td>
                 <td className={cls.td}>
-                  <a href={d.archivoUrl} target="_blank" rel="noreferrer"
-                    className={cn(cls.btn, cls.btnSm, cls.btnSecond, '!rounded-sm', 'no-underline')}>
+                  <button type="button" onClick={() => abrirDocumento(d.archivoUrl)}
+                    className={cn(cls.btn, cls.btnSm, cls.btnSecond, '!rounded-sm')}>
                     Abrir
-                  </a>
+                  </button>
                 </td>
               </tr>
             ))}

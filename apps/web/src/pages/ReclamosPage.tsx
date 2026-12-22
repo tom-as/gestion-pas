@@ -22,11 +22,11 @@ interface Reclamo {
 
 const ESTADO_LABEL: Record<EstadoReclamo, string> = {
   [EstadoReclamo.ABIERTO]: 'Abierto',
-  [EstadoReclamo.EN_GESTION]: 'En gestion',
+  [EstadoReclamo.EN_GESTION]: 'En gestión',
   [EstadoReclamo.RESUELTO]: 'Resuelto',
 };
 const TIPO_LABEL: Record<TipoReclamo, string> = {
-  [TipoReclamo.FACTURACION]: 'Facturacion',
+  [TipoReclamo.FACTURACION]: 'Facturación',
   [TipoReclamo.COBERTURA]: 'Cobertura',
   [TipoReclamo.ADMINISTRATIVO]: 'Administrativo',
   [TipoReclamo.OTRO]: 'Otro',
@@ -112,6 +112,8 @@ function ReclamoForm({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const { user } = useAuth();
   const aseguradoId = user?.aseguradoId ?? null;
+  // Un productor registra reclamos solo en su propia cartera
+  const fixedProductorId = user?.productorId ?? null;
   const [serverError, setServerError] = useState<string | null>(null);
 
   const { data: propioAsegurado } = useQuery<Ref & { productor?: Ref }>({
@@ -128,7 +130,7 @@ function ReclamoForm({ onClose }: { onClose: () => void }) {
   const { data: productores = [] } = useQuery<Ref[]>({
     queryKey: ['productores'],
     queryFn: () => api.get('/productores').then((r) => r.data),
-    enabled: !aseguradoId,
+    enabled: !aseguradoId && !fixedProductorId,
   });
   const { data: companias = [] } = useQuery<Ref[]>({
     queryKey: ['companias'],
@@ -142,7 +144,7 @@ function ReclamoForm({ onClose }: { onClose: () => void }) {
         tipo: TipoReclamo.COBERTURA,
         fechaApertura: new Date().toISOString().slice(0, 10),
         aseguradoId: aseguradoId ?? '',
-        productorId: '',
+        productorId: fixedProductorId ?? '',
       },
     });
 
@@ -184,9 +186,9 @@ function ReclamoForm({ onClose }: { onClose: () => void }) {
               <Field label="Fecha apertura *" error={errors.fechaApertura?.message}>
                 <input type="date" className={cn(cls.input, '!rounded-sm')} {...register('fechaApertura')} />
               </Field>
-              <Field label="Descripcion" full>
+              <Field label="Descripción" full>
                 <textarea className={cn(cls.textarea, '!rounded-sm')} rows={3}
-                  placeholder="Detalla el motivo del reclamo..."
+                  placeholder="Detallá el motivo del reclamo..."
                   {...register('descripcion')} />
               </Field>
               {aseguradoId ? (
@@ -208,17 +210,26 @@ function ReclamoForm({ onClose }: { onClose: () => void }) {
                       {asegurados.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
                     </select>
                   </Field>
-                  <Field label="Productor *" error={errors.productorId?.message}>
-                    <select className={cn(cls.select, '!rounded-sm', errors.productorId ? cls.inputError : '')} {...register('productorId')}>
-                      <option value="">Seleccionar...</option>
-                      {productores.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-                    </select>
-                  </Field>
+                  {fixedProductorId ? (
+                    <>
+                      <input type="hidden" {...register('productorId')} />
+                      <Field label="Productor">
+                        <input className={cn(cls.input, '!rounded-sm opacity-70 cursor-not-allowed')} readOnly value={user?.nombre ?? ''} />
+                      </Field>
+                    </>
+                  ) : (
+                    <Field label="Productor *" error={errors.productorId?.message}>
+                      <select className={cn(cls.select, '!rounded-sm', errors.productorId ? cls.inputError : '')} {...register('productorId')}>
+                        <option value="">Seleccionar...</option>
+                        {productores.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
+                      </select>
+                    </Field>
+                  )}
                 </>
               )}
-              <Field label="Compania (opcional)" full>
+              <Field label="Compañía (opcional)" full>
                 <select className={cn(cls.select, '!rounded-sm')} {...register('companiaId')}>
-                  <option value="">Sin compania</option>
+                  <option value="">Sin compañía</option>
                   {companias.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
                 </select>
               </Field>
@@ -292,12 +303,12 @@ function ReclamoDetalle({ id }: { id: string }) {
             </Link>
           } />
           <DR label="Productor" value={reclamo.productor.nombre} />
-          <DR label="Compania" value={reclamo.compania?.nombre ?? '—'} />
+          <DR label="Compañía" value={reclamo.compania?.nombre ?? '—'} />
           <DR label="Tipo" value={TIPO_LABEL[reclamo.tipo]} />
         </div>
         {reclamo.descripcion && (
           <div className="mt-3">
-            <span className={cls.label}>Descripcion</span>
+            <span className={cls.label}>Descripción</span>
             <p className="mt-1 text-sm txt-secondary leading-relaxed">{reclamo.descripcion}</p>
           </div>
         )}
@@ -306,7 +317,7 @@ function ReclamoDetalle({ id }: { id: string }) {
       {/* Gestion — org y productor */}
       {!isAsegurado && reclamo.estado !== EstadoReclamo.RESUELTO && (
         <div className="surface rounded-sm p-6">
-          <h2 className={cn(cls.sectionTitle, 'mb-4')}>Gestion</h2>
+          <h2 className={cn(cls.sectionTitle, 'mb-4')}>Gestión</h2>
           <div className="flex flex-wrap gap-3">
             {reclamo.estado === EstadoReclamo.ABIERTO && (
               <button className={cn(cls.btn, cls.btnMd, cls.btnSecond)}
@@ -392,7 +403,7 @@ function ReclamosListado() {
             <tr>
               <th className={cls.th}>Tipo</th>
               <th className={cls.th}>Asegurado</th>
-              <th className={cls.th}>Compania</th>
+              <th className={cls.th}>Compañía</th>
               <th className={cls.th}>Fecha apertura</th>
               <th className={cls.th}>Estado</th>
             </tr>
