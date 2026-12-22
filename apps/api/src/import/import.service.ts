@@ -12,6 +12,7 @@ import { Productor } from '../database/entities/productor.entity';
 import { Reclamo } from '../database/entities/reclamo.entity';
 import { Siniestro } from '../database/entities/siniestro.entity';
 import { Usuario } from '../database/entities/usuario.entity';
+import { guardarEndoso } from '../polizas/guardar-endoso';
 import {
   EstadoCuota,
   EstadoPoliza,
@@ -474,7 +475,7 @@ export class ImportService {
       if (!poliza) { result.errors.push({ row: rowNum, message: `Póliza "${polizaNumero}" no encontrada` }); continue; }
 
       const fechaEmision = col(row, m, 'fecha_emision');
-      await this.endosoRepo.save(this.endosoRepo.create({
+      await guardarEndoso(this.endosoRepo.manager, this.endosoRepo.create({
         numeroEndoso,
         tipoModificacion: col(row, m, 'tipo_modificacion') || 'Sin descripción',
         fechaEmision: fechaEmision ? new Date(fechaEmision) : new Date(),

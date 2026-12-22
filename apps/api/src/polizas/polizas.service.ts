@@ -16,6 +16,7 @@ import { CompaniaAseguradora } from '../database/entities/compania-aseguradora.e
 import { Usuario } from '../database/entities/usuario.entity';
 import { EstadoPoliza, UserRole } from '@gestion-pas/types';
 import { hoyISO } from '../common/fechas';
+import { guardarEndoso } from './guardar-endoso';
 import { CreatePolizaDto, UpdatePolizaDto, CreateEndosoDto } from './dto/poliza.dto';
 
 @Injectable()
@@ -150,7 +151,7 @@ export class PolizasService {
       sumaAseguradaActualizada: dto.sumaAseguradaActualizada ?? null,
       poliza,
     });
-    return this.endosoRepo.save(endoso);
+    return guardarEndoso(this.endosoRepo.manager, endoso);
   }
 
   async findEndosos(polizaId: string, usuario: Usuario): Promise<Endoso[]> {

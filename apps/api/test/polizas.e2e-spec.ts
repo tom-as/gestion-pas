@@ -6,6 +6,7 @@
  */
 import request from 'supertest';
 import { INestApplication } from '@nestjs/common';
+import { DataSource } from 'typeorm';
 import { createTestApp, getOrganizerToken, getProductorToken } from './test-app.helper';
 
 describe('Pólizas — GET /api/polizas (e2e)', () => {
@@ -113,6 +114,73 @@ describe('Pólizas — GET /api/polizas (e2e)', () => {
 
     it('400 — el bien no pertenece al asegurado', async () => {
       await crear(orgToken, propia, { bienId: ajena.bien.id }).expect(400);
+    });
+  });
+
+  describe('POST /api/polizas/:id/endosos — cuota vigente', () => {
+    // Crea datos: usa una póliza propia del test y la elimina al terminar
+    let polizaId: string;
+    const numeroPoliza = `POL-E2E-${Date.now()}`;
+
+    const endosar = (body: object) =>
+      request(app.getHttpServer())
+        .post(`/api/polizas/${polizaId}/endosos`)
+        .set('Authorization', `Bearer ${prodToken}`)
+        .send({ numeroEndoso: 'END-E2E', tipoModificacion: 'refacturacion', ...body })
+        .expect(201);
+
+    const cuotaVigente = async () => {
+      const res = await request(app.getHttpServer())
+        .get(`/api/polizas/${polizaId}`)
+        .set('Authorization', `Bearer ${prodToken}`)
+        .expect(200);
+      return Number(res.body.importeCuotaVigente);
+    };
+
+    beforeAll(async () => {
+      const lista = await request(app.getHttpServer())
+        .get('/api/polizas')
+        .set('Authorization', `Bearer ${prodToken}`);
+      const base = lista.body[0];
+      const res = await request(app.getHttpServer())
+        .post('/api/polizas')
+        .set('Authorization', `Bearer ${prodToken}`)
+        .send({
+          numeroPoliza,
+          aseguradoId: base.asegurado.id,
+          bienId: base.bien.id,
+          productorId: base.productor.id,
+          companiaId: base.compania.id,
+          vigenciaInicio: '2026-01-01',
+          vigenciaFin: '2027-01-01',
+          importeCuotaVigente: 1000,
+        })
+        .expect(201);
+      polizaId = res.body.id;
+    });
+
+    afterAll(async () => {
+      await app.get(DataSource).query('DELETE FROM polizas WHERE numero_poliza = $1', [numeroPoliza]);
+    });
+
+    it('un endoso con importe actualiza la cuota de la póliza', async () => {
+      await endosar({ fechaEmision: '2026-06-01', importeActualizado: 1500 });
+      expect(await cuotaVigente()).toBe(1500);
+    });
+
+    it('un endoso sin importe no la modifica', async () => {
+      await endosar({ fechaEmision: '2026-07-01' });
+      expect(await cuotaVigente()).toBe(1500);
+    });
+
+    it('un endoso anterior cargado después no pisa el importe vigente', async () => {
+      await endosar({ fechaEmision: '2026-03-01', importeActualizado: 1200 });
+      expect(await cuotaVigente()).toBe(1500);
+    });
+
+    it('un endoso de la misma fecha reemplaza al anterior', async () => {
+      await endosar({ fechaEmision: '2026-06-01', importeActualizado: 1600 });
+      expect(await cuotaVigente()).toBe(1600);
     });
   });
 });

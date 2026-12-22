@@ -221,7 +221,13 @@ function EndosoForm({ polizaId, onClose }: { polizaId: string; onClose: () => vo
 
   const mutation = useMutation({
     mutationFn: (data: EndosoValues) => api.post(`/polizas/${polizaId}/endosos`, data),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['endosos', polizaId] }); onClose(); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['endosos', polizaId] });
+      // El endoso puede haber cambiado la cuota vigente de la póliza
+      qc.invalidateQueries({ queryKey: ['poliza', polizaId] });
+      qc.invalidateQueries({ queryKey: ['polizas'] });
+      onClose();
+    },
     onError: (err: unknown) => {
       setServerError((err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Error.');
     },
