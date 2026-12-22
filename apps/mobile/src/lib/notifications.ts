@@ -1,8 +1,17 @@
 import * as Device from 'expo-device';
-import * as Notifications from 'expo-notifications';
+import { isRunningInExpoGo } from 'expo';
+import type * as NotificationsTipo from 'expo-notifications';
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from './api';
+
+/**
+ * En Android, Expo Go no incluye las notificaciones push: con solo importar el módulo la app
+ * se cierra. Ahí queda en null y la app funciona sin avisos push.
+ */
+const Notifications: typeof NotificationsTipo | null =
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  Platform.OS === 'android' && isRunningInExpoGo() ? null : require('expo-notifications');
 
 // Último token registrado desde este dispositivo, para darlo de baja al cerrar sesión
 const PUSH_TOKEN_KEY = 'GESTION_PAS_PUSH_TOKEN';
@@ -12,7 +21,7 @@ const PUSH_TOKEN_KEY = 'GESTION_PAS_PUSH_TOKEN';
  * Llamar una sola vez al inicio de la app.
  */
 export function configureForegroundHandler() {
-  Notifications.setNotificationHandler({
+  Notifications?.setNotificationHandler({
     handleNotification: async () => ({
       shouldShowAlert: true,
       shouldPlaySound: true,
@@ -28,6 +37,8 @@ export function configureForegroundHandler() {
  * Devuelve el token o null si el usuario denegó el permiso.
  */
 export async function registerForPushNotifications(): Promise<string | null> {
+  if (!Notifications) return null;
+
   // Las notificaciones push solo funcionan en dispositivo físico
   if (!Device.isDevice) {
     console.warn('[Notifications] Push notifications requieren un dispositivo físico.');
@@ -95,8 +106,9 @@ export async function unregisterPushNotifications(): Promise<void> {
  * Devuelve una función de cleanup.
  */
 export function addNotificationReceivedListener(
-  handler: (notification: Notifications.Notification) => void,
+  handler: (notification: NotificationsTipo.Notification) => void,
 ): () => void {
+  if (!Notifications) return () => {};
   const subscription = Notifications.addNotificationReceivedListener(handler);
   return () => subscription.remove();
 }
@@ -106,8 +118,9 @@ export function addNotificationReceivedListener(
  * Devuelve una función de cleanup.
  */
 export function addNotificationResponseListener(
-  handler: (response: Notifications.NotificationResponse) => void,
+  handler: (response: NotificationsTipo.NotificationResponse) => void,
 ): () => void {
+  if (!Notifications) return () => {};
   const subscription = Notifications.addNotificationResponseReceivedListener(handler);
   return () => subscription.remove();
 }
@@ -117,7 +130,7 @@ export function addNotificationResponseListener(
  * Convención: data.screen + data.id → e.g. { screen: 'SiniestroDetail', id: '42' }
  */
 export function getNavigationTarget(
-  response: Notifications.NotificationResponse,
+  response: NotificationsTipo.NotificationResponse,
 ): { screen: string; id?: string } | null {
   const data = response.notification.request.content.data as Record<string, string> | undefined;
   if (!data?.screen) return null;
