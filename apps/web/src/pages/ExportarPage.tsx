@@ -1,10 +1,9 @@
 import { useRef, useState } from 'react';
 import api from '@/lib/api';
-import { IconExportar } from '@/components/ui/icons';
+import { Encabezado } from '@/components/Pagina';
+import { cn, cls } from '@/lib/cn';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Tipos
-// ─────────────────────────────────────────────────────────────────────────────
+/* ── Tipos ── */
 
 interface ExportItem {
   key: string;
@@ -34,9 +33,7 @@ interface ImportState {
   error: string;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Datos estáticos
-// ─────────────────────────────────────────────────────────────────────────────
+/* ── Datos estáticos ── */
 
 const EXPORTS: ExportItem[] = [
   {
@@ -97,7 +94,7 @@ const EXPORTS: ExportItem[] = [
 
 // Orden de importación respeta dependencias entre entidades
 const IMPORTS: ImportItem[] = [
-  { key: 'companias',   order: 1, label: 'Compañías aseguradoras', description: 'Sin dependencias — importar primero.',                                        endpoint: 'companias'   },
+  { key: 'companias',   order: 1, label: 'Compañías aseguradoras', description: 'No depende de otros datos: va primero.',                                        endpoint: 'companias'   },
   { key: 'productores', order: 2, label: 'Productores',            description: 'Requiere que el organizador exista (se toma del usuario autenticado).',        endpoint: 'productores' },
   { key: 'asegurados',  order: 3, label: 'Asegurados',             description: 'Requiere productores importados.',                                             endpoint: 'asegurados'  },
   { key: 'bienes',      order: 4, label: 'Bienes asegurados',      description: 'Requiere asegurados importados.',                                              endpoint: 'bienes'      },
@@ -108,9 +105,7 @@ const IMPORTS: ImportItem[] = [
   { key: 'reclamos',    order: 9, label: 'Reclamos',               description: 'Requiere asegurados, productores y compañías.',                                endpoint: 'reclamos'    },
 ];
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Helpers
-// ─────────────────────────────────────────────────────────────────────────────
+/* ── Helpers ── */
 
 async function downloadCsv(filename: string): Promise<void> {
   const response = await api.get(`/export/${filename}`, { responseType: 'blob' });
@@ -131,61 +126,29 @@ async function uploadCsv(endpoint: string, file: File): Promise<ImportResult> {
   return response.data;
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Subcomponente: fila de resultado del import
-// ─────────────────────────────────────────────────────────────────────────────
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
-function ImportResultBadges({ result }: { result: ImportResult }) {
-  const [expanded, setExpanded] = useState(false);
+/* ── Resultado de una importación ────────────────────────── */
+function ResultadoImportacion({ result }: { result: ImportResult }) {
   return (
-    <div className="mt-2 space-y-1">
-      <div className="flex flex-wrap gap-2">
-        {result.inserted > 0 && (
-          <span
-            className="text-xs px-2 py-0.5 rounded font-medium"
-            style={{ background: 'rgba(16,201,122,0.12)', color: '#10c97a', border: '1px solid rgba(16,201,122,0.25)' }}
-          >
-            ✓ {result.inserted} insertado{result.inserted !== 1 ? 's' : ''}
-          </span>
-        )}
-        {result.skipped > 0 && (
-          <span
-            className="text-xs px-2 py-0.5 rounded font-medium"
-            style={{ background: 'rgba(240,160,32,0.12)', color: '#f0a020', border: '1px solid rgba(240,160,32,0.25)' }}
-          >
-            ↷ {result.skipped} omitido{result.skipped !== 1 ? 's' : ''} (ya existían)
-          </span>
-        )}
-        {result.errors.length > 0 && (
-          <button
-            onClick={() => setExpanded((v) => !v)}
-            className="text-xs px-2 py-0.5 rounded font-medium"
-            style={{ background: 'rgba(255,80,80,0.12)', color: '#ff5050', border: '1px solid rgba(255,80,80,0.25)', cursor: 'pointer' }}
-          >
-            ✕ {result.errors.length} error{result.errors.length !== 1 ? 'es' : ''} {expanded ? '▲' : '▼'}
-          </button>
-        )}
-      </div>
-      {expanded && result.errors.length > 0 && (
-        <ul
-          className="text-xs space-y-0.5 pl-1 mt-1"
-          style={{ color: '#ff8080', maxHeight: 120, overflowY: 'auto' }}
-        >
-          {result.errors.map((e, i) => (
-            <li key={i}>
-              Fila {e.row}: {e.message}
-            </li>
-          ))}
-        </ul>
+    <div role="status" className="mt-2">
+      <p className="font-bold">
+        {plural(result.inserted, 'registro agregado', 'registros agregados')}
+        {result.skipped > 0 && `, ${plural(result.skipped, 'omitido porque ya existía', 'omitidos porque ya existían')}`}
+      </p>
+      {result.errors.length > 0 && (
+        <details>
+          <summary className="cursor-pointer py-2 font-bold text-alerta">{plural(result.errors.length, 'fila con error', 'filas con error')}</summary>
+          <ul className="max-h-40 overflow-y-auto">
+            {result.errors.map((e, i) => <li key={i}>Fila {e.row}: {e.message}</li>)}
+          </ul>
+        </details>
       )}
     </div>
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Página principal
-// ─────────────────────────────────────────────────────────────────────────────
-
+/* ── Página ──────────────────────────────────────────────── */
 export default function ExportarPage() {
   // ── Export state ──────────────────────────────────────────────────────────
   const [exportLoading, setExportLoading] = useState<Record<string, boolean>>({});
@@ -254,257 +217,65 @@ export default function ExportarPage() {
     }
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
-  // Render
-  // ─────────────────────────────────────────────────────────────────────────
-
-  const sectionTitle = (title: string, subtitle: string) => (
-    <div className="mb-4">
-      <h2 className="text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
-        {title}
-      </h2>
-      <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-        {subtitle}
-      </p>
-    </div>
-  );
-
-  const tableHeader = (cols: string[]) => (
-    <div
-      className="grid text-xs font-semibold uppercase tracking-widest px-5 py-3"
-      style={{
-        gridTemplateColumns: cols.join(' '),
-        background: 'var(--surface-record)',
-        borderBottom: '1px solid var(--border-subtle)',
-        color: 'var(--text-faint)',
-      }}
-    >
-      {['Entidad', 'Descripción', 'Acción'].map((h) => <span key={h}>{h}</span>)}
-    </div>
-  );
-
   return (
     <div>
-      {/* Page header */}
-      <div className="mb-8">
-        <h1 className="text-xl font-semibold mb-1" style={{ color: 'var(--text-primary)' }}>
-          Transferencia de datos
-        </h1>
-        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-          Exportá o importá datos en masa en formato <code>.csv</code>. Todos los campos necesarios
-          para una futura reimportación están incluidos en los archivos exportados.
-        </p>
-      </div>
+      <Encabezado titulo="Datos" bajada="Descargá o cargá datos en archivos .csv." />
 
-      {/* ── EXPORT ─────────────────────────────────────────────────────────── */}
-      {sectionTitle('Exportar', 'Descargá cualquier entidad como archivo .csv.')}
-
-      <div
-        className="rounded-lg overflow-hidden mb-10"
-        style={{ border: '1px solid var(--border-subtle)' }}
-      >
-        {tableHeader(['1fr', '2fr', 'auto'])}
-
-        {EXPORTS.map((item, idx) => (
-          <div
-            key={item.key}
-            className="grid items-center px-5 py-4 gap-4"
-            style={{
-              gridTemplateColumns: '1fr 2fr auto',
-              borderBottom: idx < EXPORTS.length - 1 ? '1px solid var(--border-subtle)' : 'none',
-              background: 'var(--surface-card)',
-            }}
-          >
-            {/* Label */}
-            <div className="flex items-center gap-2">
-              <span className="font-medium text-sm" style={{ color: 'var(--text-primary)' }}>
-                {item.label}
-              </span>
-              <span
-                className="text-[10px] font-mono px-1.5 py-0.5 rounded"
-                style={{
-                  background: 'rgba(0,212,255,0.08)',
-                  color: 'var(--text-faint)',
-                  border: '1px solid rgba(0,212,255,0.12)',
-                }}
-              >
-                {item.filename}
-              </span>
-            </div>
-
-            {/* Description */}
-            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-              {item.description}
-            </p>
-
-            {/* Action */}
-            <div className="flex flex-col items-end gap-1">
-              <button
-                onClick={() => handleDownload(item)}
-                disabled={exportLoading[item.key]}
-                className="flex items-center gap-1.5 text-sm font-medium px-3 py-1.5 rounded transition-colors"
-                style={{
-                  background: exportLoading[item.key] ? 'rgba(0,212,255,0.06)' : 'rgba(0,212,255,0.10)',
-                  color: exportLoading[item.key] ? 'var(--text-faint)' : '#00d4ff',
-                  border: '1px solid rgba(0,212,255,0.20)',
-                  cursor: exportLoading[item.key] ? 'not-allowed' : 'pointer',
-                  minWidth: 140,
-                  justifyContent: 'center',
-                }}
-              >
-                <IconExportar size={13} />
-                {exportLoading[item.key] ? 'Descargando…' : 'Descargar CSV'}
-              </button>
-              {exportError[item.key] && (
-                <span className="text-xs" style={{ color: 'var(--sla-critical-text)' }}>
-                  {exportError[item.key]}
-                </span>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* ── IMPORT ─────────────────────────────────────────────────────────── */}
-      {/* Divider */}
-      <div
-        className="mb-8"
-        style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 32 }}
-      >
-        {sectionTitle(
-          'Importar datos',
-          'Subí un archivo .csv exportado previamente. Respetá el orden numérico para mantener las dependencias entre entidades.',
-        )}
-      </div>
-
-      {/* Import note */}
-      <div
-        className="rounded-md px-4 py-3 mb-5 text-sm"
-        style={{
-          background: 'rgba(240,160,32,0.07)',
-          border: '1px solid rgba(240,160,32,0.20)',
-          color: '#f0a020',
-        }}
-      >
-        <strong>Importante:</strong> las filas que ya existen (mismo DNI/CUIL, número de póliza, etc.)
-        se omiten sin error. Las filas con referencias no encontradas se reportan como errores y
-        no se insertan. Nunca se eliminan datos existentes.
-      </div>
-
-      <div
-        className="rounded-lg overflow-hidden"
-        style={{ border: '1px solid var(--border-subtle)' }}
-      >
-        {/* Header */}
-        <div
-          className="grid text-xs font-semibold uppercase tracking-widest px-5 py-3"
-          style={{
-            gridTemplateColumns: '32px 1fr 2fr 1fr',
-            background: 'var(--surface-record)',
-            borderBottom: '1px solid var(--border-subtle)',
-            color: 'var(--text-faint)',
-          }}
-        >
-          <span>#</span>
-          <span>Entidad</span>
-          <span>Descripción</span>
-          <span>Archivo + Acción</span>
-        </div>
-
-        {IMPORTS.map((item, idx) => {
-          const state = importStates[item.key];
-          return (
-            <div
-              key={item.key}
-              className="grid items-start px-5 py-4 gap-4"
-              style={{
-                gridTemplateColumns: '32px 1fr 2fr 1fr',
-                borderBottom: idx < IMPORTS.length - 1 ? '1px solid var(--border-subtle)' : 'none',
-                background: 'var(--surface-card)',
-              }}
-            >
-              {/* Order badge */}
-              <span
-                className="text-xs font-bold w-6 h-6 rounded flex items-center justify-center flex-shrink-0 mt-0.5"
-                style={{
-                  background: 'rgba(0,212,255,0.10)',
-                  color: '#00d4ff',
-                  border: '1px solid rgba(0,212,255,0.20)',
-                }}
-              >
-                {item.order}
-              </span>
-
-              {/* Label */}
-              <span className="font-medium text-sm pt-0.5" style={{ color: 'var(--text-primary)' }}>
-                {item.label}
-              </span>
-
-              {/* Description */}
-              <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-                {item.description}
-              </p>
-
-              {/* File picker + upload + result */}
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center gap-2">
-                  <label
-                    className="flex-1 min-w-0 flex items-center gap-2 px-2.5 py-1.5 rounded text-xs cursor-pointer truncate"
-                    style={{
-                      background: 'var(--surface-record)',
-                      border: '1px solid var(--border-subtle)',
-                      color: state.file ? 'var(--text-primary)' : 'var(--text-faint)',
-                    }}
-                  >
-                    <input
-                      ref={(el) => { fileInputRefs.current[item.key] = el; }}
-                      type="file"
-                      accept=".csv"
-                      className="sr-only"
-                      onChange={(e) => handleFileChange(item.key, e)}
-                    />
-                    <span className="truncate">
-                      {state.file ? state.file.name : 'Elegir archivo .csv'}
-                    </span>
-                  </label>
-
-                  <button
-                    onClick={() => handleUpload(item)}
-                    disabled={!state.file || state.loading}
-                    className="flex-shrink-0 text-xs font-medium px-3 py-1.5 rounded transition-colors"
-                    style={{
-                      background: state.file && !state.loading
-                        ? 'rgba(16,201,122,0.12)'
-                        : 'rgba(16,201,122,0.04)',
-                      color: state.file && !state.loading ? '#10c97a' : 'var(--text-faint)',
-                      border: '1px solid rgba(16,201,122,0.20)',
-                      cursor: state.file && !state.loading ? 'pointer' : 'not-allowed',
-                    }}
-                  >
-                    {state.loading ? 'Subiendo…' : 'Subir'}
-                  </button>
+      <div className="flex flex-wrap gap-x-14 gap-y-10">
+        <section className="min-w-0 flex-[1_1_380px]">
+          <h2 className="subtitulo mb-4">Exportar</h2>
+          <ul className="surface px-5 sm:px-7">
+            {EXPORTS.map((item) => (
+              <li key={item.key} className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-t border-linea py-4 first:border-t-0">
+                <div className="min-w-0 flex-[1_1_220px]">
+                  <h3 className="text-lg font-black leading-tight">{item.label}</h3>
+                  <p className="text-mut">{item.description}</p>
+                  {exportError[item.key] && <p role="alert" className={cls.error}>{exportError[item.key]}</p>}
                 </div>
+                <button type="button" onClick={() => handleDownload(item)} disabled={exportLoading[item.key]} aria-label={`Descargar ${item.label}`}
+                  className={cn(cls.btn, cls.btnSm, cls.btnSecond)}>
+                  {exportLoading[item.key] ? 'Descargando…' : 'Descargar'}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
 
-                {/* Result */}
-                {state.result && <ImportResultBadges result={state.result} />}
-
-                {/* API-level error */}
-                {state.error && (
-                  <p className="text-xs" style={{ color: '#ff5050' }}>
-                    {state.error}
-                  </p>
-                )}
-              </div>
-            </div>
-          );
-        })}
+        <section className="min-w-0 flex-[1_1_380px]">
+          <h2 className="subtitulo mb-4">Importar</h2>
+          <p className="mb-4 max-w-[60ch]">
+            Respetá el orden: cada archivo usa datos de los anteriores. Las filas que ya existen se omiten, las que tienen
+            referencias que no se encuentran se informan como error, y nunca se borra lo que ya está cargado.
+          </p>
+          <ol className="surface px-5 sm:px-7">
+            {IMPORTS.map((item) => {
+              const state = importStates[item.key];
+              return (
+                <li key={item.key} className="flex gap-4 border-t border-linea py-4 first:border-t-0">
+                  <span aria-hidden="true" className="w-6 shrink-0 text-lg font-black leading-tight">{item.order}</span>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-lg font-black leading-tight">{item.label}</h3>
+                    <p className="text-mut">{item.description}</p>
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                      <label className={cn(cls.btn, cls.btnSm, 'min-w-0 cursor-pointer border-[1.5px] border-[var(--borde-campo)] hover:bg-suave has-focus-visible:outline-3 has-focus-visible:outline-senal')}>
+                        <input ref={(el) => { fileInputRefs.current[item.key] = el; }} type="file" accept=".csv" className="sr-only"
+                          aria-label={`Archivo de ${item.label}`} onChange={(e) => handleFileChange(item.key, e)} />
+                        <span className="max-w-52 truncate">{state.file ? state.file.name : 'Elegir archivo'}</span>
+                      </label>
+                      <button type="button" onClick={() => handleUpload(item)} disabled={!state.file || state.loading} aria-label={`Importar ${item.label}`}
+                        className={cn(cls.btn, cls.btnSm, cls.btnPrimary)}>
+                        {state.loading ? 'Importando…' : 'Importar'}
+                      </button>
+                    </div>
+                    {state.result && <ResultadoImportacion result={state.result} />}
+                    {state.error && <p role="alert" className={cn(cls.error, 'mt-2')}>{state.error}</p>}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
       </div>
-
-      {/* Footer note */}
-      <p className="mt-4 text-xs" style={{ color: 'var(--text-faint)' }}>
-        Los archivos exportados incluyen el ID propio y las claves naturales de cada relación para
-        garantizar una reimportación completa y sin pérdida de datos.
-      </p>
     </div>
   );
 }

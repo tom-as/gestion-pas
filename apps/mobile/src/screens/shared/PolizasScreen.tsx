@@ -1,142 +1,67 @@
-import React from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  Pressable,
-  StyleSheet,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { EstadoPoliza, UserRole } from '@gestion-pas/types';
 import api from '../../lib/api';
+import { nombreBien } from '../../lib/etiquetas';
+import { diasHasta } from '../../lib/fechas';
+import { formatDate, formatImporte } from '../../lib/format';
 import { useAuth } from '../../hooks/useAuth';
-import { UserRole } from '@gestion-pas/types';
-import StatusBadge from '../../components/StatusBadge';
-import LoadingState from '../../components/LoadingState';
 import ErrorState from '../../components/ErrorState';
-import { formatDate, formatMoney } from '../../lib/format';
-import { colors, font, spacing, radius } from '../../theme/tokens';
+import { EstadoTexto } from '../../components/Estado';
+import FiltroAsegurado from '../../components/FiltroAsegurado';
+import { Entrada } from '../../components/Formulario';
+import PantallaLista, { Fila } from '../../components/Lista';
+import LoadingState from '../../components/LoadingState';
+import Texto from '../../components/Texto';
 
-export default function PolizasScreen({ navigation }: any) {
+/** Estado, o la fecha de fin si la vigencia termina dentro de un mes */
+function Situacion({ poliza }: { poliza: any }) {
+  const dias = diasHasta(poliza.vigenciaFin);
+  if (poliza.estado === EstadoPoliza.ACTIVA && dias <= 30) {
+    return <Texto variante="alerta">Vence {formatDate(poliza.vigenciaFin).slice(0, 5)}</Texto>;
+  }
+  return <EstadoTexto valor={poliza.estado} />;
+}
+
+export default function PolizasScreen({ navigation, route }: any) {
   const { user } = useAuth();
+  const esAsegurado = user?.perfil === UserRole.ASEGURADO;
+  const aseguradoId: string | undefined = route.params?.aseguradoId;
+  const [busqueda, setBusqueda] = useState('');
 
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isRefetching, refetch } = useQuery<any[]>({
     queryKey: ['polizas'],
     queryFn: () => api.get('/polizas').then((r) => r.data),
   });
 
   if (isLoading) return <LoadingState />;
-  if (isError) return <ErrorState message="No se pudieron cargar las pólizas." />;
+  if (!data) return <ErrorState message="No se pudieron cargar las pólizas." />;
 
-  const list: any[] = Array.isArray(data) ? data : [];
-  const canCreate = user?.perfil !== UserRole.ASEGURADO;
+  const propias = aseguradoId ? data.filter((p) => p.asegurado?.id === aseguradoId) : data;
+  const q = busqueda.trim().toLowerCase();
+  const polizas = propias.filter((p) => !q || [p.numeroPoliza, p.asegurado?.nombre].some((t) => t?.toLowerCase().includes(q)));
 
   return (
-    <SafeAreaView style={styles.root} edges={['top', 'left', 'right']}>
-      <FlatList
-        data={list}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.list}
-        showsVerticalScrollIndicator={false}
-        renderItem={({ item }) => (
-          <Pressable
-            onPress={() => navigation.navigate('PolizaDetail', { polizaId: item.id })}
-            style={({ pressed }) => pressed && styles.pressed}
-          >
-            <View style={styles.card}>
-              {/* Top row: number + status */}
-              <View style={styles.cardTop}>
-                <Text style={styles.numero}>{item.numeroPoliza}</Text>
-                <StatusBadge value={item.estado} />
-              </View>
-              {/* Bottom row: dates + amount */}
-              <View style={styles.cardBottom}>
-                <Text style={styles.dates}>
-                  {formatDate(item.vigenciaInicio)} → {formatDate(item.vigenciaFin)}
-                </Text>
-                <Text style={styles.monto}>{formatMoney(item.importeCuotaVigente)}</Text>
-              </View>
-              {/* Asegurado name if available */}
-              {item.asegurado?.nombre && (
-                <Text style={styles.asegurado} numberOfLines={1}>
-                  {[item.asegurado.apellido, item.asegurado.nombre].filter(Boolean).join(', ')}
-                </Text>
-              )}
-            </View>
-          </Pressable>
-        )}
-        ListEmptyComponent={
-          <View style={styles.emptyWrap}>
-            <Ionicons name="document-outline" size={36} color={colors.textFaint} />
-            <Text style={styles.empty}>No hay pólizas registradas.</Text>
-          </View>
-        }
-      />
-
-      {canCreate && (
-        <Pressable
-          style={({ pressed }) => [styles.fab, pressed && styles.fabPressed]}
-          onPress={() => navigation.navigate('NuevaPoliza')}
-          accessibilityLabel="Nueva póliza"
-        >
-          <Ionicons name="add" size={28} color={colors.bg} />
-        </Pressable>
+    <PantallaLista
+      titulo={esAsegurado ? 'Mis pólizas' : 'Pólizas'}
+      bajada={aseguradoId && <FiltroAsegurado nombre={propias[0]?.asegurado?.nombre} onQuitar={() => navigation.setParams({ aseguradoId: undefined })} />}
+      accion={esAsegurado ? undefined : { texto: 'Nueva póliza', onPress: () => navigation.navigate('NuevaPoliza') }}
+      filtros={!esAsegurado && (
+        <Entrada accessibilityLabel="Buscar póliza" placeholder="Número o asegurado" value={busqueda} onChangeText={setBusqueda}
+          clearButtonMode="while-editing" returnKeyType="search" autoCorrect={false} />
       )}
-    </SafeAreaView>
+      datos={polizas}
+      refrescar={refetch}
+      refrescando={isRefetching}
+      vacio={q ? 'Ninguna póliza coincide con la búsqueda.' : 'No hay pólizas registradas.'}
+      fila={(p) => (
+        <Fila
+          titulo={esAsegurado ? nombreBien(p.bien) : p.asegurado?.nombre}
+          detalle={esAsegurado ? `${p.numeroPoliza}, ${p.compania?.nombre}` : `${nombreBien(p.bien)}, ${p.numeroPoliza}`}
+          derecha={<><Texto variante="negrita">{formatImporte(p.importeCuotaVigente)}</Texto><Situacion poliza={p} /></>}
+          onPress={() => navigation.navigate('PolizaDetail', { polizaId: p.id })}
+        />
+      )}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  list: { padding: spacing.base, paddingBottom: 100 },
-  pressed: { opacity: 0.7 },
-
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
-    gap: spacing.xs,
-  },
-  cardTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  numero: {
-    color: colors.textPrimary,
-    fontSize: font.base,
-    fontWeight: font.semibold,
-    fontFamily: 'monospace',
-    flex: 1,
-    marginRight: spacing.sm,
-  },
-  cardBottom: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  dates: { color: colors.textMuted, fontSize: font.xs },
-  monto: { color: colors.success, fontSize: font.sm, fontWeight: font.semibold },
-  asegurado: { color: colors.textFaint, fontSize: font.xs },
-
-  emptyWrap: { alignItems: 'center', marginTop: spacing.xxxl, gap: spacing.sm },
-  empty: { color: colors.textFaint, fontSize: font.base, textAlign: 'center' },
-
-  fab: {
-    position: 'absolute',
-    right: spacing.base,
-    bottom: spacing.xl,
-    backgroundColor: colors.accent,
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 4,
-  },
-  fabPressed: { opacity: 0.8 },
-});

@@ -303,7 +303,7 @@ async function seed() {
       anioFabricacion: null,        // falta año
       uso: UsoVehiculo.PARTICULAR,
       tieneGnc: false,
-      asegurado: aseg7,
+      asegurado: aseg9,
     }),
     bienRepo.create({
       tipo: TipoBien.AUTOMOTOR,
@@ -325,13 +325,13 @@ async function seed() {
     bienRepo.create({
       tipo: TipoBien.HOGAR,
       sumaAsegurada: 9500000,
-      asegurado: aseg6,
+      asegurado: aseg8,
     }),
     // Hogar incompleto (sin suma)
     bienRepo.create({
       tipo: TipoBien.HOGAR,
       sumaAsegurada: null,          // falta suma
-      asegurado: aseg9,
+      asegurado: aseg7,
     }),
     // Vida
     bienRepo.create({
@@ -616,6 +616,7 @@ async function seed() {
       datosTerceros: 'Vehículo Fiat Cronos, dominio JK456LM, conductor Martín López, tel 1145678901',
       estado: EstadoSiniestro.EN_GESTION,
       numeroDenunciaCompania: 'FP-SIN-2025-00891',
+      zonasAfectadas: ['paragolpes_trasero', 'baul'],
       asegurado: aseg1, bien: bienAuto1, productor: prod1, compania: compFed,
     }),
     siniestroRepo.create({
@@ -664,6 +665,7 @@ async function seed() {
       lugarOcurrencia: 'Hipólito Yrigoyen y Boedo, CABA',
       relato: 'Choque frontal a baja velocidad en zona de obras.',
       estado: EstadoSiniestro.ABIERTO,
+      zonasAfectadas: ['paragolpes_delantero', 'capo'],
       asegurado: aseg9, bien: bienAutoInc2, productor: prod3, compania: compGalicia,
     }),
   ]);

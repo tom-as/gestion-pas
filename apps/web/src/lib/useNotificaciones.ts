@@ -102,7 +102,7 @@ export function useNotificaciones() {
       id: 'incompletos',
       title: `${incompletos.data!.total} bien${incompletos.data!.total > 1 ? 'es' : ''} con datos incompletos`,
       sub: 'Completar información',
-      href: '/bienes',
+      href: '/bienes?ver=incompletos',
       severity: 'info',
     });
   }

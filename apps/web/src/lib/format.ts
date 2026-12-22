@@ -13,8 +13,9 @@ export function formatDate(value: string | Date | null | undefined): string {
   return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-/** Formatea número como moneda argentina */
-export function formatMoney(value: number | string | null | undefined): string {
+/** Importe sin centavos cuando es redondo: '$75.000', '$1.250,50' */
+export function formatImporte(value: number | string | null | undefined): string {
   if (value === null || value === undefined) return '—';
-  return `$${Number(value).toLocaleString('es-AR', { minimumFractionDigits: 2 })}`;
+  const n = Number(value);
+  return `$${n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
 }

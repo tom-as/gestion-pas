@@ -1,16 +1,10 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  KeyboardAvoidingView,
-  ScrollView,
-  Platform,
-  ActivityIndicator,
-} from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Boton from '../../components/Boton';
+import { Aviso, Campo, Entrada } from '../../components/Formulario';
+import Texto from '../../components/Texto';
+import { colors } from '../../theme/tokens';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -25,6 +19,7 @@ type FormData = z.infer<typeof schema>;
 
 export default function LoginScreen() {
   const { login } = useAuth();
+  const insets = useSafeAreaInsets();
   const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -32,7 +27,7 @@ export default function LoginScreen() {
     control,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<FormData>({ resolver: zodResolver(schema) });
+  } = useForm<FormData>({ resolver: zodResolver(schema), defaultValues: { email: '', password: '' } });
 
   const onSubmit = async (data: FormData) => {
     setServerError(null);
@@ -50,164 +45,54 @@ export default function LoginScreen() {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.root}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* Branding */}
-        <View style={styles.header}>
-          <View style={styles.logoWrap}>
-            <Svg width={32} height={32} viewBox="0 0 24 24" fill="none">
-              <Path
-                d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"
-                stroke="#00d4ff"
-                strokeWidth={1.5}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </Svg>
+    <View style={styles.raiz}>
+      <KeyboardAvoidingView style={styles.raiz} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">
+          <View style={[styles.marca, { paddingTop: insets.top + 48 }]}>
+            <Texto variante="titulo" style={styles.marcaTexto}>Gestión{'\n'}PAS</Texto>
           </View>
-          <Text style={styles.title}>Gestión PAS</Text>
-          <Text style={styles.subtitle}>Gestión de Seguros</Text>
-        </View>
 
-        {/* Form */}
-        <View style={styles.card}>
-          {/* Email */}
-          <Text style={styles.label}>Email</Text>
-          <Controller
-            control={control}
-            name="email"
-            render={({ field: { onChange, onBlur, value } }) => (
-              <TextInput
-                style={[styles.input, errors.email && styles.inputError]}
-                placeholder="usuario@ejemplo.com"
-                placeholderTextColor="#4a5568"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                onBlur={onBlur}
-                onChangeText={onChange}
-                value={value}
-              />
-            )}
-          />
-          {errors.email && <Text style={styles.errorText}>{errors.email.message}</Text>}
+          <View style={[styles.formulario, { paddingBottom: insets.bottom + 32 }]}>
+            <Texto variante="titulo" style={styles.titulo}>Iniciar sesión</Texto>
 
-          {/* Password */}
-          <Text style={[styles.label, { marginTop: 16 }]}>Contraseña</Text>
-          <View style={styles.passwordRow}>
-            <Controller
-              control={control}
-              name="password"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextInput
-                  style={[styles.input, styles.passwordInput, errors.password && styles.inputError]}
-                  placeholder="••••••••"
-                  placeholderTextColor="#4a5568"
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  value={value}
-                />
-              )}
-            />
-            <TouchableOpacity
-              style={styles.eyeBtn}
-              onPress={() => setShowPassword((v) => !v)}
-            >
-              <Text style={styles.eyeText}>{showPassword ? '🙈' : '👁'}</Text>
-            </TouchableOpacity>
+            <Campo label="Email" error={errors.email?.message}>
+              <Controller control={control} name="email" render={({ field }) => (
+                <Entrada accessibilityLabel="Email" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="username"
+                  conError={!!errors.email} onBlur={field.onBlur} onChangeText={field.onChange} value={field.value} />
+              )} />
+            </Campo>
+
+            <Campo label="Contraseña" error={errors.password?.message}>
+              <View>
+                <Controller control={control} name="password" render={({ field }) => (
+                  <Entrada accessibilityLabel="Contraseña" secureTextEntry={!showPassword} autoCapitalize="none" autoComplete="current-password" textContentType="password"
+                    style={styles.contrasena} conError={!!errors.password} onBlur={field.onBlur} onChangeText={field.onChange} value={field.value}
+                    onSubmitEditing={handleSubmit(onSubmit)} returnKeyType="go" />
+                )} />
+                <Pressable style={styles.mostrar} onPress={() => setShowPassword((v) => !v)} accessibilityRole="button"
+                  accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}>
+                  <Texto variante="negrita" style={styles.mostrarTexto}>{showPassword ? 'Ocultar' : 'Mostrar'}</Texto>
+                </Pressable>
+              </View>
+            </Campo>
+
+            {serverError && <Aviso>{serverError}</Aviso>}
+            <Boton texto="Ingresar" onPress={handleSubmit(onSubmit)} cargando={isSubmitting} />
           </View>
-          {errors.password && <Text style={styles.errorText}>{errors.password.message}</Text>}
-
-          {/* Server error */}
-          {serverError && (
-            <View style={styles.serverError}>
-              <Text style={styles.serverErrorText}>{serverError}</Text>
-            </View>
-          )}
-
-          {/* Submit */}
-          <TouchableOpacity
-            style={[styles.btn, isSubmitting && styles.btnDisabled]}
-            onPress={handleSubmit(onSubmit)}
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? (
-              <ActivityIndicator color="#040a18" />
-            ) : (
-              <Text style={styles.btnText}>Ingresar</Text>
-            )}
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#040a18' },
-  scroll: { flexGrow: 1, justifyContent: 'center', padding: 24 },
-  header: { alignItems: 'center', marginBottom: 32 },
-  logoWrap: {
-    width: 64,
-    height: 64,
-    borderRadius: 16,
-    backgroundColor: 'rgba(0,212,255,0.10)',
-    borderWidth: 1,
-    borderColor: 'rgba(0,212,255,0.30)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
-  },
-  title: { fontSize: 28, fontWeight: '700', color: '#fff', letterSpacing: 0.5 },
-  subtitle: { fontSize: 14, color: '#4a5568', marginTop: 4 },
-  card: {
-    backgroundColor: '#0a1628',
-    borderRadius: 12,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: '#0d1a2e',
-  },
-  label: { color: '#a0aec0', fontSize: 13, fontWeight: '600', marginBottom: 6 },
-  input: {
-    backgroundColor: '#040a18',
-    borderWidth: 1,
-    borderColor: '#1a2744',
-    borderRadius: 8,
-    color: '#fff',
-    fontSize: 15,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  inputError: { borderColor: '#e53e3e' },
-  passwordRow: { position: 'relative' },
-  passwordInput: { paddingRight: 48 },
-  eyeBtn: { position: 'absolute', right: 12, top: 12 },
-  eyeText: { fontSize: 18 },
-  errorText: { color: '#fc8181', fontSize: 12, marginTop: 4 },
-  serverError: {
-    backgroundColor: '#2d1515',
-    borderRadius: 8,
-    padding: 12,
-    marginTop: 16,
-    borderWidth: 1,
-    borderColor: '#e53e3e',
-  },
-  serverErrorText: { color: '#fc8181', fontSize: 13 },
-  btn: {
-    backgroundColor: '#00d4ff',
-    borderRadius: 8,
-    paddingVertical: 14,
-    alignItems: 'center',
-    marginTop: 24,
-  },
-  btnDisabled: { opacity: 0.6 },
-  btnText: { color: '#040a18', fontWeight: '700', fontSize: 16 },
+  raiz: { flex: 1, backgroundColor: colors.fondo },
+  contenido: { flexGrow: 1 },
+  marca: { paddingHorizontal: 24, paddingBottom: 32, minHeight: 260, justifyContent: 'flex-end' },
+  marcaTexto: { fontSize: 60, lineHeight: 58, letterSpacing: -2 },
+  formulario: { flexGrow: 1, backgroundColor: colors.panel, paddingHorizontal: 24, paddingTop: 36 },
+  titulo: { fontSize: 32, lineHeight: 38, marginBottom: 24 },
+  contrasena: { paddingRight: 96 },
+  mostrar: { position: 'absolute', right: 0, top: 0, bottom: 0, justifyContent: 'center', paddingHorizontal: 16 },
+  mostrarTexto: { fontSize: 15 },
 });

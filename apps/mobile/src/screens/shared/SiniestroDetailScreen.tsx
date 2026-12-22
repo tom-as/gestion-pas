@@ -1,81 +1,35 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, ScrollView, Alert, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { EntidadDocumento, EstadoSiniestro, UserRole } from '@gestion-pas/types';
+import { EntidadDocumento, EstadoSiniestro, TipoBien, UserRole } from '@gestion-pas/types';
 import api from '../../lib/api';
 import { useAuthContext } from '../../context/AuthContext';
-import LoadingState from '../../components/LoadingState';
-import ErrorState from '../../components/ErrorState';
-import StatusBadge from '../../components/StatusBadge';
-import CommentThread from '../../components/CommentThread';
-import AdjuntosSection from '../../components/AdjuntosSection';
-import GestionEstadoCard, { AccionEstado } from '../../components/GestionEstadoCard';
+import { etiqueta, nombreBien } from '../../lib/etiquetas';
 import { formatDate } from '../../lib/format';
-import { colors, font, spacing, radius, touch } from '../../theme/tokens';
-
-// ─── helpers ─────────────────────────────────────────────────────────────────
-
-function InfoRow({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={rowStyles.row}>
-      <Text style={rowStyles.label}>{label}</Text>
-      <Text style={rowStyles.value} numberOfLines={2}>{value}</Text>
-    </View>
-  );
-}
-
-const rowStyles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  label: { color: colors.textMuted, fontSize: font.sm, flex: 1 },
-  value: { color: colors.textPrimary, fontSize: font.sm, maxWidth: '58%', textAlign: 'right' },
-});
-
-function BlockCard({ title, body }: { title: string; body: string }) {
-  return (
-    <View style={blockStyles.card}>
-      <Text style={blockStyles.title}>{title.toUpperCase()}</Text>
-      <Text style={blockStyles.body}>{body}</Text>
-    </View>
-  );
-}
-
-const blockStyles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.base,
-    marginBottom: spacing.sm,
-  },
-  title: {
-    color: colors.textMuted,
-    fontSize: font.xs,
-    fontWeight: font.bold,
-    letterSpacing: 0.8,
-    marginBottom: spacing.sm,
-  },
-  body: { color: colors.textSecondary, fontSize: font.base, lineHeight: font.base * 1.6 },
-});
+import { nombreZona } from '../../lib/zonas';
+import AdjuntosSection from '../../components/AdjuntosSection';
+import CommentThread from '../../components/CommentThread';
+import Datos from '../../components/Datos';
+import DibujoVehiculo from '../../components/DibujoVehiculo';
+import ErrorState from '../../components/ErrorState';
+import { PasosDetalle } from '../../components/Estado';
+import { Campo, Entrada } from '../../components/Formulario';
+import GestionEstadoCard, { AccionEstado } from '../../components/GestionEstadoCard';
+import LoadingState from '../../components/LoadingState';
+import Pantalla, { Banda, Bloque } from '../../components/Pantalla';
+import Texto from '../../components/Texto';
+import { colors } from '../../theme/tokens';
 
 /** Transiciones disponibles desde cada estado (mismas que en la web) */
 const ACCIONES: Partial<Record<EstadoSiniestro, AccionEstado<EstadoSiniestro>[]>> = {
   [EstadoSiniestro.ABIERTO]: [
-    { label: 'Pasar a En gestión', estado: EstadoSiniestro.EN_GESTION, variante: 'primaria' },
+    { label: 'Pasar a en gestión', estado: EstadoSiniestro.EN_GESTION, variante: 'primario' },
   ],
   [EstadoSiniestro.EN_GESTION]: [
     {
-      label: 'Marcar resuelto',
+      label: 'Marcar como resuelto',
       estado: EstadoSiniestro.RESUELTO,
-      variante: 'primaria',
+      variante: 'primario',
       confirmacion: 'El siniestro quedará resuelto y se avisará al asegurado.',
     },
     {
@@ -87,15 +41,14 @@ const ACCIONES: Partial<Record<EstadoSiniestro, AccionEstado<EstadoSiniestro>[]>
   ],
 };
 
-// ─── main screen ──────────────────────────────────────────────────────────────
-
 export default function SiniestroDetailScreen({ route }: any) {
   const { siniestroId } = route.params;
   const { user } = useAuthContext();
   const qc = useQueryClient();
+  const { width } = useWindowDimensions();
   const [numDenuncia, setNumDenuncia] = useState('');
 
-  const { data: s, isLoading, isError } = useQuery({
+  const { data: s, isLoading } = useQuery<any>({
     queryKey: ['siniestro', siniestroId],
     queryFn: () => api.get(`/siniestros/${siniestroId}`).then((r) => r.data),
   });
@@ -121,118 +74,74 @@ export default function SiniestroDetailScreen({ route }: any) {
   });
 
   if (isLoading) return <LoadingState />;
-  if (isError || !s) return <ErrorState message="No se pudo cargar el siniestro." />;
+  if (!s) return <ErrorState message="No se pudo cargar el siniestro." />;
 
-  const tipoLabel = s.tipo?.replace(/_/g, ' ') ?? '—';
-  const aseguradoName = [s.asegurado?.apellido, s.asegurado?.nombre].filter(Boolean).join(', ') || s.asegurado?.nombre || '—';
-
-  const rows = [
-    { label: 'Tipo',                 value: tipoLabel },
-    { label: 'Fecha',                value: formatDate(s.fechaOcurrencia) },
-    { label: 'Hora',                 value: s.horaOcurrencia ?? '—' },
-    { label: 'Lugar',                value: s.lugarOcurrencia ?? '—' },
-    { label: 'N° denuncia compañía', value: s.numeroDenunciaCompania ?? '—' },
-    { label: 'Asegurado',            value: aseguradoName },
-    { label: 'Bien',                 value: s.bien?.descripcion ?? s.bien?.marca ?? '—' },
-    { label: 'Productor',            value: s.productor?.nombre ?? '—' },
-    { label: 'Compañía',             value: s.compania?.nombre ?? '—' },
+  const esAuto = s.bien?.tipo === TipoBien.AUTOMOTOR;
+  const zonas: string[] = s.zonasAfectadas ?? [];
+  const hora = s.horaOcurrencia ? `, ${s.horaOcurrencia.slice(0, 5)} h` : '';
+  const datos: [string, string | null][] = [
+    ['Compañía', s.compania?.nombre],
+    ['Denuncia', s.numeroDenunciaCompania],
+    ['Productor', s.productor?.nombre],
   ];
 
   return (
-    <SafeAreaView style={styles.root} edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-
-        {/* Hero */}
-        <View style={styles.hero}>
-          <View style={styles.heroLeft}>
-            <Text style={styles.tipo}>{tipoLabel}</Text>
-            <Text style={styles.date}>{formatDate(s.fechaOcurrencia)}</Text>
+    <Pantalla>
+      <Bloque>
+        <Texto variante="titulo">{nombreBien(s.bien)}</Texto>
+        <Texto style={styles.bajada}>{s.bien?.patente ? `${s.bien.patente}, de` : 'De'} {s.asegurado?.nombre}</Texto>
+        {esAuto ? (
+          <View style={styles.vehiculo}>
+            <DibujoVehiculo modelo={s.bien.modelo} sinDatos={!s.bien.marca && !s.bien.modelo && zonas.length === 0} zonas={zonas} ancho={Math.min(150, width * 0.37)} />
+            <View style={styles.alLado}>
+              <View>
+                <Texto variante="mut">{zonas.length > 1 ? 'Zonas afectadas' : 'Zona afectada'}</Texto>
+                {zonas.length > 0
+                  ? <Texto variante="alerta" style={styles.zonas}>{zonas.map((z, i) => (i ? nombreZona(z).toLowerCase() : nombreZona(z))).join(', ')}</Texto>
+                  : <Texto variante="negrita">Sin marcar</Texto>}
+              </View>
+              <Datos columnas={1} items={datos} />
+            </View>
           </View>
-          <StatusBadge value={s.estado} />
-        </View>
+        ) : <Datos items={datos} />}
+      </Bloque>
 
-        {/* Details card */}
-        <View style={styles.card}>
-          {rows.map((r) => (
-            <InfoRow key={r.label} label={r.label} value={r.value} />
-          ))}
-        </View>
+      <Banda>
+        <Texto variante="subtitulo">{etiqueta(s.tipo)}, {formatDate(s.fechaOcurrencia)}{hora}</Texto>
+        {s.lugarOcurrencia ? <Texto variante="mut">{s.lugarOcurrencia}</Texto> : null}
+        <View style={styles.pasos}><PasosDetalle estado={s.estado} /></View>
 
-        {/* Relato */}
-        {s.relato ? <BlockCard title="Relato" body={s.relato} /> : null}
-
-        {/* Datos terceros */}
-        {s.datosTerceros ? <BlockCard title="Datos de terceros" body={s.datosTerceros} /> : null}
-
-        {/* Gestión — solo organizador y productor */}
         {user?.perfil !== UserRole.ASEGURADO && (
           <GestionEstadoCard
             acciones={ACCIONES[s.estado as EstadoSiniestro] ?? []}
             onCambiar={(estado) => cambiarEstado.mutate(estado)}
             isPending={cambiarEstado.isPending}
           >
-            <Text style={styles.fieldLabel}>N° de denuncia en la compañía</Text>
-            <TextInput
-              style={styles.input}
-              value={numDenuncia}
-              onChangeText={setNumDenuncia}
-              placeholder={s.numeroDenunciaCompania ?? 'Opcional'}
-              placeholderTextColor={colors.textFaint}
-              autoCapitalize="characters"
-            />
+            <Campo label="Número de denuncia en la compañía">
+              <Entrada accessibilityLabel="Número de denuncia en la compañía" value={numDenuncia} onChangeText={setNumDenuncia}
+                placeholder={s.numeroDenunciaCompania ?? ''} autoCapitalize="characters" />
+            </Campo>
           </GestionEstadoCard>
         )}
 
-        {/* Fotos y documentos */}
-        <AdjuntosSection entidad={EntidadDocumento.SINIESTRO} entidadId={siniestroId} />
+        <Texto variante="subtitulo" style={styles.subtitulo}>Relato</Texto>
+        <Texto>{s.relato || 'Sin relato.'}</Texto>
+        <Texto variante="subtitulo" style={styles.subtitulo}>Datos de terceros</Texto>
+        <Texto>{s.datosTerceros || 'Sin terceros registrados.'}</Texto>
+      </Banda>
 
-        {/* Comentarios */}
-        <CommentThread entidad="siniestros" entidadId={siniestroId} />
-
-      </ScrollView>
-    </SafeAreaView>
+      <Bloque style={styles.adjuntos}><AdjuntosSection entidad={EntidadDocumento.SINIESTRO} entidadId={siniestroId} /></Bloque>
+      <Banda final><CommentThread entidad="siniestros" entidadId={siniestroId} /></Banda>
+    </Pantalla>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-
-  fieldLabel: { color: colors.textMuted, fontSize: font.sm, marginBottom: spacing.xs },
-  input: {
-    minHeight: touch.min,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: radius.sm,
-    paddingHorizontal: spacing.md,
-    color: colors.textPrimary,
-    fontSize: font.base,
-    backgroundColor: colors.bg,
-  },
-  scroll: { padding: spacing.base, paddingBottom: spacing.xxxl },
-
-  hero: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.base,
-    gap: spacing.sm,
-  },
-  heroLeft: { flex: 1 },
-  tipo: {
-    color: colors.textPrimary,
-    fontSize: font.xl,
-    fontWeight: font.bold,
-    textTransform: 'capitalize',
-  },
-  date: { color: colors.textMuted, fontSize: font.sm, marginTop: 2 },
-
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.base,
-    marginBottom: spacing.sm,
-    overflow: 'hidden',
-  },
+  bajada: { marginTop: 4, marginBottom: 22 },
+  vehiculo: { flexDirection: 'row', alignItems: 'center', gap: 24 },
+  alLado: { flex: 1, gap: 18 },
+  zonas: { fontSize: 16, lineHeight: 22, color: colors.alerta },
+  pasos: { marginTop: 18 },
+  subtitulo: { marginTop: 30, marginBottom: 6 },
+  adjuntos: { paddingTop: 28 },
 });

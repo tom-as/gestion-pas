@@ -9,12 +9,12 @@
       "android"
     ],
     "scheme": "gestion-pas",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#040a18"
+      "backgroundColor": "#dfe1e3"
     },
     "ios": {
       "supportsTablet": true,
@@ -23,7 +23,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#040a18"
+        "backgroundColor": "#dfe1e3"
       },
       "package": "com.gestionpas.mobile"
     },

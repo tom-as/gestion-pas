@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -7,6 +7,11 @@ import { z } from 'zod';
 import api from '@/lib/api';
 import { formatDate } from '@/lib/format';
 import { EntidadDocumento, TipoDocumento } from '@gestion-pas/types';
+import { Campo, PieFormulario } from '@/components/Campo';
+import { Encabezado } from '@/components/Pagina';
+import { useAuth } from '@/context/AuthContext';
+import { descripcionBien, etiqueta } from '@/lib/etiquetas';
+import Ventana from '@/components/Ventana';
 import { cn, cls } from '@/lib/cn';
 
 /* ── Apertura de archivos ───────────────────────────────── */
@@ -59,11 +64,66 @@ const ENTIDAD_LABEL: Record<EntidadDocumento, string> = {
 const schema = z.object({
   tipo: z.nativeEnum(TipoDocumento),
   entidadVinculada: z.nativeEnum(EntidadDocumento),
-  entidadId: z.string().uuid('Debe ser un UUID válido'),
-  archivoUrl: z.string().url('URL inválida'),
+  entidadId: z.string().uuid('Requerido'),
+  archivoUrl: z.string().url('Ingresá una dirección completa, con https://'),
   tramiteContexto: z.string().optional(),
 });
 type FormValues = z.infer<typeof schema>;
+
+/* ── Elección de la entidad por su nombre ───────────────── */
+interface BienRef { tipo: string; marca?: string | null; modelo?: string | null; patente?: string | null }
+interface Opcion { id: string; texto: string }
+interface Registro {
+  id: string; nombre?: string; dniCuil?: string; numeroPoliza?: string; tipo?: string;
+  fechaOcurrencia?: string; fechaApertura?: string;
+  asegurado?: { nombre: string }; bien?: BienRef;
+  marca?: string | null; modelo?: string | null; patente?: string | null;
+}
+
+const LISTADO: Record<Exclude<EntidadDocumento, EntidadDocumento.CUOTA>, { url: string; texto: (r: Registro) => string }> = {
+  [EntidadDocumento.ASEGURADO]: { url: '/asegurados', texto: (r) => `${r.nombre}, ${r.dniCuil}` },
+  [EntidadDocumento.BIEN]:      { url: '/bienes',     texto: (r) => `${descripcionBien(r as BienRef)}, de ${r.asegurado?.nombre ?? '—'}` },
+  [EntidadDocumento.POLIZA]:    { url: '/polizas',    texto: (r) => `${r.numeroPoliza}, de ${r.asegurado?.nombre ?? '—'}` },
+  [EntidadDocumento.SINIESTRO]: { url: '/siniestros', texto: (r) => `${etiqueta(r.tipo)} del ${formatDate(r.fechaOcurrencia)}, de ${r.asegurado?.nombre ?? '—'}` },
+  [EntidadDocumento.RECLAMO]:   { url: '/reclamos',   texto: (r) => `${etiqueta(r.tipo)} del ${formatDate(r.fechaApertura)}, de ${r.asegurado?.nombre ?? '—'}` },
+};
+
+function useOpciones(entidad: Exclude<EntidadDocumento, EntidadDocumento.CUOTA>): Opcion[] {
+  const { url, texto } = LISTADO[entidad];
+  const { data = [] } = useQuery<Registro[]>({ queryKey: [url.slice(1)], queryFn: () => api.get(url).then((r) => r.data) });
+  return data.map((r) => ({ id: r.id, texto: texto(r) }));
+}
+
+/** Las cuotas no tienen listado propio: primero se elige la póliza */
+function SelectorEntidad({ entidad, value, onChange, error }: {
+  entidad: EntidadDocumento; value: string; onChange: (id: string) => void; error?: string;
+}) {
+  const [polizaId, setPolizaId] = useState('');
+  const esCuota = entidad === EntidadDocumento.CUOTA;
+  const opciones = useOpciones(entidad === EntidadDocumento.CUOTA ? EntidadDocumento.POLIZA : entidad);
+  const { data: cuotas = [] } = useQuery<{ id: string; numeroCuota: number; fechaVencimiento: string }[]>({
+    queryKey: ['cuotas', polizaId],
+    queryFn: () => api.get(`/cuotas?polizaId=${polizaId}`).then((r) => r.data),
+    enabled: esCuota && !!polizaId,
+  });
+
+  const lista = (rotulo: string, valor: string, cambiar: (v: string) => void, items: Opcion[], conError?: string, inactivo = false) => (
+    <Campo label={rotulo} error={conError}>
+      <select className={cn(cls.select, conError && cls.inputError)} value={valor} disabled={inactivo} onChange={(e) => cambiar(e.target.value)}>
+        <option value="">Seleccionar…</option>
+        {items.map((o) => <option key={o.id} value={o.id}>{o.texto}</option>)}
+      </select>
+    </Campo>
+  );
+
+  if (!esCuota) return lista(ENTIDAD_LABEL[entidad], value, onChange, opciones, error);
+  return (
+    <>
+      {lista('Póliza', polizaId, (v) => { setPolizaId(v); onChange(''); }, opciones)}
+      {lista('Cuota', value, onChange, cuotas.map((c) => ({ id: c.id, texto: `Cuota ${c.numeroCuota}, vence el ${formatDate(c.fechaVencimiento)}` })), error, !polizaId)}
+    </>
+  );
+}
 
 /* ══════════════════════════════════════════════════════════
    FORMULARIO ALTA
@@ -76,7 +136,7 @@ function DocumentoForm({ onClose, defaultEntidad, defaultEntidadId }: {
   const qc = useQueryClient();
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const { register, handleSubmit, formState: { errors, isSubmitting } } =
+  const { register, handleSubmit, watch, setValue, formState: { errors, isSubmitting } } =
     useForm<FormValues>({
       resolver: zodResolver(schema),
       defaultValues: {
@@ -100,176 +160,104 @@ function DocumentoForm({ onClose, defaultEntidad, defaultEntidadId }: {
   });
 
   return (
-    <div className={cls.overlay}>
-      <div className={cn(cls.modal, cls.modalMd, '!rounded-md')}>
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/6">
-          <span className="text-base font-semibold txt-primary">Agregar documento</span>
-          <button onClick={onClose} className="txt-faint hover:txt-primary transition-colors"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
-        </div>
-        <div className="px-6 py-5">
+    <Ventana titulo="Agregar documento" onClose={onClose}>
           <form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-1">
-                <label className={cls.label}>Tipo de documento *</label>
-                <select className={cn(cls.select, '!rounded-sm')} {...register('tipo')}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Campo label="Tipo de documento *">
+                <select className={cls.select} {...register('tipo')}>
                   {Object.entries(TIPO_LABEL).map(([v, l]) => (
                     <option key={v} value={v}>{l}</option>
                   ))}
                 </select>
-              </div>
-              <div className="flex flex-col gap-1">
-                <label className={cls.label}>Entidad vinculada *</label>
-                <select className={cn(cls.select, '!rounded-sm')} {...register('entidadVinculada')}>
+              </Campo>
+              <Campo label="Vinculado a *">
+                <select className={cls.select} {...register('entidadVinculada', { onChange: () => setValue('entidadId', '') })}>
                   {Object.entries(ENTIDAD_LABEL).map(([v, l]) => (
                     <option key={v} value={v}>{l}</option>
                   ))}
                 </select>
+              </Campo>
+              <div className="grid gap-4 sm:col-span-2">
+                <SelectorEntidad key={watch('entidadVinculada')} entidad={watch('entidadVinculada')} value={watch('entidadId')} error={errors.entidadId?.message}
+                  onChange={(v) => setValue('entidadId', v, { shouldValidate: !!v })} />
               </div>
-              <div className="flex flex-col gap-1 col-span-2">
-                <label className={cls.label}>ID de la entidad (UUID) *</label>
-                <input className={cn(cls.input, '!rounded-sm', errors.entidadId ? cls.inputError : '')}
-                  placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                  {...register('entidadId')} />
-                {errors.entidadId && <span className="text-xs text-red-500 mt-0.5">{errors.entidadId.message}</span>}
-              </div>
-              <div className="flex flex-col gap-1 col-span-2">
-                <label className={cls.label}>URL del archivo *</label>
-                <input className={cn(cls.input, '!rounded-sm', errors.archivoUrl ? cls.inputError : '')}
-                  placeholder="https://storage.example.com/docs/archivo.pdf"
+              <Campo label="Enlace al archivo *" error={errors.archivoUrl?.message} full>
+                <input className={cn(cls.input, errors.archivoUrl && cls.inputError)}
+                  placeholder="https://"
                   {...register('archivoUrl')} />
-                {errors.archivoUrl && <span className="text-xs text-red-500 mt-0.5">{errors.archivoUrl.message}</span>}
-              </div>
-              <div className="flex flex-col gap-1 col-span-2">
-                <label className={cls.label}>Contexto del trámite</label>
-                <input className={cn(cls.input, '!rounded-sm')}
-                  placeholder="Ej: Póliza emitida en renovación 2024"
+              </Campo>
+              <Campo label="Contexto del trámite" full>
+                <input className={cls.input}
+                  placeholder="Póliza emitida en la renovación 2026"
                   {...register('tramiteContexto')} />
-              </div>
+              </Campo>
             </div>
-            {serverError && <p className="mt-3 text-sm text-red-400 bg-red-500/8 border border-red-500/20 rounded px-3 py-2">{serverError}</p>}
-            <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-white/6">
-              <button type="button" className={cn(cls.btn, cls.btnMd, cls.btnSecond)} onClick={onClose}>Cancelar</button>
-              <button type="submit" className={cn(cls.btn, cls.btnMd, cls.btnPrimary)} disabled={isSubmitting}>
-                {isSubmitting ? 'Guardando...' : 'Guardar'}
-              </button>
-            </div>
+            <PieFormulario onClose={onClose} guardando={isSubmitting} error={serverError} />
           </form>
-        </div>
-      </div>
-    </div>
+    </Ventana>
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   PAGINA PRINCIPAL
-══════════════════════════════════════════════════════════ */
+/* ── Página ──────────────────────────────────────────────── */
 export default function DocumentosPage() {
   const [searchParams] = useSearchParams();
+  const { isAsegurado } = useAuth();
   const [showForm, setShowForm] = useState(false);
-  const [filtroEntidad, setFiltroEntidad] = useState<EntidadDocumento>(EntidadDocumento.ASEGURADO);
-  const [filtroId, setFiltroId] = useState('');
-  const [buscando, setBuscando] = useState(false);
+  const [entidad, setEntidad] = useState<EntidadDocumento>(EntidadDocumento.ASEGURADO);
+  // Desde la ficha de un asegurado se llega con sus documentos ya elegidos
+  const [entidadId, setEntidadId] = useState(searchParams.get('asegurado') ?? '');
 
-  // Pre-popular el filtro cuando se navega desde el panel de un asegurado
-  useEffect(() => {
-    const aseguradoId = searchParams.get('asegurado');
-    if (aseguradoId) {
-      setFiltroEntidad(EntidadDocumento.ASEGURADO);
-      setFiltroId(aseguradoId);
-      setBuscando(true);
-    }
-  }, [searchParams]);
-
-  const { data: documentos = [], isLoading, refetch } = useQuery<Documento[]>({
-    queryKey: ['documentos', filtroEntidad, filtroId],
-    queryFn: () =>
-      api.get(`/documentos?entidad=${filtroEntidad}&entidadId=${filtroId}`).then((r) => r.data),
-    enabled: buscando && filtroId.length === 36,
+  const { data: documentos = [], isLoading, isError } = useQuery<Documento[]>({
+    queryKey: ['documentos', entidad, entidadId],
+    queryFn: () => api.get(`/documentos?entidad=${entidad}&entidadId=${entidadId}`).then((r) => r.data),
+    enabled: !!entidadId,
   });
-
-  const handleBuscar = () => {
-    if (filtroId.length === 36) setBuscando(true);
-    else setBuscando(false);
-  };
 
   return (
     <div>
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <h1 className={cls.pageTitle}>Documentos</h1>
-        <button className={cn(cls.btn, cls.btnMd, cls.btnPrimary)} onClick={() => setShowForm(true)}>
-          + Agregar documento
-        </button>
+      <Encabezado titulo="Documentos">
+        {!isAsegurado && (
+          <button type="button" className={cn(cls.btn, cls.btnMd, cls.btnPrimary)} onClick={() => setShowForm(true)}>Agregar documento</button>
+        )}
+      </Encabezado>
+
+      <div className="mb-8 grid max-w-4xl gap-4 sm:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
+        <Campo label="Documentos de">
+          <select className={cls.select} value={entidad} onChange={(e) => { setEntidad(e.target.value as EntidadDocumento); setEntidadId(''); }}>
+            {Object.entries(ENTIDAD_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          </select>
+        </Campo>
+        <SelectorEntidad key={entidad} entidad={entidad} value={entidadId} onChange={setEntidadId} />
       </div>
 
-      {/* Filtro por entidad */}
-      <div className="surface rounded-sm p-6 mb-5">
-        <h2 className={cn(cls.sectionTitle, 'mb-4')}>Buscar documentos por entidad</h2>
-        <div className="flex flex-wrap gap-3 items-end">
-          <div className="flex flex-col gap-1" style={{ minWidth: 160 }}>
-            <label className={cls.label}>Tipo de entidad</label>
-            <select className={cn(cls.select, '!rounded-sm')}
-              value={filtroEntidad}
-              onChange={(e) => { setFiltroEntidad(e.target.value as EntidadDocumento); setBuscando(false); }}>
-              {Object.entries(ENTIDAD_LABEL).map(([v, l]) => (
-                <option key={v} value={v}>{l}</option>
-              ))}
-            </select>
-          </div>
-          <div className="flex flex-col gap-1" style={{ minWidth: 280 }}>
-            <label className={cls.label}>UUID de la entidad</label>
-            <input className={cn(cls.input, '!rounded-sm')}
-              placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-              value={filtroId}
-              onChange={(e) => { setFiltroId(e.target.value); setBuscando(false); }} />
-          </div>
-          <button className={cn(cls.btn, cls.btnMd, cls.btnSecond)} onClick={handleBuscar}>
-            Buscar
-          </button>
-        </div>
-      </div>
-
-      {/* Resultados */}
-      <div className="surface rounded-sm overflow-hidden">
+      <div className="surface">
         <table className={cls.table}>
           <thead>
             <tr>
-              <th className={cls.th}>Tipo</th>
-              <th className={cls.th}>Entidad</th>
-              <th className={cls.th}>Contexto</th>
-              <th className={cls.th}>Fecha</th>
-              <th className={cls.th}>Archivo</th>
+              <th>Tipo</th>
+              <th>Contexto</th>
+              <th>Fecha</th>
+              <th><span className="sr-only">Archivo</span></th>
             </tr>
           </thead>
           <tbody>
-            {!buscando && (
-              <tr><td colSpan={5} className="px-4 py-8 text-center txt-tertiary text-sm">
-                Selecciona una entidad e ingresa su UUID para ver documentos.
-              </td></tr>
-            )}
-            {buscando && isLoading && <tr><td colSpan={5} className="px-4 py-6 text-center txt-tertiary text-sm">Cargando...</td></tr>}
-            {buscando && !isLoading && documentos.length === 0 && (
-              <tr><td colSpan={5} className="px-4 py-8 text-center txt-tertiary text-sm">Sin documentos para esta entidad.</td></tr>
-            )}
+            {!entidadId && <tr><td colSpan={4}>Elegí de quién o de qué querés ver los documentos.</td></tr>}
+            {!!entidadId && isLoading && <tr><td colSpan={4}>Cargando…</td></tr>}
+            {isError && <tr><td colSpan={4}>No se pudieron cargar los documentos.</td></tr>}
+            {!!entidadId && !isLoading && !isError && documentos.length === 0 && <tr><td colSpan={4}>Todavía no hay documentos cargados.</td></tr>}
             {documentos.map((d) => (
-              <tr key={d.id} className={cls.trHover}>
-                <td className={cls.td}><span className={cn(cls.badge, cls.badgeGray)}>{TIPO_LABEL[d.tipo]}</span></td>
-                <td className={cls.td}>{ENTIDAD_LABEL[d.entidadVinculada]}</td>
-                <td className={cls.td}>{d.tramiteContexto ?? '—'}</td>
-                <td className={cls.td}>{formatDate(d.fechaIncorporacion)}</td>
-                <td className={cls.td}>
-                  <button type="button" onClick={() => abrirDocumento(d.archivoUrl)}
-                    className={cn(cls.btn, cls.btnSm, cls.btnSecond, '!rounded-sm')}>
-                    Abrir
-                  </button>
-                </td>
+              <tr key={d.id}>
+                <td>{TIPO_LABEL[d.tipo]}</td>
+                <td>{d.tramiteContexto ?? '—'}</td>
+                <td>{formatDate(d.fechaIncorporacion)}</td>
+                <td className="md:text-right"><button type="button" onClick={() => abrirDocumento(d.archivoUrl)} className="enlace min-h-11">Abrir</button></td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      {showForm && <DocumentoForm onClose={() => { setShowForm(false); refetch(); }} />}
+      {showForm && <DocumentoForm onClose={() => setShowForm(false)} defaultEntidad={entidad} defaultEntidadId={entidadId} />}
     </div>
   );
 }

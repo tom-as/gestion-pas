@@ -1,8 +1,11 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { motion, AnimatePresence } from 'framer-motion';
+import { UserRole } from '@gestion-pas/types';
 import api from '@/lib/api';
+import { cn } from '@/lib/cn';
+import { etiqueta } from '@/lib/etiquetas';
+import { IconSearch } from './ui/icons';
 
 /* ── Tipos ──────────────────────────────────────────────── */
 interface SearchResult {
@@ -12,20 +15,6 @@ interface SearchResult {
   href:     string;
   category: string;
 }
-
-/* ── Nav pages — búsqueda estática ──────────────────────── */
-const NAV_PAGES: SearchResult[] = [
-  { id: 'nav-dashboard',   label: 'Inicio',       sub: 'Dashboard principal',      href: '/dashboard',   category: 'Páginas' },
-  { id: 'nav-asegurados',  label: 'Asegurados',   sub: 'Lista de asegurados',       href: '/asegurados',  category: 'Páginas' },
-  { id: 'nav-polizas',     label: 'Pólizas',      sub: 'Gestión de pólizas',        href: '/polizas',     category: 'Páginas' },
-  { id: 'nav-siniestros',  label: 'Siniestros',   sub: 'Gestión de siniestros',     href: '/siniestros',  category: 'Páginas' },
-  { id: 'nav-reclamos',    label: 'Reclamos',      sub: 'Gestión de reclamos',       href: '/reclamos',    category: 'Páginas' },
-  { id: 'nav-bienes',      label: 'Bienes',        sub: 'Bienes asegurados',         href: '/bienes',      category: 'Páginas' },
-  { id: 'nav-documentos',  label: 'Documentos',   sub: 'Repositorio de documentos', href: '/documentos',  category: 'Páginas' },
-  { id: 'nav-productores', label: 'Productores',  sub: 'Gestión de productores',    href: '/productores', category: 'Páginas' },
-  { id: 'nav-companias',   label: 'Compañías',    sub: 'Compañías aseguradoras',    href: '/companias',   category: 'Páginas' },
-  { id: 'nav-reportes',    label: 'Reportes',     sub: 'Reportes y estadísticas',   href: '/reportes',    category: 'Páginas' },
-];
 
 /* ── Debounce hook ──────────────────────────────────────── */
 function useDebounce<T>(value: T, delay: number): T {
@@ -52,22 +41,19 @@ function groupBy(results: SearchResult[]): { category: string; items: SearchResu
   return Array.from(map.entries()).map(([category, items]) => ({ category, items }));
 }
 
-/* ── Categoría icon ─────────────────────────────────────── */
-const CAT_ICON: Record<string, React.ReactNode> = {
-  Asegurados: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>,
-  Pólizas:    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>,
-  Siniestros: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg>,
-  Páginas:    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>,
-};
+interface Props {
+  perfil: UserRole;
+  /** Secciones del menú del usuario, que también se pueden buscar */
+  paginas: { to: string; label: string }[];
+}
 
 /* ════════════════════════════════════════════════════════════
    GlobalSearch
 ════════════════════════════════════════════════════════════ */
-export default function GlobalSearch() {
+export default function GlobalSearch({ perfil, paginas }: Props) {
   const navigate  = useNavigate();
   const qc        = useQueryClient();
   const inputRef  = useRef<HTMLInputElement>(null);
-  const panelRef  = useRef<HTMLDivElement>(null);
 
   const [open,        setOpen]        = useState(false);
   const [query,       setQuery]       = useState('');
@@ -103,7 +89,7 @@ export default function GlobalSearch() {
   const { data: aseguradosData, isFetching: fetchingAsegurados } = useQuery<{ id: string; nombre: string; dniCuil: string }[]>({
     queryKey: ['global-search', 'asegurados', debouncedQuery],
     queryFn:  () => api.get(`/asegurados?search=${encodeURIComponent(debouncedQuery)}`).then((r) => r.data),
-    enabled:  debouncedQuery.length >= 2,
+    enabled:  debouncedQuery.length >= 2 && perfil !== UserRole.ASEGURADO,
     staleTime: 30_000,
   });
 
@@ -113,6 +99,7 @@ export default function GlobalSearch() {
 
   /* Construir resultados ───────────────────────────────── */
   const results: SearchResult[] = [];
+  const secciones = paginas.map((p): SearchResult => ({ id: p.to, label: p.label, sub: '', href: p.to, category: 'Secciones' }));
 
   if (debouncedQuery.length >= 2) {
     const q = norm(debouncedQuery);
@@ -134,20 +121,16 @@ export default function GlobalSearch() {
     /* Siniestros — client-side */
     for (const s of siniestrosCache ?? []) {
       if (results.filter((r) => r.category === 'Siniestros').length >= 3) break;
-      if (norm(s.tipo).includes(q) || norm(s.asegurado?.nombre ?? '').includes(q)) {
-        results.push({ id: `s-${s.id}`, label: s.tipo.replace(/_/g, ' '), sub: s.asegurado?.nombre ?? '—', href: `/siniestros/${s.id}`, category: 'Siniestros' });
+      if (norm(etiqueta(s.tipo)).includes(q) || norm(s.asegurado?.nombre ?? '').includes(q)) {
+        results.push({ id: `s-${s.id}`, label: etiqueta(s.tipo), sub: s.asegurado?.nombre ?? '—', href: `/siniestros/${s.id}`, category: 'Siniestros' });
       }
     }
 
     /* Páginas */
-    for (const p of NAV_PAGES) {
-      if (norm(p.label).includes(q) || norm(p.sub).includes(q)) {
-        results.push(p);
-      }
-    }
+    results.push(...secciones.filter((p) => norm(p.label).includes(q)));
   } else if (open) {
-    /* Sin query — mostrar páginas como sugerencias */
-    results.push(...NAV_PAGES.slice(0, 5));
+    /* Sin texto: se sugieren las secciones */
+    results.push(...secciones);
   }
 
   const groups   = groupBy(results);
@@ -174,146 +157,46 @@ export default function GlobalSearch() {
   /* Reset activeIndex al cambiar query */
   useEffect(() => { setActiveIndex(0); }, [debouncedQuery]);
 
-  /* ── Render ─────────────────────────────────────────── */
   return (
-    <div className="relative">
+    <>
+      <button type="button" onClick={() => setOpen(true)} aria-label="Buscar" title="Buscar (tecla /)"
+        className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-suave">
+        <IconSearch size={21} />
+      </button>
 
-      {/* Trigger / input */}
-      {!open ? (
-        <button
-          onClick={() => setOpen(true)}
-          className="flex items-center gap-2.5 px-4 h-9 rounded-xl w-72 text-left transition-colors hover:opacity-80"
-          style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}
-        >
-          <span style={{ color: 'rgba(255,255,255,0.3)' }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          </span>
-          <span className="text-sm flex-1" style={{ color: 'rgba(255,255,255,0.28)' }}>Buscar...</span>
-          <kbd className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.25)', fontFamily: 'inherit' }}>/</kbd>
-        </button>
-      ) : (
-        <div
-          className="flex items-center gap-2.5 px-4 h-9 rounded-xl w-72"
-          style={{ background: 'rgba(61,107,255,0.08)', border: '1px solid rgba(61,107,255,0.35)' }}
-        >
-          <span style={{ color: 'rgba(255,255,255,0.4)' }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          </span>
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={onKeyDown}
-            placeholder="Buscar asegurados, pólizas..."
-            className="flex-1 bg-transparent outline-none text-sm text-white placeholder:text-[rgba(255,255,255,0.28)] min-w-0"
-          />
-          {(fetchingAsegurados) && (
-            <svg className="animate-spin w-3.5 h-3.5 flex-shrink-0" viewBox="0 0 24 24" fill="none" style={{ color: 'rgba(255,255,255,0.3)' }}>
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-            </svg>
-          )}
+      {open && (
+        <div className="fixed inset-0 z-50 flex justify-center bg-[var(--velo)] sm:px-4 sm:pt-[12vh]" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+          <div role="dialog" aria-modal="true" aria-label="Buscar" className="flex h-dvh w-full max-w-xl flex-col bg-panel sm:h-fit sm:max-h-[70vh] sm:rounded-2xl">
+            <div className="flex items-center gap-3 border-b border-linea px-5 py-3">
+              <input ref={inputRef} type="search" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={onKeyDown}
+                aria-label="Buscar asegurados, pólizas y siniestros" placeholder={perfil === UserRole.ASEGURADO ? 'Póliza o siniestro' : 'Asegurado, póliza o siniestro'}
+                className="min-h-12 min-w-0 flex-1 bg-transparent text-xl font-bold outline-none placeholder:font-medium placeholder:text-mut" />
+              <button type="button" onClick={close} className="min-h-11 shrink-0 rounded-lg px-3 font-bold hover:bg-suave">Cerrar</button>
+            </div>
+
+            <div className="overflow-y-auto p-2" aria-live="polite">
+              {groups.length === 0 && (
+                <p className="px-4 py-8 text-mut">{fetchingAsegurados ? 'Buscando…' : `Sin resultados para «${debouncedQuery}».`}</p>
+              )}
+              {groups.map(({ category, items }) => (
+                <section key={category} className="pb-2">
+                  <h3 className="px-4 pb-1 pt-3 text-[14px] text-mut">{category}</h3>
+                  {items.map((item) => {
+                    const idx = flatList.indexOf(item);
+                    return (
+                      <button key={item.id} type="button" onClick={() => { navigate(item.href); close(); }} onMouseEnter={() => setActiveIndex(idx)}
+                        className={cn('flex min-h-12 w-full flex-wrap items-baseline justify-between gap-x-4 rounded-lg px-4 py-2.5 text-left', idx === activeIndex && 'bg-suave')}>
+                        <span className="font-bold">{item.label}</span>
+                        {item.sub && <span className="text-mut">{item.sub}</span>}
+                      </button>
+                    );
+                  })}
+                </section>
+              ))}
+            </div>
+          </div>
         </div>
       )}
-
-      {/* Overlay de cierre */}
-      <AnimatePresence>
-        {open && (
-          <>
-            <div className="fixed inset-0 z-40" onClick={close} />
-
-            {/* Dropdown */}
-            <motion.div
-              ref={panelRef}
-              className="absolute left-0 z-50 overflow-hidden"
-              style={{
-                top: 'calc(100% + 8px)',
-                width: 360,
-                background: 'linear-gradient(180deg, #131929 0%, #0f1623 100%)',
-                border: '1px solid rgba(255,255,255,0.09)',
-                borderRadius: '0.5rem',
-                boxShadow: '0 24px 64px rgba(0,0,0,0.5), 0 0 0 1px rgba(0,0,0,0.3)',
-              }}
-              initial={{ opacity: 0, y: -6, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0,  scale: 1 }}
-              exit={{    opacity: 0, y: -4, scale: 0.98 }}
-              transition={{ duration: 0.14, ease: [0.16, 1, 0.3, 1] }}
-            >
-              {/* Grupos de resultados */}
-              {groups.length === 0 && debouncedQuery.length >= 2 && !fetchingAsegurados && (
-                <div className="flex items-center justify-center py-8">
-                  <p className="text-sm" style={{ color: 'rgba(255,255,255,0.3)' }}>
-                    Sin resultados para «{debouncedQuery}»
-                  </p>
-                </div>
-              )}
-
-              {groups.map(({ category, items }) => {
-                const icon = CAT_ICON[category];
-                return (
-                  <div key={category}>
-                    {/* Category header */}
-                    <div
-                      className="flex items-center gap-2 px-4 py-2"
-                      style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}
-                    >
-                      <span style={{ color: 'rgba(255,255,255,0.25)' }}>{icon}</span>
-                      <span className="text-[10px] font-semibold uppercase tracking-widest" style={{ color: 'rgba(255,255,255,0.3)' }}>
-                        {category}
-                      </span>
-                    </div>
-
-                    {/* Items */}
-                    {items.map((item) => {
-                      const globalIdx = flatList.indexOf(item);
-                      const isActive  = globalIdx === activeIndex;
-                      return (
-                        <button
-                          key={item.id}
-                          onClick={() => { navigate(item.href); close(); }}
-                          onMouseEnter={() => setActiveIndex(globalIdx)}
-                          className="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-none"
-                          style={{
-                            background: isActive ? 'rgba(61,107,255,0.1)' : 'transparent',
-                            borderBottom: '1px solid rgba(255,255,255,0.04)',
-                          }}
-                        >
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium leading-tight truncate" style={{ color: isActive ? '#fff' : 'rgba(255,255,255,0.75)' }}>
-                              {item.label}
-                            </p>
-                            <p className="text-xs truncate mt-0.5" style={{ color: 'rgba(255,255,255,0.3)' }}>
-                              {item.sub}
-                            </p>
-                          </div>
-                          {isActive && (
-                            <kbd className="text-[10px] px-1.5 py-0.5 rounded flex-shrink-0" style={{ background: 'rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.4)', fontFamily: 'inherit' }}>
-                              ↵
-                            </kbd>
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                );
-              })}
-
-              {/* Footer */}
-              <div
-                className="flex items-center gap-3 px-4 py-2.5"
-                style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}
-              >
-                {[['↑↓', 'navegar'], ['↵', 'abrir'], ['Esc', 'cerrar']].map(([key, label]) => (
-                  <div key={key} className="flex items-center gap-1">
-                    <kbd className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: 'rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.3)', fontFamily: 'inherit' }}>{key}</kbd>
-                    <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.2)' }}>{label}</span>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-    </div>
+    </>
   );
 }

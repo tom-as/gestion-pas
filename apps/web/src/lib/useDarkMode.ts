@@ -1,23 +1,23 @@
 import { useEffect, useState } from 'react';
 
-const KEY = 'gestion-pas-dark';
+const CLAVE = 'gestion-pas-tema';
 
-function readPreference(): boolean {
-  const stored = localStorage.getItem(KEY);
-  if (stored !== null) return stored === 'true';
-  // Design is dark-first — default to dark
-  return true;
+function temaOscuroGuardado(): boolean {
+  return localStorage.getItem(CLAVE) === 'oscuro';
+}
+
+/** Aplica el tema guardado antes del primer render (claro por defecto) */
+export function aplicarTemaGuardado() {
+  document.documentElement.classList.toggle('dark', temaOscuroGuardado());
 }
 
 export function useDarkMode() {
-  const [dark, setDark] = useState<boolean>(() => readPreference());
+  const [dark, setDark] = useState(temaOscuroGuardado);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
-    localStorage.setItem(KEY, String(dark));
+    localStorage.setItem(CLAVE, dark ? 'oscuro' : 'claro');
   }, [dark]);
 
-  const toggle = () => setDark((d) => !d);
-
-  return { dark, toggle };
+  return { dark, toggle: () => setDark((d) => !d) };
 }

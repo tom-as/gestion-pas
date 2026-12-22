@@ -5,11 +5,11 @@ import { colors } from '../theme/tokens';
 export default function LoadingState() {
   return (
     <View style={styles.container}>
-      <ActivityIndicator color={colors.accent} size="large" />
+      <ActivityIndicator color={colors.ink} size="large" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' },
+  container: { flex: 1, backgroundColor: colors.fondo, alignItems: 'center', justifyContent: 'center' },
 });

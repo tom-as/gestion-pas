@@ -4,18 +4,12 @@ import { navigationRef } from '../lib/navigationRef';
 import { useAuth } from '../hooks/useAuth';
 import AuthNavigator from './AuthNavigator';
 import AppNavigator from './AppNavigator';
-import { View, ActivityIndicator } from 'react-native';
+import LoadingState from '../components/LoadingState';
 
 export default function RootNavigator() {
   const { user, isLoading } = useAuth();
 
-  if (isLoading) {
-    return (
-      <View style={{ flex: 1, backgroundColor: '#040a18', alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color="#00d4ff" size="large" />
-      </View>
-    );
-  }
+  if (isLoading) return <LoadingState />;
 
   return (
     <NavigationContainer ref={navigationRef}>

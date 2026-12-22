@@ -3,15 +3,18 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link } from 'react-router-dom';
 import api from '@/lib/api';
 import { numeroOpcional } from '@/lib/zod';
-import { formatMoney } from '@/lib/format';
-import { TipoBien } from '@gestion-pas/types';
-import { cn, cls, tipoBienBadge } from '@/lib/cn';
+import { formatImporte } from '@/lib/format';
+import { Campo, PieFormulario } from '@/components/Campo';
+import DibujoBien from '@/components/DibujoBien';
+import { Encabezado, Mensaje, Volver } from '@/components/Pagina';
+import { etiqueta, nombreBien } from '@/lib/etiquetas';
+import Ventana from '@/components/Ventana';
+import { cn, cls } from '@/lib/cn';
 import { useAuth } from '@/context/AuthContext';
-import { UserRole } from '@gestion-pas/types';
-import { motion } from 'framer-motion';
+import { TipoBien, UserRole } from '@gestion-pas/types';
 
 /* ── Tipos ──────────────────────────────────────────────── */
 interface Bien {
@@ -74,47 +77,36 @@ function BienForm({
   });
 
   return (
-    <div className={cls.overlay}>
-      <div className={cn(cls.modal, cls.modalMd, '!rounded-md')}>
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/6">
-          <span className="text-base font-semibold txt-primary">Nuevo bien asegurado</span>
-          <button onClick={onClose} className="txt-faint hover:txt-primary transition-colors">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
-        </div>
-        <div className="px-6 py-5 max-h-[80vh] overflow-y-auto">
+    <Ventana titulo="Nuevo bien asegurado" onClose={onClose}>
           <form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="flex flex-col gap-1">
-                <label className={cls.label}>Tipo de bien *</label>
-                <select className={cn(cls.select, '!rounded-sm')} {...register('tipo')}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Campo label="Tipo de bien *">
+                <select className={cls.select} {...register('tipo')}>
                   <option value={TipoBien.AUTOMOTOR}>Automotor</option>
                   <option value={TipoBien.HOGAR}>Hogar</option>
                   <option value={TipoBien.VIDA}>Vida</option>
                   <option value={TipoBien.OTRO}>Otro</option>
                 </select>
-              </div>
+              </Campo>
 
-              <div className="flex flex-col gap-1">
-                <label className={cls.label}>Suma asegurada</label>
-                <input type="number" className={cn(cls.input, '!rounded-sm')} {...register('sumaAsegurada')} />
-              </div>
+              <Campo label="Suma asegurada">
+                <input type="number" className={cls.input} {...register('sumaAsegurada')} />
+              </Campo>
 
-              <div className="flex flex-col gap-1 col-span-2">
-                <label className={cls.label}>Asegurado titular *</label>
+              <Campo label="Asegurado titular *" error={errors.aseguradoId?.message} full>
                 {defaultAseguradoId ? (
                   <>
                     <input type="hidden" {...register('aseguradoId')} />
                     <input
-                      className={cn(cls.input, '!rounded-sm opacity-70 cursor-not-allowed')}
+                      className={cls.input}
                       readOnly
-                      value={asegurados.find((a) => a.id === defaultAseguradoId)?.nombre ?? 'Cargando...'}
+                      value={asegurados.find((a) => a.id === defaultAseguradoId)?.nombre ?? 'Cargando…'}
                     />
                   </>
                 ) : (
                   <>
                     <select
-                      className={cn(cls.select, '!rounded-sm', errors.aseguradoId ? cls.inputError : '')}
+                      className={cn(cls.select, errors.aseguradoId && cls.inputError)}
                       {...register('aseguradoId')}
                     >
                       <option value="">Seleccionar…</option>
@@ -122,42 +114,34 @@ function BienForm({
                         <option key={a.id} value={a.id}>{a.nombre}</option>
                       ))}
                     </select>
-                    {errors.aseguradoId && <span className="text-xs text-red-500 mt-0.5">{errors.aseguradoId.message}</span>}
                   </>
                 )}
-              </div>
+              </Campo>
 
               {isAuto && (
                 <>
-                  <div className="flex flex-col gap-1">
-                    <label className={cls.label}>Patente</label>
-                    <input className={cn(cls.input, '!rounded-sm')} placeholder="AB123CD" {...register('patente')} />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label className={cls.label}>Año de fabricación</label>
-                    <input type="number" className={cn(cls.input, '!rounded-sm')} placeholder="2021" {...register('anioFabricacion')} />
-                    {errors.anioFabricacion && <span className="text-xs text-red-500 mt-0.5">{errors.anioFabricacion.message}</span>}
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label className={cls.label}>Marca</label>
-                    <input className={cn(cls.input, '!rounded-sm')} placeholder="Peugeot" {...register('marca')} />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label className={cls.label}>Modelo</label>
-                    <input className={cn(cls.input, '!rounded-sm')} placeholder="208" {...register('modelo')} />
-                  </div>
-                  <div className="flex flex-col gap-1 col-span-2">
-                    <label className={cls.label}>Versión</label>
-                    <input className={cn(cls.input, '!rounded-sm')} placeholder="Active 1.2 PureTech" {...register('version')} />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <label className={cls.label}>Uso</label>
-                    <select className={cn(cls.select, '!rounded-sm')} {...register('uso')}>
+                  <Campo label="Patente">
+                    <input className={cls.input} placeholder="AB123CD" {...register('patente')} />
+                  </Campo>
+                  <Campo label="Año de fabricación" error={errors.anioFabricacion?.message}>
+                    <input type="number" className={cls.input} placeholder="2021" {...register('anioFabricacion')} />
+                  </Campo>
+                  <Campo label="Marca">
+                    <input className={cls.input} placeholder="Peugeot" {...register('marca')} />
+                  </Campo>
+                  <Campo label="Modelo">
+                    <input className={cls.input} placeholder="208" {...register('modelo')} />
+                  </Campo>
+                  <Campo label="Versión" full>
+                    <input className={cls.input} placeholder="Active 1.2 PureTech" {...register('version')} />
+                  </Campo>
+                  <Campo label="Uso">
+                    <select className={cls.select} {...register('uso')}>
                       <option value="">Seleccionar…</option>
                       <option value="particular">Particular</option>
                       <option value="comercial">Comercial</option>
                     </select>
-                  </div>
+                  </Campo>
                   <div className="flex items-end pb-2">
                     <label className="flex items-center gap-2 text-sm txt-secondary cursor-pointer">
                       <input type="checkbox" className="w-4 h-4 rounded accent-brand-600" {...register('tieneGnc')} />
@@ -168,35 +152,61 @@ function BienForm({
               )}
             </div>
 
-            {serverError && (
-              <p className="mt-3 text-sm text-red-400 bg-red-500/8 border border-red-500/20 rounded px-3 py-2">{serverError}</p>
-            )}
-
-            <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-white/6">
-              <button type="button" className={cn(cls.btn, cls.btnMd, cls.btnSecond)} onClick={onClose}>Cancelar</button>
-              <button type="submit" className={cn(cls.btn, cls.btnMd, cls.btnPrimary)} disabled={isSubmitting}>
-                {isSubmitting ? 'Guardando…' : 'Guardar'}
-              </button>
-            </div>
+            <PieFormulario onClose={onClose} guardando={isSubmitting} error={serverError} />
           </form>
-        </div>
-      </div>
-    </div>
+    </Ventana>
   );
 }
 
-/* ════════════════════════════════════════════════════════════
-   Página principal
-════════════════════════════════════════════════════════════ */
+/* ── Datos que le faltan a un bien ───────────────────────── */
+function camposFaltantes(b: Bien): string[] {
+  const faltan: string[] = [];
+  if (b.tipo === TipoBien.AUTOMOTOR) {
+    if (!b.patente) faltan.push('patente');
+    if (!b.marca) faltan.push('marca');
+    if (!b.modelo) faltan.push('modelo');
+    if (!b.anioFabricacion) faltan.push('año');
+  }
+  if (b.sumaAsegurada === null) faltan.push('suma asegurada');
+  return faltan;
+}
+
+function textoFaltantes(faltan: string[]): string {
+  const lista = faltan.length > 1 ? `${faltan.slice(0, -1).join(', ')} y ${faltan[faltan.length - 1]}` : faltan[0];
+  return `${faltan.length > 1 ? 'Faltan' : 'Falta'} ${lista}`;
+}
+
+function TarjetaBien({ bien, mostrarAsegurado }: { bien: Bien; mostrarAsegurado: boolean }) {
+  const faltan = camposFaltantes(bien);
+  const esAuto = bien.tipo === TipoBien.AUTOMOTOR;
+  const detalle = [bien.version, bien.anioFabricacion, bien.tieneGnc && 'GNC'].filter(Boolean).join(', ');
+  return (
+    <li className="min-w-0">
+      <DibujoBien tipo={bien.tipo} modelo={bien.modelo} sinDatos={esAuto && !bien.marca && !bien.modelo} />
+      <p className="mt-3 flex items-baseline justify-between gap-3">
+        <span className="text-xl font-black leading-tight">{nombreBien(bien)}</span>
+        {bien.patente && <span className="text-mut">{bien.patente}</span>}
+      </p>
+      {mostrarAsegurado && bien.asegurado && (
+        <p><Link to={`/asegurados/${bien.asegurado.id}`} className="inline-block py-0.5 underline-offset-3 hover:underline">{bien.asegurado.nombre}</Link></p>
+      )}
+      {detalle && <p className="text-mut">{detalle}</p>}
+      {bien.sumaAsegurada !== null && <p className="font-bold">{formatImporte(bien.sumaAsegurada)}</p>}
+      {faltan.length > 0 && <p className="font-bold text-alerta">{textoFaltantes(faltan)}</p>}
+    </li>
+  );
+}
+
+const TIPOS = [TipoBien.AUTOMOTOR, TipoBien.HOGAR, TipoBien.VIDA, TipoBien.OTRO];
+const INCOMPLETOS = 'incompletos';
+
+/* ── Página ──────────────────────────────────────────────── */
 export default function BienesPage() {
   const { aseguradoId } = useParams<{ aseguradoId?: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user } = useAuth();
   const [showForm, setShowForm] = useState(false);
-
-  /* Filtros — solo activos en la vista de lista general */
-  const [search,          setSearch]          = useState('');
-  const [tipoFilter,      setTipoFilter]      = useState('');
-  const [aseguradoFilter, setAseguradoFilter] = useState('');
+  const [search, setSearch] = useState('');
 
   const isAsegurado = user?.perfil === UserRole.ASEGURADO;
   const canManage   = user?.perfil === UserRole.ORGANIZADOR || user?.perfil === UserRole.PRODUCTOR;
@@ -204,244 +214,76 @@ export default function BienesPage() {
   const ownAseguradoId       = isAsegurado ? (user?.aseguradoId ?? undefined) : undefined;
   const effectiveAseguradoId = aseguradoId ?? ownAseguradoId;
 
-  /* Listado general (org / productor en /bienes) */
-  const { data: todosBienes = [], isLoading: loadingTodos } = useQuery<Bien[]>({
-    queryKey: ['bienes', 'all'],
-    queryFn: () => api.get('/bienes').then((r) => r.data),
-    enabled: !effectiveAseguradoId,
+  /* Un asegurado en particular, o todos (organizador y productor) */
+  const { data: todos = [], isLoading } = useQuery<Bien[]>({
+    queryKey: effectiveAseguradoId ? ['bienes', 'asegurado', effectiveAseguradoId] : ['bienes', 'all'],
+    queryFn: () => api.get(effectiveAseguradoId ? `/bienes/asegurado/${effectiveAseguradoId}` : '/bienes').then((r) => r.data),
   });
 
-  /* Bienes de un asegurado específico */
-  const { data: bienesAsegurado = [], isLoading: loadingAsegurado } = useQuery<Bien[]>({
-    queryKey: ['bienes', 'asegurado', effectiveAseguradoId],
-    queryFn: () => api.get(`/bienes/asegurado/${effectiveAseguradoId}`).then((r) => r.data),
-    enabled: !!effectiveAseguradoId,
-  });
-
-  /* Asegurados para el selector del formulario y el filtro */
   const { data: asegurados = [] } = useQuery<Asegurado[]>({
     queryKey: ['asegurados'],
     queryFn: () => api.get('/asegurados').then((r) => r.data),
     enabled: canManage,
   });
 
-  const rawBienes = effectiveAseguradoId ? bienesAsegurado : todosBienes;
-  const isLoading = effectiveAseguradoId ? loadingAsegurado : loadingTodos;
+  /* El filtro va en la URL, así las notificaciones pueden abrir "Incompletos" */
+  const ver = searchParams.get('ver') ?? '';
+  const filtros = [
+    { id: '', texto: 'Todos', cantidad: todos.length },
+    ...TIPOS.map((t) => ({ id: t as string, texto: etiqueta(t), cantidad: todos.filter((b) => b.tipo === t).length })),
+    { id: INCOMPLETOS, texto: 'Incompletos', cantidad: todos.filter((b) => camposFaltantes(b).length > 0).length },
+  ].filter((f) => f.id === '' || f.cantidad > 0 || f.id === ver);
 
-  /* ── Filtrado client-side (solo en la vista de lista general) ── */
   const bienes = useMemo(() => {
-    if (effectiveAseguradoId) return rawBienes; // vista de asegurado: sin filtros adicionales
-    let list = rawBienes;
-    if (tipoFilter) {
-      list = list.filter((b) => b.tipo === tipoFilter);
-    }
-    if (aseguradoFilter) {
-      list = list.filter((b) => b.asegurado?.id === aseguradoFilter);
-    }
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      list = list.filter((b) =>
-        b.patente?.toLowerCase().includes(q) ||
-        b.marca?.toLowerCase().includes(q) ||
-        b.modelo?.toLowerCase().includes(q) ||
-        b.version?.toLowerCase().includes(q) ||
-        b.asegurado?.nombre.toLowerCase().includes(q),
-      );
-    }
-    return list;
-  }, [rawBienes, tipoFilter, aseguradoFilter, search, effectiveAseguradoId]);
+    const q = search.trim().toLowerCase();
+    return todos.filter((b) =>
+      (!ver || (ver === INCOMPLETOS ? camposFaltantes(b).length > 0 : b.tipo === ver)) &&
+      (!q || [b.patente, b.marca, b.modelo, b.version, b.asegurado?.nombre].some((t) => t?.toLowerCase().includes(q))));
+  }, [todos, ver, search]);
 
-  const hasFilters = !!(search || tipoFilter || aseguradoFilter);
-
-  /* ── Título ── */
-  let pageTitle: string;
-  if (isAsegurado) {
-    pageTitle = 'Mis bienes';
-  } else if (aseguradoId) {
-    pageTitle = `Bienes de ${asegurados.find((a) => a.id === aseguradoId)?.nombre ?? '...'}`;
-  } else {
-    pageTitle = 'Lista de bienes';
-  }
-
-  const showAseguradoCol = !isAsegurado && !aseguradoId;
-  const colSpan = showAseguradoCol ? 4 : 3;
+  const titular = aseguradoId ? asegurados.find((a) => a.id === aseguradoId)?.nombre : undefined;
 
   return (
-    <div className="space-y-5">
+    <div>
+      {aseguradoId && canManage && <Volver to={`/asegurados/${aseguradoId}`}>{titular ?? 'Asegurado'}</Volver>}
+      <Encabezado titulo={isAsegurado ? 'Mis bienes' : 'Bienes'} bajada={titular && `De ${titular}`}>
+        {canManage && (
+          <button type="button" className={cn(cls.btn, cls.btnMd, cls.btnPrimary)} onClick={() => setShowForm(true)}>Nuevo bien</button>
+        )}
+      </Encabezado>
 
-      {/* ── Header ─────────────────────────────────────────── */}
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className={cls.pageTitle}>{pageTitle}</h1>
-          {!isLoading && (
-            <p style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 2 }}>
-              {bienes.length} bien{bienes.length !== 1 ? 'es' : ''}
-              {hasFilters && rawBienes.length !== bienes.length && ` de ${rawBienes.length}`}
-            </p>
-          )}
+      <div className="mb-9 flex flex-col gap-4 lg:flex-row lg:items-center">
+        <div role="group" aria-label="Filtrar bienes" className="flex flex-wrap gap-2">
+          {filtros.map((f) => {
+            const activo = f.id === ver;
+            const alerta = f.id === INCOMPLETOS;
+            return (
+              <button key={f.id} type="button" aria-pressed={activo}
+                onClick={() => setSearchParams(f.id ? { ver: f.id } : {}, { replace: true })}
+                className={cn('min-h-11 rounded-lg border-[1.5px] px-4 font-bold',
+                  activo
+                    ? alerta ? 'border-alerta bg-alerta text-[var(--sobre-alerta)]' : 'border-ink bg-ink text-[var(--sobre-ink)]'
+                    : alerta ? 'border-alerta text-alerta hover:bg-suave' : 'border-[var(--borde-campo)] hover:bg-suave')}>
+                {f.texto} {f.cantidad}
+              </button>
+            );
+          })}
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          {aseguradoId && (
-            <Link
-              to={`/asegurados/${aseguradoId}`}
-              className="text-sm text-accent-400 hover:text-accent-300 font-medium"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="inline-block mr-1"><polyline points="15 18 9 12 15 6"/></svg>
-              Volver al asegurado
-            </Link>
-          )}
-          {canManage && (
-            <button className={cn(cls.btn, cls.btnMd, cls.btnPrimary)} onClick={() => setShowForm(true)}>
-              + Nuevo bien
-            </button>
-          )}
-        </div>
+        {!effectiveAseguradoId && (
+          <input type="search" aria-label="Buscar bien" placeholder="Patente, marca o asegurado" value={search}
+            onChange={(e) => setSearch(e.target.value)} className={cn(cls.input, 'lg:ml-auto lg:max-w-80')} />
+        )}
       </div>
 
-      {/* ── Filtros — solo en la vista de lista general ──── */}
-      {!effectiveAseguradoId && canManage && (
-        <div className="surface rounded-sm p-4">
-          <div className="flex flex-wrap gap-3 items-end">
-            {/* Búsqueda por texto */}
-            <div className="flex flex-col gap-1" style={{ minWidth: 220 }}>
-              <label className={cls.label}>Buscar</label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none txt-faint">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                </span>
-                <input
-                  className={cn(cls.input, '!rounded-sm pl-8')}
-                  placeholder="Patente, marca, modelo, asegurado…"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </div>
-            </div>
+      {isLoading && <Mensaje>Cargando…</Mensaje>}
+      {!isLoading && bienes.length === 0 && <Mensaje>{todos.length > 0 ? 'Ningún bien coincide con el filtro.' : 'Sin bienes registrados.'}</Mensaje>}
 
-            {/* Tipo de bien */}
-            <div className="flex flex-col gap-1" style={{ minWidth: 160 }}>
-              <label className={cls.label}>Tipo</label>
-              <select
-                className={cn(cls.select, '!rounded-sm')}
-                value={tipoFilter}
-                onChange={(e) => setTipoFilter(e.target.value)}
-              >
-                <option value="">Todos los tipos</option>
-                <option value={TipoBien.AUTOMOTOR}>Automotor</option>
-                <option value={TipoBien.HOGAR}>Hogar</option>
-                <option value={TipoBien.VIDA}>Vida</option>
-                <option value={TipoBien.OTRO}>Otro</option>
-              </select>
-            </div>
-
-            {/* Asegurado */}
-            <div className="flex flex-col gap-1" style={{ minWidth: 200 }}>
-              <label className={cls.label}>Asegurado</label>
-              <select
-                className={cn(cls.select, '!rounded-sm')}
-                value={aseguradoFilter}
-                onChange={(e) => setAseguradoFilter(e.target.value)}
-              >
-                <option value="">Todos los asegurados</option>
-                {asegurados.map((a) => (
-                  <option key={a.id} value={a.id}>{a.nombre}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Limpiar */}
-            {hasFilters && (
-              <button
-                className={cn(cls.btn, cls.btnMd, cls.btnSecond)}
-                onClick={() => { setSearch(''); setTipoFilter(''); setAseguradoFilter(''); }}
-              >
-                Limpiar filtros
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* ── Tabla ─────────────────────────────────────────── */}
-      <motion.div
-        className="surface rounded-sm overflow-hidden"
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3 }}
-      >
-        <table className={cls.table}>
-          <thead>
-            <tr>
-              <th className={cls.th}>Tipo</th>
-              <th className={cls.th}>Descripción</th>
-              <th className={cn(cls.th, 'text-right')}>Suma asegurada</th>
-              {showAseguradoCol && <th className={cls.th}>Asegurado</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {isLoading && (
-              <tr><td colSpan={colSpan} className="px-4 py-8 text-center txt-tertiary text-sm">Cargando...</td></tr>
-            )}
-            {!isLoading && bienes.length === 0 && (
-              <tr>
-                <td colSpan={colSpan} className="px-4 py-8 text-center txt-tertiary text-sm">
-                  {hasFilters ? 'Sin resultados para los filtros aplicados.' : 'Sin bienes registrados.'}
-                </td>
-              </tr>
-            )}
-            {bienes.map((b) => (
-              <tr key={b.id} className={cls.trHover}>
-                <td className={cls.td}>
-                  <span className={cn(cls.badge, tipoBienBadge[b.tipo])}>
-                    {b.tipo}
-                  </span>
-                </td>
-                <td className={cls.td}>
-                  {b.tipo === TipoBien.AUTOMOTOR ? (
-                    <div>
-                      <span className="txt-primary text-sm font-medium">
-                        {[b.marca, b.modelo].filter(Boolean).join(' ') || '—'}
-                      </span>
-                      {b.patente && (
-                        <span className="ml-2 font-mono text-xs txt-faint">({b.patente})</span>
-                      )}
-                      {b.anioFabricacion && (
-                        <span className="ml-1 text-xs txt-faint">{b.anioFabricacion}</span>
-                      )}
-                    </div>
-                  ) : (
-                    <span className="txt-secondary text-sm">{b.tipo}</span>
-                  )}
-                </td>
-                <td className={cn(cls.td, 'text-right tabular-nums font-semibold')}>
-                  {formatMoney(b.sumaAsegurada)}
-                </td>
-                {showAseguradoCol && (
-                  <td className={cls.td}>
-                    {b.asegurado ? (
-                      <Link
-                        to={`/asegurados/${b.asegurado.id}`}
-                        className="text-accent-400 hover:underline text-sm"
-                      >
-                        {b.asegurado.nombre}
-                      </Link>
-                    ) : (
-                      <span className="txt-faint">—</span>
-                    )}
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </motion.div>
+      <ul className="grid gap-x-8 gap-y-10 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))]">
+        {bienes.map((b) => <TarjetaBien key={b.id} bien={b} mostrarAsegurado={!effectiveAseguradoId} />)}
+      </ul>
 
       {showForm && canManage && (
-        <BienForm
-          onClose={() => setShowForm(false)}
-          asegurados={asegurados}
-          defaultAseguradoId={aseguradoId}
-        />
+        <BienForm onClose={() => setShowForm(false)} asegurados={asegurados} defaultAseguradoId={aseguradoId} />
       )}
     </div>
   );

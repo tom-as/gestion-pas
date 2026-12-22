@@ -1,106 +1,70 @@
 /**
- * cn.ts — Design system para Gestión PAS
- * Soporta modo claro y oscuro via CSS custom properties definidas en index.css.
+ * cn.ts: clases compartidas del sistema de diseño.
+ * Los colores salen de las variables definidas en index.css (tema claro y oscuro).
  */
+import { EstadoPoliza, EstadoSiniestro, EstadoReclamo } from '@gestion-pas/types';
+
 export function cn(...classes: (string | undefined | null | false)[]): string {
   return classes.filter(Boolean).join(' ');
 }
 
-/* ── Design system ──────────────────────────────────────── */
-
 export const cls = {
-  /* ── Buttons ─────────────────────────────────────────── */
-  btn:        'inline-flex items-center gap-1.5 font-medium rounded transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.98] select-none focus-visible:outline-2 focus-visible:outline-offset-2',
-  btnSm:      'px-3 py-1.5 text-[13px]',
-  btnMd:      'px-4 py-2 text-[14px]',
-  btnLg:      'px-5 py-2.5 text-[14px]',
+  /* ── Botones ─────────────────────────────────────────── */
+  btn:        'inline-flex items-center justify-center gap-2 rounded-[10px] font-bold select-none disabled:opacity-45',
+  btnSm:      'min-h-11 px-4 text-[15px]',
+  btnMd:      'min-h-[52px] px-6',
+  btnPrimary: 'bg-ink text-[var(--sobre-ink)] enabled:hover:opacity-85',
+  btnSecond:  'border-[1.5px] border-ink text-ink enabled:hover:bg-suave',
+  btnDanger:  'border-[1.5px] border-alerta text-alerta enabled:hover:bg-alerta enabled:hover:text-[var(--sobre-alerta)]',
 
-  /* Primary — cian gradient (btn-cyan defined in index.css) */
-  btnPrimary: 'btn-cyan font-bold',
+  /* ── Campos ──────────────────────────────────────────── */
+  input:      'campo',
+  inputError: 'campo-error',
+  select:     'campo cursor-pointer',
+  textarea:   'campo resize-y',
+  label:      'block text-[14px] font-bold mb-1',
+  error:      'text-[14px] font-bold text-alerta',
+  aviso:      'rounded-lg border-[1.5px] border-alerta px-4 py-3 font-bold text-alerta',
 
-  /* Secondary */
-  btnSecond:  'bg-[var(--btn-second-bg)] hover:opacity-80 text-[var(--btn-second-text)] border border-[var(--btn-second-border)]',
+  /* ── Tablas ──────────────────────────────────────────── */
+  table:      'tabla',
+  th:         '',
+  td:         '',
+  trHover:    'fila-activa',
 
-  /* Danger */
-  btnDanger:  'bg-red-500/8 hover:bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/20 hover:border-red-500/35',
+  /* ── Estados: texto, sin pastilla. Rojo solo si requiere atención ── */
+  badge:       'font-bold whitespace-nowrap',
+  badgeNormal: 'text-ink',
+  badgeAlerta: 'text-alerta',
+  badgeGris:   'text-mut',
 
-  /* Ghost */
-  btnGhost:   'text-[var(--btn-ghost-text)] hover:text-[var(--text-secondary)] hover:bg-black/4 dark:hover:bg-white/5',
+  /* ── Títulos ─────────────────────────────────────────── */
+  pageTitle:    'titulo',
+  sectionTitle: 'subtitulo',
 
-  /* ── Inputs ──────────────────────────────────────────── */
-  input:      'input-base w-full px-3 py-2 text-[14px] font-[400] rounded outline-none transition-colors border focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--accent-primary)_20%,transparent)]',
-  inputError: 'border-red-500/50 bg-red-500/4 focus:border-red-500',
-  select:     'input-base w-full px-3 py-2 text-[14px] font-[400] rounded outline-none transition-colors border focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--accent-primary)_20%,transparent)] cursor-pointer',
-  textarea:   'input-base w-full px-3 py-2 text-[14px] font-[400] rounded outline-none transition-colors border focus:border-[var(--accent-primary)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--accent-primary)_20%,transparent)] resize-none',
-  /* label: uppercase + tracking solo aquí */
-  label:      'block text-[12px] font-[500] txt-muted uppercase tracking-[0.05em] mb-1.5',
-
-  /* ── Cards / surfaces ────────────────────────────────── */
-  card:       'card-base rounded-md',
-  cardPad:    'card-base rounded-md p-5',
-  surface:    'surface rounded-sm overflow-hidden',
-
-  /* ── Tables ──────────────────────────────────────────── */
-  table:      'w-full text-[14px]',
-  /* th: uppercase + tracking solo aquí */
-  th:         'th-cell px-5 py-3 text-left text-[11px] font-[500] uppercase tracking-[0.05em] whitespace-nowrap',
-  td:         'td-cell px-5 py-3.5 text-[14px]',
-  trHover:    'tr-hover cursor-pointer',
-
-  /* ── Badges ──────────────────────────────────────────── */
-  badge:      'inline-flex items-center gap-1 px-2 py-0.5 rounded text-[12px] font-[500]',
-  badgeGreen: 'bg-[var(--policy-active-bg)] text-[var(--policy-active-text)] ring-1 ring-[var(--policy-active-border)]',
-  badgeAmber: 'bg-[var(--policy-grace-bg)] text-[var(--policy-grace-text)] ring-1 ring-[var(--policy-grace-border)]',
-  badgeRed:   'bg-[var(--policy-cancelled-bg)] text-[var(--policy-cancelled-text)] ring-1 ring-[var(--policy-cancelled-border)]',
-  badgeBlue:  'bg-[var(--claim-reported-bg)] text-[var(--claim-reported-text)] ring-1 ring-[var(--claim-reported-border)]',
-  badgeGray:  'bg-[var(--badge-gray-bg)] text-[var(--badge-gray-text)] ring-1 ring-[var(--badge-gray-ring)]',
-  badgeViolet:'bg-[var(--claim-docs-bg)] text-[var(--claim-docs-text)] ring-1 ring-[var(--claim-docs-border)]',
-
-  /* ── Page typography ─────────────────────────────────── */
-  pageTitle:    'text-[28px] font-[600] txt-primary leading-tight',
-  sectionTitle: 'text-[18px] font-[600] txt-primary leading-snug',
-
-  /* ── Modal ───────────────────────────────────────────── */
-  overlay:  'fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--modal-overlay)] backdrop-blur-sm',
-  modal:    'modal-base rounded-lg w-full overflow-hidden shadow-xl',
-  modalSm:  'max-w-md',
-  modalMd:  'max-w-lg',
-  modalLg:  'max-w-2xl',
-  modalDivider: 'modal-divider-base border-b',
+  /* ── Ventanas ────────────────────────────────────────── */
+  overlay:  'fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-[var(--velo)]',
+  modal:    'bg-panel w-full max-h-[94dvh] overflow-y-auto rounded-t-2xl sm:rounded-2xl',
+  modalMd:  'max-w-xl',
+  modalLg:  'max-w-3xl',
 };
 
-/* ── Helpers de badge por enum ──────────────────────────── */
-import { EstadoPoliza, EstadoSiniestro, EstadoReclamo, TipoBien } from '@gestion-pas/types';
-
+/* ── Color de estado por enum ───────────────────────────── */
 export const estadoPolicaBadge: Record<EstadoPoliza, string> = {
-  [EstadoPoliza.ACTIVA]:     cls.badgeGreen,
-  [EstadoPoliza.SUSPENDIDA]: cls.badgeAmber,
-  [EstadoPoliza.ANULADA]:    cls.badgeRed,
+  [EstadoPoliza.ACTIVA]:     cls.badgeNormal,
+  [EstadoPoliza.SUSPENDIDA]: cls.badgeAlerta,
+  [EstadoPoliza.ANULADA]:    cls.badgeGris,
 };
 
 export const estadoSiniestroBadge: Record<EstadoSiniestro, string> = {
-  [EstadoSiniestro.ABIERTO]:     cls.badgeBlue,
-  [EstadoSiniestro.EN_GESTION]:  cls.badgeAmber,
-  [EstadoSiniestro.RESUELTO]:    cls.badgeGreen,
-  [EstadoSiniestro.RECHAZADO]:   cls.badgeRed,
+  [EstadoSiniestro.ABIERTO]:    cls.badgeAlerta,
+  [EstadoSiniestro.EN_GESTION]: cls.badgeNormal,
+  [EstadoSiniestro.RESUELTO]:   cls.badgeGris,
+  [EstadoSiniestro.RECHAZADO]:  cls.badgeGris,
 };
 
 export const estadoReclamoBadge: Record<EstadoReclamo, string> = {
-  [EstadoReclamo.ABIERTO]:    cls.badgeBlue,
-  [EstadoReclamo.EN_GESTION]: cls.badgeAmber,
-  [EstadoReclamo.RESUELTO]:   cls.badgeGreen,
-};
-
-export const estadoCuotaBadge: Record<string, string> = {
-  pendiente: cls.badgeAmber,
-  pagada:    cls.badgeGreen,
-  rechazada: cls.badgeRed,
-  vencida:   cls.badgeRed,
-};
-
-export const tipoBienBadge: Record<TipoBien, string> = {
-  [TipoBien.AUTOMOTOR]: cls.badgeBlue,
-  [TipoBien.HOGAR]:     cls.badgeGreen,
-  [TipoBien.VIDA]:      cls.badgeViolet,
-  [TipoBien.OTRO]:      cls.badgeGray,
+  [EstadoReclamo.ABIERTO]:    cls.badgeAlerta,
+  [EstadoReclamo.EN_GESTION]: cls.badgeNormal,
+  [EstadoReclamo.RESUELTO]:   cls.badgeGris,
 };

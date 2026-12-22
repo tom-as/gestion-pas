@@ -1,26 +1,13 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { colors, font, spacing } from '../theme/tokens';
+import { StyleSheet, View } from 'react-native';
+import Texto from './Texto';
+import { colors } from '../theme/tokens';
 
-interface Props {
-  message?: string;
-}
-
-export default function ErrorState({ message = 'Ocurrió un error.' }: Props) {
-  return (
-    <View style={styles.container}>
-      <Text style={styles.text}>{message}</Text>
-    </View>
-  );
+export default function ErrorState({ message = 'Ocurrió un error.' }: { message?: string }) {
+  return <View style={styles.contenedor} accessibilityRole="alert"><Texto variante="alerta" style={styles.texto}>{message}</Texto></View>;
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.bg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xl,
-  },
-  text: { color: colors.danger, fontSize: font.md, textAlign: 'center' },
+  contenedor: { flex: 1, backgroundColor: colors.fondo, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  texto: { fontSize: 16, lineHeight: 23, textAlign: 'center' },
 });

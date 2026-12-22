@@ -1,15 +1,13 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
-import '@fontsource/geist/400.css';
-import '@fontsource/geist/500.css';
-import '@fontsource/geist/600.css';
-import '@fontsource/geist/700.css';
-import '@fontsource/geist/800.css';
-import '@fontsource/geist-mono/400.css';
-import '@fontsource/geist-mono/500.css';
-import '@fontsource/geist-mono/600.css';
+import { aplicarTemaGuardado } from './lib/useDarkMode';
+import '@fontsource/red-hat-display/500.css';
+import '@fontsource/red-hat-display/700.css';
+import '@fontsource/red-hat-display/900.css';
 import './index.css';
+
+aplicarTemaGuardado();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
