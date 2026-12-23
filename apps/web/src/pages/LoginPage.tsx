@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuth } from '@/context/AuthContext';
+import { mensajeError } from '@/lib/errores';
 import { cn, cls } from '@/lib/cn';
 
 const schema = z.object({
@@ -24,8 +25,10 @@ export default function LoginPage() {
     setServerError(null);
     try {
       await login(values.identificadorAcceso, values.password);
-    } catch {
-      setServerError('Credenciales inválidas. Revisá email y contraseña.');
+    } catch (err) {
+      setServerError(mensajeError(err, '') === 'Usuario inactivo'
+        ? 'Tu acceso está desactivado. Consultá con el organizador de la red.'
+        : 'Credenciales inválidas. Revisá email y contraseña.');
     }
   };
 

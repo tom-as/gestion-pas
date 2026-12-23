@@ -7,6 +7,7 @@ import { ProductoresScreen, CompaniasScreen } from '../screens/organizador/Produ
 import { ReportesScreen } from '../screens/organizador/ReportesScreen';
 import ReclamosScreen from '../screens/shared/ReclamosScreen';
 import NuevoReclamoScreen from '../screens/shared/NuevoReclamoScreen';
+import CambiarContrasenaScreen from '../screens/shared/CambiarContrasenaScreen';
 import Boton from '../components/Boton';
 import { Fila } from '../components/Lista';
 import Pantalla, { Bloque } from '../components/Pantalla';
@@ -36,7 +37,7 @@ function MasMenu({ navigation }: any) {
     <Pantalla>
       <Bloque style={styles.bloque}>
         <Texto variante="titulo" style={styles.titulo}>Más</Texto>
-        {items.map((i) => (
+        {[...items, { texto: 'Cambiar contraseña', pantalla: 'CambiarContrasena', params: undefined }].map((i) => (
           <Fila key={i.pantalla} titulo={i.texto} onPress={() => navigation.navigate(i.pantalla, i.params)}
             derecha={<Ionicons name="chevron-forward" size={20} color={colors.ink} />} />
         ))}
@@ -57,6 +58,7 @@ export default function MasNavigator() {
       <Stack.Screen name="ReclamosList" component={ReclamosScreen} />
       {pantallasDetalle(Stack)}
       <Stack.Screen name="NuevoReclamo" component={NuevoReclamoScreen} />
+      <Stack.Screen name="CambiarContrasena" component={CambiarContrasenaScreen} />
       <Stack.Screen name="Reportes" component={ReportesScreen} />
     </Stack.Navigator>
   );

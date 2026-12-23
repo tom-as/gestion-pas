@@ -5,10 +5,11 @@ import { useAuth } from '@/context/AuthContext';
 import { useDarkMode } from '@/lib/useDarkMode';
 import { useNotificaciones } from '@/lib/useNotificaciones';
 import { cn } from '@/lib/cn';
+import CambiarContrasena from './CambiarContrasena';
 import { DefinicionesDibujo } from './DibujoBien';
 import GlobalSearch from './GlobalSearch';
 import NotificationsPanel from './NotificationsPanel';
-import { IconBell, IconClose, IconLogOut, IconMenu, IconMoon, IconSun } from './ui/icons';
+import { IconBell, IconClose, IconKey, IconLogOut, IconMenu, IconMoon, IconSun } from './ui/icons';
 
 interface NavItem { to: string; label: string }
 
@@ -56,6 +57,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [avisos, setAvisos] = useState(false);
   const [menu, setMenu] = useState(false);
   const [cuenta, setCuenta] = useState(false);
+  const [cambiarClave, setCambiarClave] = useState(false);
   const cuentaRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => { setMenu(false); setCuenta(false); window.scrollTo(0, 0); }, [pathname]);
@@ -95,6 +97,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <button type="button" onClick={toggle} className="flex min-h-12 w-full items-center gap-3 rounded-lg px-4 text-left hover:bg-suave">
         {dark ? <IconSun size={18} /> : <IconMoon size={18} />}
         {dark ? 'Usar tema claro' : 'Usar tema oscuro'}
+      </button>
+      <button type="button" onClick={() => { setMenu(false); setCuenta(false); setCambiarClave(true); }}
+        className="flex min-h-12 w-full items-center gap-3 rounded-lg px-4 text-left hover:bg-suave">
+        <IconKey size={18} />
+        Cambiar contraseña
       </button>
       <button type="button" onClick={logout} className="flex min-h-12 w-full items-center gap-3 rounded-lg px-4 text-left hover:bg-suave">
         <IconLogOut size={18} />
@@ -174,6 +181,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <div className="px-[calc(var(--margen)-16px)] py-6">{opcionesCuenta}</div>
         </div>
       )}
+
+      {cambiarClave && <CambiarContrasena onClose={() => setCambiarClave(false)} />}
 
       <main id="contenido" className="pagina flex-1">{children}</main>
     </div>

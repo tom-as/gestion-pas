@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   UnauthorizedException,
   ConflictException,
@@ -6,7 +7,7 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { FindOptionsWhere, In, Repository } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import { Usuario } from '../database/entities/usuario.entity';
@@ -16,6 +17,7 @@ import { Asegurado } from '../database/entities/asegurado.entity';
 import { UserRole, UserStatus } from '@gestion-pas/types';
 import { LoginDto } from './dto/login.dto';
 import { CreateUsuarioDto } from './dto/create-usuario.dto';
+import { CambiarContrasenaDto } from './dto/contrasena.dto';
 import { JwtPayload } from './strategies/jwt.strategy';
 
 export interface TokenResponse {
@@ -30,6 +32,21 @@ export interface TokenResponse {
   /** Poblado solo cuando perfil === PRODUCTOR */
   productorId: string | null;
 }
+
+/** Lo que se muestra de un usuario: nunca la contraseña, ni siquiera cifrada */
+export type UsuarioResumen = Pick<Usuario, 'id' | 'identificadorAcceso' | 'perfil' | 'estado' | 'ultimaSesion'> & {
+  /** Productor, asegurado u organizador al que pertenece */
+  entidadId: string | null;
+};
+
+const resumen = (u: Usuario): UsuarioResumen => ({
+  id: u.id,
+  identificadorAcceso: u.identificadorAcceso,
+  perfil: u.perfil,
+  estado: u.estado,
+  ultimaSesion: u.ultimaSesion ?? null,
+  entidadId: (u.asegurado ?? u.productor ?? u.organizador)?.id ?? null,
+});
 
 @Injectable()
 export class AuthService {
@@ -52,13 +69,12 @@ export class AuthService {
       relations: ['asegurado', 'organizador', 'productor'],
     });
 
-    if (!user) throw new UnauthorizedException('Credenciales inválidas');
+    if (!user || !(await this.contrasenaCorrecta(user.id, dto.password))) {
+      throw new UnauthorizedException('Credenciales inválidas');
+    }
     if (user.estado === UserStatus.INACTIVO) {
       throw new UnauthorizedException('Usuario inactivo');
     }
-
-    const passwordMatch = await bcrypt.compare(dto.password, user.credencial);
-    if (!passwordMatch) throw new UnauthorizedException('Credenciales inválidas');
 
     // Actualizar última sesión (fire-and-forget — no bloquea la respuesta)
     void this.usuarioRepo.update(user.id, { ultimaSesion: new Date() });
@@ -81,7 +97,7 @@ export class AuthService {
     };
   }
 
-  async createUsuario(dto: CreateUsuarioDto, creador: Usuario): Promise<Usuario> {
+  async createUsuario(dto: CreateUsuarioDto, creador: Usuario): Promise<UsuarioResumen> {
     // Solo el organizador puede crear usuarios
     if (creador.perfil !== UserRole.ORGANIZADOR) {
       throw new ForbiddenException('Solo los organizadores pueden crear usuarios');
@@ -91,39 +107,80 @@ export class AuthService {
       where: { identificadorAcceso: dto.identificadorAcceso },
     });
     if (exists) {
-      throw new ConflictException(`El identificador '${dto.identificadorAcceso}' ya está en uso`);
+      throw new ConflictException(`El email ${dto.identificadorAcceso} ya lo usa otro usuario`);
     }
 
-    const hashed = await bcrypt.hash(dto.password, 10);
     const usuario = this.usuarioRepo.create({
       identificadorAcceso: dto.identificadorAcceso,
-      credencial: hashed,
+      credencial: await bcrypt.hash(dto.password, 10),
       perfil: dto.perfil,
       estado: UserStatus.ACTIVO,
     });
+    await this.linkEntidad(usuario, dto.perfil, dto.entidadId);
 
-    // Asociar a la entidad de negocio si se proporcionó un ID
-    if (dto.entidadId) {
-      await this.linkEntidad(usuario, dto.perfil, dto.entidadId);
-    }
-
-    return this.usuarioRepo.save(usuario);
+    return resumen(await this.usuarioRepo.save(usuario));
   }
 
-  async updateStatus(id: string, estado: UserStatus, solicitante: Usuario): Promise<Usuario> {
+  /** Usuarios de productores y asegurados, o solo el de una entidad */
+  async findUsuarios(entidadId?: string): Promise<UsuarioResumen[]> {
+    const usuarios = await this.usuarioRepo.find({
+      where: entidadId
+        ? [{ productor: { id: entidadId } }, { asegurado: { id: entidadId } }]
+        : { perfil: In([UserRole.PRODUCTOR, UserRole.ASEGURADO]) },
+      relations: ['productor', 'asegurado'],
+      order: { identificadorAcceso: 'ASC' },
+    });
+    return usuarios.map(resumen);
+  }
+
+  async updateStatus(id: string, estado: UserStatus, solicitante: Usuario): Promise<UsuarioResumen> {
     if (solicitante.perfil !== UserRole.ORGANIZADOR) {
       throw new ForbiddenException('Solo los organizadores pueden modificar el estado de usuarios');
     }
+    if (id === solicitante.id) {
+      throw new BadRequestException('No podés cambiar el estado de tu propio usuario');
+    }
 
-    const usuario = await this.usuarioRepo.findOne({ where: { id } });
-    if (!usuario) throw new NotFoundException(`Usuario ${id} no encontrado`);
-
+    const usuario = await this.findUsuario(id);
     await this.usuarioRepo.update(id, { estado });
-    // Recargar desde DB para devolver el estado persistido real, no un spread optimista
-    return this.usuarioRepo.findOneOrFail({ where: { id } });
+    return resumen({ ...usuario, estado });
+  }
+
+  async cambiarContrasena({ actual, nueva }: CambiarContrasenaDto, usuario: Usuario): Promise<void> {
+    // 400 y no 401: la sesión es válida, las apps cierran la sesión ante un 401
+    if (!(await this.contrasenaCorrecta(usuario.id, actual))) {
+      throw new BadRequestException('La contraseña actual no es correcta');
+    }
+    if (nueva === actual) {
+      throw new BadRequestException('La contraseña nueva tiene que ser distinta de la actual');
+    }
+    await this.guardarContrasena(usuario.id, nueva);
+  }
+
+  async restablecerContrasena(id: string, nueva: string): Promise<void> {
+    const usuario = await this.findUsuario(id);
+    if (usuario.perfil === UserRole.ORGANIZADOR) {
+      throw new ForbiddenException('Cada organizador cambia su propia contraseña');
+    }
+    await this.guardarContrasena(id, nueva);
   }
 
   // ── helpers ────────────────────────────────────────────────────────
+
+  private async findUsuario(id: string): Promise<Usuario> {
+    const usuario = await this.usuarioRepo.findOne({ where: { id }, relations: ['productor', 'asegurado'] });
+    if (!usuario) throw new NotFoundException(`Usuario ${id} no encontrado`);
+    return usuario;
+  }
+
+  private async contrasenaCorrecta(id: string, password: string): Promise<boolean> {
+    const usuario = await this.usuarioRepo.findOne({ where: { id }, select: ['id', 'credencial'] });
+    return !!usuario && bcrypt.compare(password, usuario.credencial);
+  }
+
+  private async guardarContrasena(id: string, nueva: string): Promise<void> {
+    await this.usuarioRepo.update(id, { credencial: await bcrypt.hash(nueva, 10) });
+  }
 
   private async linkEntidad(
     usuario: Usuario,
@@ -137,11 +194,19 @@ export class AuthService {
     } else if (perfil === UserRole.PRODUCTOR) {
       const prod = await this.productorRepo.findOne({ where: { id: entidadId } });
       if (!prod) throw new NotFoundException(`Productor ${entidadId} no encontrado`);
+      await this.verificarSinUsuario({ productor: { id: entidadId } });
       usuario.productor = prod;
     } else if (perfil === UserRole.ASEGURADO) {
       const aseg = await this.aseguradoRepo.findOne({ where: { id: entidadId } });
       if (!aseg) throw new NotFoundException(`Asegurado ${entidadId} no encontrado`);
+      await this.verificarSinUsuario({ asegurado: { id: entidadId } });
       usuario.asegurado = aseg;
+    }
+  }
+
+  private async verificarSinUsuario(where: FindOptionsWhere<Usuario>): Promise<void> {
+    if (await this.usuarioRepo.findOne({ where })) {
+      throw new ConflictException('Esa persona ya tiene un usuario');
     }
   }
 }

@@ -4,7 +4,6 @@ import {
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
-  UpdateDateColumn,
 } from 'typeorm';
 import { UserRole, UserStatus } from '@gestion-pas/types';
 import { Organizador } from './organizador.entity';
@@ -20,8 +19,8 @@ export class Usuario {
   @Column({ type: 'varchar', length: 200, unique: true })
   identificadorAcceso: string;
 
-  /** Contraseña hasheada con bcrypt */
-  @Column({ type: 'varchar', length: 200 })
+  /** Contraseña hasheada con bcrypt. No se carga salvo que se la pida, así nunca sale en una respuesta */
+  @Column({ type: 'varchar', length: 200, select: false })
   credencial: string;
 
   @Column({ type: 'enum', enum: UserRole })
@@ -34,7 +33,8 @@ export class Usuario {
   })
   estado: UserStatus;
 
-  @UpdateDateColumn({ nullable: true })
+  /** Último inicio de sesión; null si todavía no entró */
+  @Column({ type: 'timestamptz', nullable: true })
   ultimaSesion: Date | null;
 
   // ── Referencias a la entidad de negocio (solo una estará poblada) ──

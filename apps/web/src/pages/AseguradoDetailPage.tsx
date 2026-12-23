@@ -9,6 +9,8 @@ import { formatDate, formatImporte } from '@/lib/format';
 import { etiqueta, nombreBien } from '@/lib/etiquetas';
 import { Campo, PieFormulario } from '@/components/Campo';
 import { Datos, Encabezado, Mensaje, Volver } from '@/components/Pagina';
+import { useUsuarios } from '@/lib/useUsuarios';
+import Acceso from '@/components/Acceso';
 import { EnlaceProductor } from '@/components/Relacionados';
 import Ventana from '@/components/Ventana';
 import { cn, cls, estadoPolicaBadge } from '@/lib/cn';
@@ -125,6 +127,9 @@ export default function AseguradoDetailPage() {
     enabled: !!id,
   });
 
+  const esOrganizador = user?.perfil === UserRole.ORGANIZADOR;
+  const { data: usuarios } = useUsuarios(id, esOrganizador && !!id);
+
   if (isLoading) return <Mensaje>Cargando…</Mensaje>;
   if (isError || !asegurado) return <><Volver to="/asegurados">Asegurados</Volver><Mensaje>No se pudo cargar el asegurado.</Mensaje></>;
 
@@ -143,6 +148,7 @@ export default function AseguradoDetailPage() {
         ['Email', asegurado.email],
         ['Dirección', [asegurado.direccion, asegurado.codigoPostal && `CP ${asegurado.codigoPostal}`].filter(Boolean).join(', ')],
         ['Productor', <EnlaceProductor key="p" productor={asegurado.productor} />],
+        ...(usuarios ? [['Acceso al sistema', <Acceso key="a" persona={asegurado} perfil={UserRole.ASEGURADO} usuario={usuarios[0]} />] as [string, React.ReactNode]] : []),
       ]} />
 
       <nav aria-label={`Trámites de ${asegurado.nombre}`} className="mb-10 flex flex-wrap gap-x-7">

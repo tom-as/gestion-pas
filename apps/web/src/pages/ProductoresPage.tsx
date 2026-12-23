@@ -5,11 +5,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import api from '@/lib/api';
 import { formatDate } from '@/lib/format';
-import { EstadoProductor } from '@gestion-pas/types';
+import { EstadoProductor, UserRole } from '@gestion-pas/types';
 import { useAuth } from '@/context/AuthContext';
 import { etiqueta } from '@/lib/etiquetas';
 import { Campo, PieFormulario } from '@/components/Campo';
 import { Encabezado } from '@/components/Pagina';
+import { useUsuarios } from '@/lib/useUsuarios';
+import Acceso from '@/components/Acceso';
 import { EnlaceCelda } from '@/components/Relacionados';
 import Ventana from '@/components/Ventana';
 import { cn, cls } from '@/lib/cn';
@@ -99,6 +101,8 @@ export default function ProductoresPage() {
     queryFn: () => api.get('/productores').then((r) => r.data),
   });
 
+  const { data: usuarios } = useUsuarios();
+
   const organizadorId = user?.organizadorId ?? '';
 
   return (
@@ -119,11 +123,12 @@ export default function ProductoresPage() {
               <th>Incorporación</th>
               <th>Compañías que opera</th>
               <th>Estado</th>
+              <th>Acceso</th>
             </tr>
           </thead>
           <tbody>
-            {isLoading && <tr><td colSpan={6}>Cargando…</td></tr>}
-            {!isLoading && productores.length === 0 && <tr><td colSpan={6}>No hay productores registrados.</td></tr>}
+            {isLoading && <tr><td colSpan={7}>Cargando…</td></tr>}
+            {!isLoading && productores.length === 0 && <tr><td colSpan={7}>No hay productores registrados.</td></tr>}
             {productores.map((p) => (
               <tr key={p.id}>
                 <td><EnlaceCelda to={`/asegurados?productor=${p.id}`}>{p.nombre}</EnlaceCelda></td>
@@ -136,6 +141,7 @@ export default function ProductoresPage() {
                 <td data-rotulo="Desde el">{formatDate(p.fechaIncorporacion)}</td>
                 <td>{p.companiasOpera ?? '—'}</td>
                 <td><span className={cn(cls.badge, ESTADO_BADGE[p.estado])}>{etiqueta(p.estado)}</span></td>
+                <td data-rotulo="Acceso">{usuarios ? <Acceso persona={p} perfil={UserRole.PRODUCTOR} usuario={usuarios.find((u) => u.entidadId === p.id)} /> : '—'}</td>
               </tr>
             ))}
           </tbody>

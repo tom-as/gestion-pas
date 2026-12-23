@@ -109,3 +109,12 @@ export function IconClose({ size = 14, className, 'aria-hidden': ariaHidden = tr
     </svg>
   );
 }
+
+export function IconKey({ size = 14, className, 'aria-hidden': ariaHidden = true }: IconProps) {
+  return (
+    <svg {...base(size)} className={className} aria-hidden={ariaHidden}>
+      <circle cx="8" cy="16" r="5" />
+      <path d="M11.5 12.5L21 3M16 8l3 3" />
+    </svg>
+  );
+}
