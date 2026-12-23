@@ -118,8 +118,8 @@ function AppRoutes() {
         </Route>
       </Route>
 
-      {/* Fallback */}
-      <Route path="*" element={<Navigate to="/login" replace />} />
+      {/* Fallback: sin sesión, ProtectedRoute lleva al login */}
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );
 }

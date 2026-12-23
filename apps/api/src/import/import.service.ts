@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Asegurado } from '../database/entities/asegurado.entity';
@@ -42,18 +42,81 @@ interface ParsedCsv {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// Encabezados admitidos por archivo: los mismos que genera la exportación
+// ─────────────────────────────────────────────────────────────────────────────
+
+const COLUMNAS = {
+  companias: {
+    requeridas: ['nombre'],
+    opcionales: ['id', 'periodo_gracia_dias', 'periodicidad_refacturacion', 'mecanismo_notificacion'],
+  },
+  productores: {
+    requeridas: ['nombre', 'dni_cuil'],
+    opcionales: ['id', 'telefono', 'email', 'fecha_incorporacion', 'companias_opera', 'estado'],
+  },
+  asegurados: {
+    requeridas: ['nombre', 'dni_cuil', 'productor_dni_cuil'],
+    opcionales: ['id', 'fecha_nacimiento', 'direccion', 'codigo_postal', 'telefono', 'email'],
+  },
+  bienes: {
+    requeridas: ['tipo', 'asegurado_dni_cuil'],
+    opcionales: ['id', 'suma_asegurada', 'patente', 'marca', 'modelo', 'version', 'anio_fabricacion', 'uso', 'tiene_gnc', 'accesorios_declarados'],
+  },
+  polizas: {
+    requeridas: ['numero_poliza', 'vigencia_inicio', 'vigencia_fin', 'importe_cuota_vigente', 'asegurado_dni_cuil', 'productor_dni_cuil', 'compania_nombre'],
+    opcionales: ['id', 'modalidad_pago', 'estado', 'periodicidad_refacturacion', 'bien_patente', 'bien_id'],
+  },
+  endosos: {
+    requeridas: ['numero_endoso', 'tipo_modificacion', 'fecha_emision', 'poliza_numero'],
+    opcionales: ['id', 'importe_actualizado', 'suma_asegurada_actualizada'],
+  },
+  cuotas: {
+    requeridas: ['numero_cuota', 'importe', 'fecha_vencimiento', 'poliza_numero'],
+    opcionales: ['id', 'estado', 'fecha_pago_efectivo', 'medio_pago'],
+  },
+  siniestros: {
+    requeridas: ['tipo', 'fecha_ocurrencia', 'asegurado_dni_cuil', 'productor_dni_cuil', 'compania_nombre'],
+    opcionales: ['id', 'hora_ocurrencia', 'lugar_ocurrencia', 'relato', 'datos_terceros', 'zonas_afectadas', 'estado', 'numero_denuncia_compania', 'bien_patente', 'bien_id'],
+  },
+  reclamos: {
+    requeridas: ['tipo', 'fecha_apertura', 'asegurado_dni_cuil', 'productor_dni_cuil'],
+    opcionales: ['id', 'descripcion', 'estado', 'compania_nombre'],
+  },
+};
+
+/** Rechaza el archivo entero, antes de guardar nada, si sus columnas no son las de la entidad. */
+function validarEncabezados(headers: string[], entidad: keyof typeof COLUMNAS): void {
+  const { requeridas, opcionales } = COLUMNAS[entidad];
+  // Excel en español separa con punto y coma: toda la fila queda en una sola celda
+  if (headers.length === 1 && headers[0].includes(';')) {
+    throw new BadRequestException('Las columnas del archivo tienen que estar separadas por comas, no por punto y coma.');
+  }
+
+  const faltan = requeridas.filter((c) => !headers.includes(c));
+  // Las celdas vacías al final son comas de más, no columnas
+  const sobran = headers.filter((h) => h && !requeridas.includes(h) && !opcionales.includes(h));
+  if (!faltan.length && !sobran.length) return;
+
+  const partes = [`Los encabezados no son los de ${entidad}.`];
+  if (faltan.length) partes.push(`Faltan columnas: ${faltan.join(', ')}.`);
+  if (sobran.length) partes.push(`Columnas desconocidas: ${sobran.join(', ')}.`);
+  throw new BadRequestException(partes.join(' '));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // Parser RFC 4180
 // ─────────────────────────────────────────────────────────────────────────────
 
-function parseCsv(buffer: Buffer): ParsedCsv {
+function parseCsv(buffer: Buffer, entidad: keyof typeof COLUMNAS): ParsedCsv {
   // Strip UTF-8 BOM si existe
   let raw = buffer.toString('utf-8');
   if (raw.charCodeAt(0) === 0xfeff) raw = raw.slice(1);
 
   const lines = splitCsvLines(raw);
-  if (lines.length === 0) return { headers: [], rows: [] };
+  if (lines.length === 0) throw new BadRequestException('El archivo está vacío.');
 
-  const headers = parseCsvLine(lines[0]);
+  const headers = parseCsvLine(lines[0]).map((h) => h.trim().toLowerCase());
+  validarEncabezados(headers, entidad);
   const rows: string[][] = [];
   for (let i = 1; i < lines.length; i++) {
     const row = parseCsvLine(lines[i]);
@@ -210,7 +273,7 @@ export class ImportService {
   // ── 1. Compañías ──────────────────────────────────────────────────────────
 
   async importCompanias(buffer: Buffer): Promise<ImportResult> {
-    const { headers, rows } = parseCsv(buffer);
+    const { headers, rows } = parseCsv(buffer, 'companias');
     const m = colMap(headers);
     const result: ImportResult = { inserted: 0, skipped: 0, errors: [] };
 
@@ -240,7 +303,7 @@ export class ImportService {
   // ── 2. Productores ────────────────────────────────────────────────────────
 
   async importProductores(buffer: Buffer, usuario: Usuario): Promise<ImportResult> {
-    const { headers, rows } = parseCsv(buffer);
+    const { headers, rows } = parseCsv(buffer, 'productores');
     const m = colMap(headers);
     const result: ImportResult = { inserted: 0, skipped: 0, errors: [] };
 
@@ -283,7 +346,7 @@ export class ImportService {
   // ── 3. Asegurados ─────────────────────────────────────────────────────────
 
   async importAsegurados(buffer: Buffer): Promise<ImportResult> {
-    const { headers, rows } = parseCsv(buffer);
+    const { headers, rows } = parseCsv(buffer, 'asegurados');
     const m = colMap(headers);
     const result: ImportResult = { inserted: 0, skipped: 0, errors: [] };
 
@@ -326,7 +389,7 @@ export class ImportService {
   // ── 4. Bienes ─────────────────────────────────────────────────────────────
 
   async importBienes(buffer: Buffer): Promise<ImportResult> {
-    const { headers, rows } = parseCsv(buffer);
+    const { headers, rows } = parseCsv(buffer, 'bienes');
     const m = colMap(headers);
     const result: ImportResult = { inserted: 0, skipped: 0, errors: [] };
 
@@ -377,7 +440,7 @@ export class ImportService {
   // ── 5. Pólizas ────────────────────────────────────────────────────────────
 
   async importPolizas(buffer: Buffer): Promise<ImportResult> {
-    const { headers, rows } = parseCsv(buffer);
+    const { headers, rows } = parseCsv(buffer, 'polizas');
     const m = colMap(headers);
     const result: ImportResult = { inserted: 0, skipped: 0, errors: [] };
 
@@ -450,7 +513,7 @@ export class ImportService {
   // ── 6. Endosos ────────────────────────────────────────────────────────────
 
   async importEndosos(buffer: Buffer): Promise<ImportResult> {
-    const { headers, rows } = parseCsv(buffer);
+    const { headers, rows } = parseCsv(buffer, 'endosos');
     const m = colMap(headers);
     const result: ImportResult = { inserted: 0, skipped: 0, errors: [] };
 
@@ -491,7 +554,7 @@ export class ImportService {
   // ── 7. Cuotas ─────────────────────────────────────────────────────────────
 
   async importCuotas(buffer: Buffer): Promise<ImportResult> {
-    const { headers, rows } = parseCsv(buffer);
+    const { headers, rows } = parseCsv(buffer, 'cuotas');
     const m = colMap(headers);
     const result: ImportResult = { inserted: 0, skipped: 0, errors: [] };
 
@@ -536,7 +599,7 @@ export class ImportService {
   // ── 8. Siniestros ─────────────────────────────────────────────────────────
 
   async importSiniestros(buffer: Buffer): Promise<ImportResult> {
-    const { headers, rows } = parseCsv(buffer);
+    const { headers, rows } = parseCsv(buffer, 'siniestros');
     const m = colMap(headers);
     const result: ImportResult = { inserted: 0, skipped: 0, errors: [] };
 
@@ -602,7 +665,7 @@ export class ImportService {
   // ── 9. Reclamos ───────────────────────────────────────────────────────────
 
   async importReclamos(buffer: Buffer): Promise<ImportResult> {
-    const { headers, rows } = parseCsv(buffer);
+    const { headers, rows } = parseCsv(buffer, 'reclamos');
     const m = colMap(headers);
     const result: ImportResult = { inserted: 0, skipped: 0, errors: [] };
 
