@@ -83,7 +83,7 @@ function BienForm({
                 </select>
               </Campo>
 
-              <Campo label="Suma asegurada">
+              <Campo label="Suma asegurada" error={errors.sumaAsegurada?.message}>
                 <input type="number" className={cls.input} {...register('sumaAsegurada')} />
               </Campo>
 
@@ -115,19 +115,19 @@ function BienForm({
               {isAuto && (
                 <>
                   <Campo label="Patente">
-                    <input className={cls.input} placeholder="AB123CD" {...register('patente')} />
+                    <input className={cls.input} placeholder="AB123CD" maxLength={10} {...register('patente')} />
                   </Campo>
                   <Campo label="Año de fabricación" error={errors.anioFabricacion?.message}>
                     <input type="number" className={cls.input} placeholder="2021" {...register('anioFabricacion')} />
                   </Campo>
                   <Campo label="Marca">
-                    <input className={cls.input} placeholder="Peugeot" {...register('marca')} />
+                    <input className={cls.input} placeholder="Peugeot" maxLength={100} {...register('marca')} />
                   </Campo>
                   <Campo label="Modelo">
-                    <input className={cls.input} placeholder="208" {...register('modelo')} />
+                    <input className={cls.input} placeholder="208" maxLength={100} {...register('modelo')} />
                   </Campo>
                   <Campo label="Versión" full>
-                    <input className={cls.input} placeholder="Active 1.2 PureTech" {...register('version')} />
+                    <input className={cls.input} placeholder="Active 1.2 PureTech" maxLength={200} {...register('version')} />
                   </Campo>
                   <Campo label="Uso">
                     <select className={cls.select} {...register('uso')}>

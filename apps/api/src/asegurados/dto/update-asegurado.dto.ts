@@ -1,37 +1,40 @@
-import { IsDateString, IsEmail, IsOptional, IsString, IsUUID, ValidateIf } from 'class-validator';
+import { IsDateString, IsEmail, IsOptional, IsUUID, MaxLength, ValidateIf } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { VacioAUndefined } from '../../common/vacio-a-undefined.decorator';
+import { FechaNoFutura, Texto } from '../../common/validaciones';
 
 export class UpdateAseguradoDto {
   @ApiPropertyOptional()
-  @IsString()
+  @Texto(200)
   @IsOptional()
   nombre?: string;
 
   @ApiPropertyOptional()
   @IsDateString()
+  @FechaNoFutura()
   @IsOptional()
   @VacioAUndefined()
   fechaNacimiento?: string;
 
   @ApiPropertyOptional()
-  @IsString()
+  @Texto(300)
   @IsOptional()
   direccion?: string;
 
   @ApiPropertyOptional()
-  @IsString()
+  @Texto(10)
   @IsOptional()
   codigoPostal?: string;
 
   @ApiPropertyOptional()
-  @IsString()
+  @Texto(30)
   @IsOptional()
   telefono?: string;
 
   @ApiPropertyOptional()
   @ValidateIf((o: UpdateAseguradoDto) => o.email !== '') // '' borra el email
   @IsEmail()
+  @MaxLength(200, { message: '$property no puede superar los $constraint1 caracteres' })
   @IsOptional()
   email?: string;
 

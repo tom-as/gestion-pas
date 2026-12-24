@@ -1,34 +1,26 @@
-import {
-  IsBoolean,
-  IsEnum,
-  IsInt,
-  IsNumber,
-  IsOptional,
-  IsString,
-  Max,
-  Min,
-} from 'class-validator';
+import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { UsoVehiculo } from '@gestion-pas/types';
+import { Importe, Texto } from '../../common/validaciones';
 
 export class UpdateBienAseguradoDto {
   @ApiPropertyOptional()
-  @IsNumber()
+  @Importe()
   @IsOptional()
   sumaAsegurada?: number;
 
   @ApiPropertyOptional()
-  @IsString()
+  @Texto(100)
   @IsOptional()
   marca?: string;
 
   @ApiPropertyOptional()
-  @IsString()
+  @Texto(100)
   @IsOptional()
   modelo?: string;
 
   @ApiPropertyOptional()
-  @IsString()
+  @Texto(200)
   @IsOptional()
   version?: string;
 

@@ -1,24 +1,17 @@
-import {
-  IsDateString,
-  IsEnum,
-  IsInt,
-  IsNumber,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Min,
-} from 'class-validator';
+import { IsDateString, IsEnum, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { EstadoCuota } from '@gestion-pas/types';
+import { Importe, Texto } from '../../common/validaciones';
 
 export class CreateCuotaDto {
   @ApiProperty({ example: 1 })
   @IsInt()
   @Min(1)
+  @Max(999)
   numeroCuota: number;
 
   @ApiProperty({ example: 12500.5 })
-  @IsNumber()
+  @Importe()
   @Min(0)
   importe: number;
 
@@ -48,7 +41,7 @@ export class UpdateCuotaDto {
   fechaPagoEfectivo?: string;
 
   @ApiPropertyOptional({ example: 'transferencia bancaria' })
-  @IsString()
+  @Texto(100)
   @IsOptional()
   medioPago?: string;
 }

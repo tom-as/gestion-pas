@@ -1,13 +1,8 @@
-import {
-  IsDateString,
-  IsEnum,
-  IsOptional,
-  IsString,
-  IsUUID,
-} from 'class-validator';
+import { IsDateString, IsEnum, IsOptional, IsString, IsUUID } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { EstadoReclamo, TipoReclamo } from '@gestion-pas/types';
 import { VacioAUndefined } from '../../common/vacio-a-undefined.decorator';
+import { FechaNoFutura } from '../../common/validaciones';
 
 export class CreateReclamoDto {
   @ApiProperty({ enum: TipoReclamo })
@@ -21,6 +16,7 @@ export class CreateReclamoDto {
 
   @ApiProperty({ example: '2024-07-01' })
   @IsDateString()
+  @FechaNoFutura()
   fechaApertura: string;
 
   @ApiProperty({ description: 'UUID del asegurado' })

@@ -11,6 +11,7 @@ import { Usuario } from '../database/entities/usuario.entity';
 import { EstadoCuota, UserRole } from '@gestion-pas/types';
 import { hoyISO, hoyMasDiasISO } from '../common/fechas';
 import { actualizarVencidos } from '../vencimientos/actualizar-vencidos';
+import { guardarCuota } from './guardar-cuota';
 import { CreateCuotaDto, UpdateCuotaDto } from './dto/cuota.dto';
 
 @Injectable()
@@ -54,7 +55,7 @@ export class CuotasService {
       estado: dto.estado,
       poliza,
     });
-    return this.cuotaRepo.save(cuota);
+    return guardarCuota(this.cuotaRepo.manager, cuota);
   }
 
   async update(id: string, dto: UpdateCuotaDto, usuario: Usuario): Promise<Cuota> {

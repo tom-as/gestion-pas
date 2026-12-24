@@ -1,19 +1,8 @@
-import {
-  IsBoolean,
-  IsEnum,
-  IsInt,
-  IsNumber,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Length,
-  Max,
-  Min,
-  ValidateIf,
-} from 'class-validator';
+import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min, ValidateIf } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { TipoBien, UsoVehiculo } from '@gestion-pas/types';
 import { VacioAUndefined } from '../../common/vacio-a-undefined.decorator';
+import { Importe, Texto } from '../../common/validaciones';
 
 export class CreateBienAseguradoDto {
   @ApiProperty({ enum: TipoBien })
@@ -21,7 +10,7 @@ export class CreateBienAseguradoDto {
   tipo: TipoBien;
 
   @ApiPropertyOptional({ example: 8500000 })
-  @IsNumber()
+  @Importe()
   @IsOptional()
   sumaAsegurada?: number;
 
@@ -38,17 +27,17 @@ export class CreateBienAseguradoDto {
   patente?: string;
 
   @ApiPropertyOptional({ example: 'Peugeot' })
-  @IsString()
+  @Texto(100)
   @IsOptional()
   marca?: string;
 
   @ApiPropertyOptional({ example: '208' })
-  @IsString()
+  @Texto(100)
   @IsOptional()
   modelo?: string;
 
   @ApiPropertyOptional({ example: 'Active 1.2 PureTech' })
-  @IsString()
+  @Texto(200)
   @IsOptional()
   version?: string;
 

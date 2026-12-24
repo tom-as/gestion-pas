@@ -33,7 +33,7 @@ const PERIOD_LABEL: Record<PeriodicidadRefacturacion, string> = {
 /* ── Schema ──────────────────────────────────────────────── */
 const schema = z.object({
   nombre: z.string().min(2, 'Requerido'),
-  periodoDGraciaDias: numeroOpcional(z.number().int().min(0)),
+  periodoDGraciaDias: numeroOpcional(z.number().int().min(0).max(999, 'Máximo 999')),
   periodicidadRefacturacion: z.nativeEnum(PeriodicidadRefacturacion).optional().or(z.literal('')),
   mecanismoNotificacion: z.string().optional(),
 });
@@ -76,9 +76,9 @@ function CompaniaForm({ onClose, compania }: { onClose: () => void; compania?: C
           <form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate>
             <div className="grid gap-4 sm:grid-cols-2">
               <Campo label="Nombre *" error={errors.nombre?.message} full>
-                <input className={cn(cls.input, errors.nombre && cls.inputError)} {...register('nombre')} />
+                <input className={cn(cls.input, errors.nombre && cls.inputError)} maxLength={200} {...register('nombre')} />
               </Campo>
-              <Campo label="Días de gracia">
+              <Campo label="Días de gracia" error={errors.periodoDGraciaDias?.message}>
                 <input type="number" min="0" className={cls.input} placeholder="5" {...register('periodoDGraciaDias')} />
               </Campo>
               <Campo label="Periodicidad refacturación">
@@ -90,7 +90,7 @@ function CompaniaForm({ onClose, compania }: { onClose: () => void; compania?: C
                 </select>
               </Campo>
               <Campo label="Mecanismo de notificación" full>
-                <input className={cls.input} placeholder="portal / email / ninguno" {...register('mecanismoNotificacion')} />
+                <input className={cls.input} placeholder="portal / email / ninguno" maxLength={200} {...register('mecanismoNotificacion')} />
               </Campo>
             </div>
             <PieFormulario onClose={onClose} guardando={isSubmitting} error={serverError} />

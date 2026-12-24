@@ -124,7 +124,7 @@ export default function SiniestroDetailScreen({ route, navigation }: any) {
             isPending={cambiarEstado.isPending}
           >
             <Campo label="Número de denuncia en la compañía">
-              <Entrada accessibilityLabel="Número de denuncia en la compañía" value={numDenuncia} onChangeText={setNumDenuncia}
+              <Entrada accessibilityLabel="Número de denuncia en la compañía" maxLength={100} value={numDenuncia} onChangeText={setNumDenuncia}
                 placeholder={s.numeroDenunciaCompania ?? ''} autoCapitalize="characters" />
             </Campo>
           </GestionEstadoCard>

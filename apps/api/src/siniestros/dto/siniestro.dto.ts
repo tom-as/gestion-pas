@@ -1,15 +1,8 @@
-import {
-  IsArray,
-  IsDateString,
-  IsEnum,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Matches,
-} from 'class-validator';
+import { IsArray, IsDateString, IsEnum, IsOptional, IsString, IsUUID, Matches } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { EstadoSiniestro, TipoSiniestro } from '@gestion-pas/types';
 import { VacioAUndefined } from '../../common/vacio-a-undefined.decorator';
+import { FechaNoFutura, Texto } from '../../common/validaciones';
 
 export class CreateSiniestroDto {
   @ApiProperty({ enum: TipoSiniestro })
@@ -18,17 +11,18 @@ export class CreateSiniestroDto {
 
   @ApiProperty({ example: '2024-06-15' })
   @IsDateString()
+  @FechaNoFutura()
   fechaOcurrencia: string;
 
   @ApiPropertyOptional({ example: '14:30' })
   @IsString()
-  @Matches(/^\d{2}:\d{2}$/, { message: 'horaOcurrencia debe tener formato HH:MM' })
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: 'horaOcurrencia debe tener formato HH:MM' })
   @IsOptional()
   @VacioAUndefined()
   horaOcurrencia?: string;
 
   @ApiPropertyOptional({ example: 'Av. General Paz y Acceso Oeste' })
-  @IsString()
+  @Texto(500)
   @IsOptional()
   lugarOcurrencia?: string;
 
@@ -49,7 +43,7 @@ export class CreateSiniestroDto {
   zonasAfectadas?: string[];
 
   @ApiPropertyOptional({ example: 'DN-2024-456789' })
-  @IsString()
+  @Texto(100)
   @IsOptional()
   numeroDenunciaCompania?: string;
 
@@ -76,7 +70,7 @@ export class UpdateSiniestroEstadoDto {
   estado: EstadoSiniestro;
 
   @ApiPropertyOptional({ example: 'DN-2024-456789' })
-  @IsString()
+  @Texto(100)
   @IsOptional()
   numeroDenunciaCompania?: string;
 }

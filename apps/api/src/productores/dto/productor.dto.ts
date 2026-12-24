@@ -1,11 +1,12 @@
-import { IsDateString, IsEmail, IsEnum, IsOptional, IsString, IsUUID, Length } from 'class-validator';
+import { IsDateString, IsEmail, IsEnum, IsOptional, IsString, IsUUID, Length, MaxLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { EstadoProductor } from '@gestion-pas/types';
 import { VacioAUndefined } from '../../common/vacio-a-undefined.decorator';
+import { Texto } from '../../common/validaciones';
 
 export class CreateProductorDto {
   @ApiProperty({ example: 'Sofía Rodríguez' })
-  @IsString()
+  @Texto(200)
   nombre: string;
 
   @ApiProperty({ example: '27456789012' })
@@ -14,12 +15,13 @@ export class CreateProductorDto {
   dniCuil: string;
 
   @ApiPropertyOptional()
-  @IsString()
+  @Texto(30)
   @IsOptional()
   telefono?: string;
 
   @ApiPropertyOptional()
   @IsEmail()
+  @MaxLength(200, { message: '$property no puede superar los $constraint1 caracteres' })
   @IsOptional()
   @VacioAUndefined()
   email?: string;
@@ -42,17 +44,18 @@ export class CreateProductorDto {
 
 export class UpdateProductorDto {
   @ApiPropertyOptional()
-  @IsString()
+  @Texto(200)
   @IsOptional()
   nombre?: string;
 
   @ApiPropertyOptional()
-  @IsString()
+  @Texto(30)
   @IsOptional()
   telefono?: string;
 
   @ApiPropertyOptional()
   @IsEmail()
+  @MaxLength(200, { message: '$property no puede superar los $constraint1 caracteres' })
   @IsOptional()
   @VacioAUndefined()
   email?: string;

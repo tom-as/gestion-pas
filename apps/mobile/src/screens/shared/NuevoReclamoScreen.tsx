@@ -17,7 +17,7 @@ import PantallaFormulario from '../../components/PantallaFormulario';
 const schema = z.object({
   tipo: z.nativeEnum(TipoReclamo),
   descripcion: z.string().optional(),
-  fechaApertura: z.string().min(1, 'Requerido').refine(esFechaValida, 'Fecha inválida'),
+  fechaApertura: z.string().min(1, 'Requerido').refine(esFechaValida, 'Fecha inválida').refine((f) => f <= hoyISO(), 'No puede ser una fecha futura'),
   aseguradoId: z.string().min(1, 'Requerido'),
   productorId: z.string().min(1, 'Requerido'),
   companiaId: z.string().optional(),

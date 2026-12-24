@@ -160,12 +160,12 @@ function DocumentoForm({ onClose, defaultEntidad, defaultEntidadId }: {
               <Campo label="Enlace al archivo *" error={errors.archivoUrl?.message} full>
                 <input className={cn(cls.input, errors.archivoUrl && cls.inputError)}
                   placeholder="https://"
-                  {...register('archivoUrl')} />
+                  maxLength={1000} {...register('archivoUrl')} />
               </Campo>
               <Campo label="Contexto del trámite" full>
                 <input className={cls.input}
                   placeholder="Póliza emitida en la renovación 2026"
-                  {...register('tramiteContexto')} />
+                  maxLength={300} {...register('tramiteContexto')} />
               </Campo>
             </div>
             <PieFormulario onClose={onClose} guardando={isSubmitting} error={serverError} />

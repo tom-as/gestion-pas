@@ -15,6 +15,8 @@ import PasosEstado from '@/components/PasosEstado';
 import { etiqueta } from '@/lib/etiquetas';
 import Ventana from '@/components/Ventana';
 import { cn, cls, estadoReclamoBadge } from '@/lib/cn';
+import { hoyISO } from '@/lib/fechas';
+import { fechaNoFutura } from '@/lib/zod';
 import CommentThread from '@/components/CommentThread';
 
 /* ── Tipos ──────────────────────────────────────────────── */
@@ -35,7 +37,7 @@ const TIPO_LABEL: Record<TipoReclamo, string> = {
 const schema = z.object({
   tipo: z.nativeEnum(TipoReclamo),
   descripcion: z.string().optional(),
-  fechaApertura: z.string().min(1, 'Requerido'),
+  fechaApertura: fechaNoFutura(z.string().min(1, 'Requerido')),
   aseguradoId: z.string().uuid('Requerido'),
   productorId: z.string().uuid('Requerido'),
   companiaId: z.string().uuid().optional().or(z.literal('')),
@@ -115,7 +117,7 @@ function ReclamoForm({ onClose }: { onClose: () => void }) {
                 </select>
               </Campo>
               <Campo label="Fecha apertura *" error={errors.fechaApertura?.message}>
-                <input type="date" className={cls.input} {...register('fechaApertura')} />
+                <input type="date" max={hoyISO()} className={cls.input} {...register('fechaApertura')} />
               </Campo>
               <Campo label="Descripción" full>
                 <textarea className={cls.textarea} rows={3}

@@ -60,7 +60,7 @@ function DarAcceso({ persona, perfil, onClose }: { persona: Persona; perfil: Per
       <form onSubmit={handleSubmit((d) => alta.mutate(d))} noValidate>
         <div className="grid gap-4">
           <Campo label="Email para entrar *" error={errors.identificadorAcceso?.message}>
-            <input type="email" autoComplete="off" className={cn(cls.input, errors.identificadorAcceso && cls.inputError)} {...register('identificadorAcceso')} />
+            <input type="email" autoComplete="off" className={cn(cls.input, errors.identificadorAcceso && cls.inputError)} maxLength={200} {...register('identificadorAcceso')} />
           </Campo>
           <CampoContrasena label="Contraseña provisoria *" autoComplete="new-password" error={errors.password?.message} {...register('password')} />
         </div>

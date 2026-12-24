@@ -1,5 +1,7 @@
 import {
+  BadRequestException,
   Controller,
+  ParseFilePipe,
   Post,
   UploadedFile,
   UseInterceptors,
@@ -27,6 +29,10 @@ const fileBody = {
   },
 };
 
+const archivoRequerido = new ParseFilePipe({
+  exceptionFactory: () => new BadRequestException('Falta el archivo CSV.'),
+});
+
 @ApiBearerAuth()
 @ApiTags('import')
 @Roles(UserRole.ORGANIZADOR)
@@ -40,7 +46,7 @@ export class ImportController {
   @ApiBody(fileBody)
   @ApiOperation({ summary: 'Importar compañías desde CSV' })
   @ApiResponse({ status: 200, description: '{ inserted, skipped, errors }' })
-  importCompanias(@UploadedFile() file: Express.Multer.File) {
+  importCompanias(@UploadedFile(archivoRequerido) file: Express.Multer.File) {
     return this.service.importCompanias(file.buffer);
   }
 
@@ -51,7 +57,7 @@ export class ImportController {
   @ApiOperation({ summary: 'Importar productores desde CSV' })
   @ApiResponse({ status: 200, description: '{ inserted, skipped, errors }' })
   importProductores(
-    @UploadedFile() file: Express.Multer.File,
+    @UploadedFile(archivoRequerido) file: Express.Multer.File,
     @CurrentUser() usuario: Usuario,
   ) {
     return this.service.importProductores(file.buffer, usuario);
@@ -63,7 +69,7 @@ export class ImportController {
   @ApiBody(fileBody)
   @ApiOperation({ summary: 'Importar asegurados desde CSV' })
   @ApiResponse({ status: 200, description: '{ inserted, skipped, errors }' })
-  importAsegurados(@UploadedFile() file: Express.Multer.File) {
+  importAsegurados(@UploadedFile(archivoRequerido) file: Express.Multer.File) {
     return this.service.importAsegurados(file.buffer);
   }
 
@@ -73,7 +79,7 @@ export class ImportController {
   @ApiBody(fileBody)
   @ApiOperation({ summary: 'Importar bienes asegurados desde CSV' })
   @ApiResponse({ status: 200, description: '{ inserted, skipped, errors }' })
-  importBienes(@UploadedFile() file: Express.Multer.File) {
+  importBienes(@UploadedFile(archivoRequerido) file: Express.Multer.File) {
     return this.service.importBienes(file.buffer);
   }
 
@@ -83,7 +89,7 @@ export class ImportController {
   @ApiBody(fileBody)
   @ApiOperation({ summary: 'Importar pólizas desde CSV' })
   @ApiResponse({ status: 200, description: '{ inserted, skipped, errors }' })
-  importPolizas(@UploadedFile() file: Express.Multer.File) {
+  importPolizas(@UploadedFile(archivoRequerido) file: Express.Multer.File) {
     return this.service.importPolizas(file.buffer);
   }
 
@@ -93,7 +99,7 @@ export class ImportController {
   @ApiBody(fileBody)
   @ApiOperation({ summary: 'Importar endosos desde CSV' })
   @ApiResponse({ status: 200, description: '{ inserted, skipped, errors }' })
-  importEndosos(@UploadedFile() file: Express.Multer.File) {
+  importEndosos(@UploadedFile(archivoRequerido) file: Express.Multer.File) {
     return this.service.importEndosos(file.buffer);
   }
 
@@ -103,7 +109,7 @@ export class ImportController {
   @ApiBody(fileBody)
   @ApiOperation({ summary: 'Importar cuotas desde CSV' })
   @ApiResponse({ status: 200, description: '{ inserted, skipped, errors }' })
-  importCuotas(@UploadedFile() file: Express.Multer.File) {
+  importCuotas(@UploadedFile(archivoRequerido) file: Express.Multer.File) {
     return this.service.importCuotas(file.buffer);
   }
 
@@ -113,7 +119,7 @@ export class ImportController {
   @ApiBody(fileBody)
   @ApiOperation({ summary: 'Importar siniestros desde CSV' })
   @ApiResponse({ status: 200, description: '{ inserted, skipped, errors }' })
-  importSiniestros(@UploadedFile() file: Express.Multer.File) {
+  importSiniestros(@UploadedFile(archivoRequerido) file: Express.Multer.File) {
     return this.service.importSiniestros(file.buffer);
   }
 
@@ -123,7 +129,7 @@ export class ImportController {
   @ApiBody(fileBody)
   @ApiOperation({ summary: 'Importar reclamos desde CSV' })
   @ApiResponse({ status: 200, description: '{ inserted, skipped, errors }' })
-  importReclamos(@UploadedFile() file: Express.Multer.File) {
+  importReclamos(@UploadedFile(archivoRequerido) file: Express.Multer.File) {
     return this.service.importReclamos(file.buffer);
   }
 }

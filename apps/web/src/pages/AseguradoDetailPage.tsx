@@ -14,6 +14,8 @@ import Acceso from '@/components/Acceso';
 import { EnlaceProductor } from '@/components/Relacionados';
 import Ventana from '@/components/Ventana';
 import { cn, cls, estadoPolicaBadge } from '@/lib/cn';
+import { hoyISO } from '@/lib/fechas';
+import { fechaNoFutura } from '@/lib/zod';
 import { useAuth } from '@/context/AuthContext';
 import { EstadoPoliza, UserRole } from '@gestion-pas/types';
 
@@ -44,7 +46,7 @@ interface Asegurado {
 /* ── Schema edición ──────────────────────────────────────── */
 const editSchema = z.object({
   nombre:          z.string().min(2, 'Requerido'),
-  fechaNacimiento: z.string().optional(),
+  fechaNacimiento: fechaNoFutura().optional(),
   telefono:        z.string().optional(),
   email:           z.string().email('Email inválido').optional().or(z.literal('')),
   direccion:       z.string().optional(),
@@ -86,22 +88,22 @@ function EditModal({ asegurado, onClose }: { asegurado: Asegurado; onClose: () =
           <form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate>
             <div className="grid gap-4 sm:grid-cols-2">
               <Campo label="Nombre completo *" error={errors.nombre?.message} full>
-                <input className={cn(cls.input, errors.nombre && cls.inputError)} {...register('nombre')} />
+                <input className={cn(cls.input, errors.nombre && cls.inputError)} maxLength={200} {...register('nombre')} />
               </Campo>
-              <Campo label="Fecha de nacimiento">
-                <input type="date" className={cls.input} {...register('fechaNacimiento')} />
+              <Campo label="Fecha de nacimiento" error={errors.fechaNacimiento?.message}>
+                <input type="date" max={hoyISO()} className={cls.input} {...register('fechaNacimiento')} />
               </Campo>
               <Campo label="Teléfono">
-                <input className={cls.input} {...register('telefono')} />
+                <input className={cls.input} maxLength={30} {...register('telefono')} />
               </Campo>
               <Campo label="Email" error={errors.email?.message} full>
-                <input type="email" className={cn(cls.input, errors.email && cls.inputError)} {...register('email')} />
+                <input type="email" className={cn(cls.input, errors.email && cls.inputError)} maxLength={200} {...register('email')} />
               </Campo>
               <Campo label="Dirección" full>
-                <input className={cls.input} {...register('direccion')} />
+                <input className={cls.input} maxLength={300} {...register('direccion')} />
               </Campo>
               <Campo label="Código postal">
-                <input className={cls.input} {...register('codigoPostal')} />
+                <input className={cls.input} maxLength={10} {...register('codigoPostal')} />
               </Campo>
             </div>
 

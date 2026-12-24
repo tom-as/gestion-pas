@@ -9,6 +9,8 @@ import { Campo, PieFormulario } from '@/components/Campo';
 import { Encabezado } from '@/components/Pagina';
 import Ventana from '@/components/Ventana';
 import { cls, cn } from '@/lib/cn';
+import { hoyISO } from '@/lib/fechas';
+import { fechaNoFutura } from '@/lib/zod';
 import { useAuth } from '@/context/AuthContext';
 import { UserRole } from '@gestion-pas/types';
 
@@ -31,7 +33,7 @@ const schema = z.object({
   email:            z.string().email('Email inválido').optional().or(z.literal('')),
   direccion:        z.string().optional(),
   codigoPostal:     z.string().optional(),
-  fechaNacimiento:  z.string().optional(),
+  fechaNacimiento:  fechaNoFutura().optional(),
   productorId:      z.string().uuid('Seleccioná un productor'),
 });
 type FormValues = z.infer<typeof schema>;
@@ -60,25 +62,25 @@ function AseguradoForm({ onClose, productores }: { onClose: () => void; producto
           <form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate>
             <div className="grid gap-4 sm:grid-cols-2">
               <Campo label="Nombre completo *" error={errors.nombre?.message} full>
-                <input className={cn(cls.input, errors.nombre && cls.inputError)} {...register('nombre')} />
+                <input className={cn(cls.input, errors.nombre && cls.inputError)} maxLength={200} {...register('nombre')} />
               </Campo>
               <Campo label="DNI / CUIL *" error={errors.dniCuil?.message}>
-                <input className={cn(cls.input, errors.dniCuil && cls.inputError)} {...register('dniCuil')} />
+                <input className={cn(cls.input, errors.dniCuil && cls.inputError)} maxLength={20} {...register('dniCuil')} />
               </Campo>
-              <Campo label="Fecha de nacimiento">
-                <input type="date" className={cls.input} {...register('fechaNacimiento')} />
+              <Campo label="Fecha de nacimiento" error={errors.fechaNacimiento?.message}>
+                <input type="date" max={hoyISO()} className={cls.input} {...register('fechaNacimiento')} />
               </Campo>
               <Campo label="Teléfono">
-                <input className={cls.input} {...register('telefono')} />
+                <input className={cls.input} maxLength={30} {...register('telefono')} />
               </Campo>
               <Campo label="Email" error={errors.email?.message}>
-                <input type="email" className={cn(cls.input, errors.email && cls.inputError)} {...register('email')} />
+                <input type="email" className={cn(cls.input, errors.email && cls.inputError)} maxLength={200} {...register('email')} />
               </Campo>
               <Campo label="Dirección" full>
-                <input className={cls.input} {...register('direccion')} />
+                <input className={cls.input} maxLength={300} {...register('direccion')} />
               </Campo>
               <Campo label="Código postal">
-                <input className={cls.input} {...register('codigoPostal')} />
+                <input className={cls.input} maxLength={10} {...register('codigoPostal')} />
               </Campo>
               <Campo label="Productor *" error={errors.productorId?.message}>
                 {fixedProductorId ? (

@@ -1,19 +1,12 @@
-import {
-  IsDateString,
-  IsEnum,
-  IsNumber,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Min,
-} from 'class-validator';
+import { IsDateString, IsEnum, IsOptional, IsUUID, Min } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import { EstadoPoliza, PeriodicidadRefacturacion } from '@gestion-pas/types';
 import { VacioAUndefined } from '../../common/vacio-a-undefined.decorator';
+import { Importe, Texto } from '../../common/validaciones';
 
 export class CreatePolizaDto {
   @ApiProperty({ example: 'POL-2024-001' })
-  @IsString()
+  @Texto(100)
   numeroPoliza: string;
 
   @ApiProperty({ example: '2024-01-01' })
@@ -25,12 +18,12 @@ export class CreatePolizaDto {
   vigenciaFin: string;
 
   @ApiProperty({ example: 12500.5 })
-  @IsNumber()
+  @Importe()
   @Min(0)
   importeCuotaVigente: number;
 
   @ApiPropertyOptional({ example: 'débito automático' })
-  @IsString()
+  @Texto(100)
   @IsOptional()
   modalidadPago?: string;
 
@@ -69,13 +62,13 @@ export class UpdatePolizaDto {
   estado?: EstadoPoliza;
 
   @ApiPropertyOptional({ example: 14000.0 })
-  @IsNumber()
+  @Importe()
   @Min(0)
   @IsOptional()
   importeCuotaVigente?: number;
 
   @ApiPropertyOptional({ example: 'débito automático' })
-  @IsString()
+  @Texto(100)
   @IsOptional()
   modalidadPago?: string;
 
@@ -88,11 +81,11 @@ export class UpdatePolizaDto {
 
 export class CreateEndosoDto {
   @ApiProperty({ example: 'END-2024-001' })
-  @IsString()
+  @Texto(100)
   numeroEndoso: string;
 
   @ApiProperty({ example: 'Cambio de vehículo' })
-  @IsString()
+  @Texto(200)
   tipoModificacion: string;
 
   @ApiProperty({ example: '2024-06-15' })
@@ -100,13 +93,13 @@ export class CreateEndosoDto {
   fechaEmision: string;
 
   @ApiPropertyOptional({ example: 13500.0 })
-  @IsNumber()
+  @Importe()
   @Min(0)
   @IsOptional()
   importeActualizado?: number;
 
   @ApiPropertyOptional({ example: 500000.0 })
-  @IsNumber()
+  @Importe()
   @Min(0)
   @IsOptional()
   sumaAseguradaActualizada?: number;

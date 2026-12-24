@@ -16,6 +16,8 @@ import { DocumentosDe, EnlaceBien, EnlaceCelda, EnlaceCompania, EnlaceProductor,
 import PasosEstado from '@/components/PasosEstado';
 import { descripcionBien, etiqueta, nombreBien } from '@/lib/etiquetas';
 import { nombreZona, ZONAS } from '@/lib/zonas';
+import { hoyISO } from '@/lib/fechas';
+import { fechaNoFutura } from '@/lib/zod';
 import CommentThread from '@/components/CommentThread';
 
 /* ── Tipos ──────────────────────────────────────────────── */
@@ -33,7 +35,7 @@ interface Siniestro {
 /* ── Schema alta ─────────────────────────────────────────── */
 const schema = z.object({
   tipo: z.nativeEnum(TipoSiniestro),
-  fechaOcurrencia: z.string().min(1, 'Requerido'),
+  fechaOcurrencia: fechaNoFutura(z.string().min(1, 'Requerido')),
   horaOcurrencia: z.string().regex(/^\d{2}:\d{2}$/, 'Formato HH:MM').optional().or(z.literal('')),
   lugarOcurrencia: z.string().optional(),
   relato: z.string().optional(),
@@ -226,13 +228,13 @@ function NuevoSiniestro() {
             </Campo>
 
             <Campo label="Fecha *" error={errors.fechaOcurrencia?.message}>
-              <input type="date" className={cn(cls.input, errors.fechaOcurrencia && cls.inputError)} {...register('fechaOcurrencia')} />
+              <input type="date" max={hoyISO()} className={cn(cls.input, errors.fechaOcurrencia && cls.inputError)} {...register('fechaOcurrencia')} />
             </Campo>
             <Campo label="Hora" error={errors.horaOcurrencia?.message}>
               <input type="time" className={cn(cls.input, errors.horaOcurrencia && cls.inputError)} {...register('horaOcurrencia')} />
             </Campo>
 
-            <Campo label="Lugar" full><input className={cls.input} {...register('lugarOcurrencia')} /></Campo>
+            <Campo label="Lugar" full><input className={cls.input} maxLength={500} {...register('lugarOcurrencia')} /></Campo>
             <Campo label="Relato" full><textarea className={cls.textarea} rows={4} {...register('relato')} /></Campo>
             <Campo label="Datos de terceros" full>
               <textarea className={cls.textarea} rows={2} placeholder="Nombre, patente, compañía" {...register('datosTerceros')} />
@@ -259,7 +261,7 @@ function NuevoSiniestro() {
               </Campo>
             )}
 
-            <Campo label="Número de denuncia en la compañía" full><input className={cls.input} {...register('numeroDenunciaCompania')} /></Campo>
+            <Campo label="Número de denuncia en la compañía" full><input className={cls.input} maxLength={100} {...register('numeroDenunciaCompania')} /></Campo>
           </div>
 
           {serverError && <p role="alert" className={cn(cls.aviso, 'mt-5')}>{serverError}</p>}

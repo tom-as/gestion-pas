@@ -1,16 +1,18 @@
-import { IsEnum, IsInt, IsOptional, IsString, Min } from 'class-validator';
+import { IsEnum, IsInt, IsOptional, Max, Min } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PeriodicidadRefacturacion } from '@gestion-pas/types';
 import { VacioAUndefined } from '../../common/vacio-a-undefined.decorator';
+import { Texto } from '../../common/validaciones';
 
 export class CreateCompaniaDto {
   @ApiProperty({ example: 'La Equitativa' })
-  @IsString()
+  @Texto(200)
   nombre: string;
 
   @ApiPropertyOptional({ example: 5, description: 'Días de gracia ante rechazo de pago' })
   @IsInt()
   @Min(0)
+  @Max(999)
   @IsOptional()
   periodoDGraciaDias?: number;
 
@@ -21,7 +23,7 @@ export class CreateCompaniaDto {
   periodicidadRefacturacion?: PeriodicidadRefacturacion;
 
   @ApiPropertyOptional({ example: 'portal', description: 'portal | email | ninguno' })
-  @IsString()
+  @Texto(200)
   @IsOptional()
   mecanismoNotificacion?: string;
 }
@@ -30,6 +32,7 @@ export class UpdateCompaniaDto {
   @ApiPropertyOptional()
   @IsInt()
   @Min(0)
+  @Max(999)
   @IsOptional()
   periodoDGraciaDias?: number;
 
@@ -40,7 +43,7 @@ export class UpdateCompaniaDto {
   periodicidadRefacturacion?: PeriodicidadRefacturacion;
 
   @ApiPropertyOptional()
-  @IsString()
+  @Texto(200)
   @IsOptional()
   mecanismoNotificacion?: string;
 

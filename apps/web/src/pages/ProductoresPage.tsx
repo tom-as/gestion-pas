@@ -67,19 +67,19 @@ function ProductorForm({ onClose, organizadorId }: { onClose: () => void; organi
             <input type="hidden" {...register('organizadorId')} />
             <div className="grid gap-4 sm:grid-cols-2">
               <Campo label="Nombre completo *" error={errors.nombre?.message} full>
-                <input className={cn(cls.input, errors.nombre && cls.inputError)} {...register('nombre')} />
+                <input className={cn(cls.input, errors.nombre && cls.inputError)} maxLength={200} {...register('nombre')} />
               </Campo>
               <Campo label="DNI / CUIL *" error={errors.dniCuil?.message}>
-                <input className={cn(cls.input, errors.dniCuil && cls.inputError)} {...register('dniCuil')} />
+                <input className={cn(cls.input, errors.dniCuil && cls.inputError)} maxLength={20} {...register('dniCuil')} />
               </Campo>
               <Campo label="Fecha de incorporación">
                 <input type="date" className={cls.input} {...register('fechaIncorporacion')} />
               </Campo>
               <Campo label="Teléfono">
-                <input className={cls.input} {...register('telefono')} />
+                <input className={cls.input} maxLength={30} {...register('telefono')} />
               </Campo>
               <Campo label="Email" error={errors.email?.message}>
-                <input type="email" className={cn(cls.input, errors.email && cls.inputError)} {...register('email')} />
+                <input type="email" className={cn(cls.input, errors.email && cls.inputError)} maxLength={200} {...register('email')} />
               </Campo>
               <Campo label="Compañías que opera" full>
                 <input className={cls.input} placeholder="Federación Patronal, Galicia…" {...register('companiasOpera')} />

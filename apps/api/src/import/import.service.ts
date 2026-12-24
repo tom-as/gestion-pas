@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Asegurado } from '../database/entities/asegurado.entity';
@@ -12,6 +12,7 @@ import { Productor } from '../database/entities/productor.entity';
 import { Reclamo } from '../database/entities/reclamo.entity';
 import { Siniestro } from '../database/entities/siniestro.entity';
 import { Usuario } from '../database/entities/usuario.entity';
+import { guardarCuota } from '../cuotas/guardar-cuota';
 import { guardarEndoso } from '../polizas/guardar-endoso';
 import {
   EstadoCuota,
@@ -25,6 +26,7 @@ import {
   TipoSiniestro,
   UsoVehiculo,
 } from '@gestion-pas/types';
+import { entero, fecha, fechaNoFutura, hora, importe, opcion, texto, uuid, type Control } from './controles';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Tipos
@@ -36,57 +38,134 @@ export interface ImportResult {
   errors: { row: number; message: string }[];
 }
 
+type Entidad = 'companias' | 'productores' | 'asegurados' | 'bienes' | 'polizas' | 'endosos' | 'cuotas' | 'siniestros' | 'reclamos';
+
 interface ParsedCsv {
   headers: string[];
   rows: string[][];
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Encabezados admitidos por archivo: los mismos que genera la exportación
+// Columnas admitidas por archivo (las mismas que genera la exportación) y qué acepta cada una
 // ─────────────────────────────────────────────────────────────────────────────
 
-const COLUMNAS = {
+const COLUMNAS: Record<Entidad, { requeridas: Record<string, Control>; opcionales: Record<string, Control> }> = {
   companias: {
-    requeridas: ['nombre'],
-    opcionales: ['id', 'periodo_gracia_dias', 'periodicidad_refacturacion', 'mecanismo_notificacion'],
+    requeridas: { nombre: texto(200) },
+    opcionales: {
+      id: uuid,
+      periodo_gracia_dias: entero(0, 999),
+      periodicidad_refacturacion: opcion(PeriodicidadRefacturacion),
+      mecanismo_notificacion: texto(200),
+    },
   },
   productores: {
-    requeridas: ['nombre', 'dni_cuil'],
-    opcionales: ['id', 'telefono', 'email', 'fecha_incorporacion', 'companias_opera', 'estado'],
+    requeridas: { nombre: texto(200), dni_cuil: texto(20) },
+    opcionales: {
+      id: uuid,
+      telefono: texto(30),
+      email: texto(200),
+      fecha_incorporacion: fecha,
+      companias_opera: texto(),
+      estado: opcion(EstadoProductor),
+    },
   },
   asegurados: {
-    requeridas: ['nombre', 'dni_cuil', 'productor_dni_cuil'],
-    opcionales: ['id', 'fecha_nacimiento', 'direccion', 'codigo_postal', 'telefono', 'email'],
+    requeridas: { nombre: texto(200), dni_cuil: texto(20), productor_dni_cuil: texto() },
+    opcionales: {
+      id: uuid,
+      fecha_nacimiento: fechaNoFutura,
+      direccion: texto(300),
+      codigo_postal: texto(10),
+      telefono: texto(30),
+      email: texto(200),
+    },
   },
   bienes: {
-    requeridas: ['tipo', 'asegurado_dni_cuil'],
-    opcionales: ['id', 'suma_asegurada', 'patente', 'marca', 'modelo', 'version', 'anio_fabricacion', 'uso', 'tiene_gnc', 'accesorios_declarados'],
+    requeridas: { tipo: opcion(TipoBien), asegurado_dni_cuil: texto() },
+    opcionales: {
+      id: uuid,
+      suma_asegurada: importe,
+      patente: texto(20),
+      marca: texto(100),
+      modelo: texto(100),
+      version: texto(200),
+      anio_fabricacion: entero(1900, new Date().getFullYear() + 1),
+      uso: opcion(UsoVehiculo),
+      tiene_gnc: opcion({ si: 'true', no: 'false' }),
+      accesorios_declarados: texto(),
+    },
   },
   polizas: {
-    requeridas: ['numero_poliza', 'vigencia_inicio', 'vigencia_fin', 'importe_cuota_vigente', 'asegurado_dni_cuil', 'productor_dni_cuil', 'compania_nombre'],
-    opcionales: ['id', 'modalidad_pago', 'estado', 'periodicidad_refacturacion', 'bien_patente', 'bien_id'],
+    requeridas: {
+      numero_poliza: texto(100),
+      vigencia_inicio: fecha,
+      vigencia_fin: fecha,
+      importe_cuota_vigente: importe,
+      asegurado_dni_cuil: texto(),
+      productor_dni_cuil: texto(),
+      compania_nombre: texto(),
+    },
+    opcionales: {
+      id: uuid,
+      modalidad_pago: texto(100),
+      estado: opcion(EstadoPoliza),
+      periodicidad_refacturacion: opcion(PeriodicidadRefacturacion),
+      bien_patente: texto(),
+      bien_id: uuid,
+    },
   },
   endosos: {
-    requeridas: ['numero_endoso', 'tipo_modificacion', 'fecha_emision', 'poliza_numero'],
-    opcionales: ['id', 'importe_actualizado', 'suma_asegurada_actualizada'],
+    requeridas: { numero_endoso: texto(100), tipo_modificacion: texto(200), fecha_emision: fecha, poliza_numero: texto() },
+    opcionales: { id: uuid, importe_actualizado: importe, suma_asegurada_actualizada: importe },
   },
   cuotas: {
-    requeridas: ['numero_cuota', 'importe', 'fecha_vencimiento', 'poliza_numero'],
-    opcionales: ['id', 'estado', 'fecha_pago_efectivo', 'medio_pago'],
+    requeridas: { numero_cuota: entero(1, 999), importe, fecha_vencimiento: fecha, poliza_numero: texto() },
+    opcionales: { id: uuid, estado: opcion(EstadoCuota), fecha_pago_efectivo: fecha, medio_pago: texto(100) },
   },
   siniestros: {
-    requeridas: ['tipo', 'fecha_ocurrencia', 'asegurado_dni_cuil', 'productor_dni_cuil', 'compania_nombre'],
-    opcionales: ['id', 'hora_ocurrencia', 'lugar_ocurrencia', 'relato', 'datos_terceros', 'zonas_afectadas', 'estado', 'numero_denuncia_compania', 'bien_patente', 'bien_id'],
+    requeridas: {
+      tipo: opcion(TipoSiniestro),
+      fecha_ocurrencia: fechaNoFutura,
+      asegurado_dni_cuil: texto(),
+      productor_dni_cuil: texto(),
+      compania_nombre: texto(),
+    },
+    opcionales: {
+      id: uuid,
+      hora_ocurrencia: hora,
+      lugar_ocurrencia: texto(500),
+      relato: texto(),
+      datos_terceros: texto(),
+      zonas_afectadas: texto(),
+      estado: opcion(EstadoSiniestro),
+      numero_denuncia_compania: texto(100),
+      bien_patente: texto(),
+      bien_id: uuid,
+    },
   },
   reclamos: {
-    requeridas: ['tipo', 'fecha_apertura', 'asegurado_dni_cuil', 'productor_dni_cuil'],
-    opcionales: ['id', 'descripcion', 'estado', 'compania_nombre'],
+    requeridas: { tipo: opcion(TipoReclamo), fecha_apertura: fechaNoFutura, asegurado_dni_cuil: texto(), productor_dni_cuil: texto() },
+    opcionales: { id: uuid, descripcion: texto(), estado: opcion(EstadoReclamo), compania_nombre: texto() },
   },
 };
 
-/** Rechaza el archivo entero, antes de guardar nada, si sus columnas no son las de la entidad. */
-function validarEncabezados(headers: string[], entidad: keyof typeof COLUMNAS): void {
+/** Qué está mal en la fila, o null si se puede guardar. */
+function validarFila(row: string[], m: Record<string, number>, entidad: Entidad): string | null {
   const { requeridas, opcionales } = COLUMNAS[entidad];
+  const problemas: string[] = [];
+  for (const [columna, controlar] of Object.entries({ ...requeridas, ...opcionales })) {
+    const valor = col(row, m, columna);
+    const problema = valor ? controlar(valor) : columna in requeridas && 'es obligatorio';
+    if (problema) problemas.push(`${columna} ${problema}`);
+  }
+  return problemas.length ? problemas.join('. ') : null;
+}
+
+/** Rechaza el archivo entero, antes de guardar nada, si sus columnas no son las de la entidad. */
+function validarEncabezados(headers: string[], entidad: Entidad): void {
+  const requeridas = Object.keys(COLUMNAS[entidad].requeridas);
+  const opcionales = Object.keys(COLUMNAS[entidad].opcionales);
   // Excel en español separa con punto y coma: toda la fila queda en una sola celda
   if (headers.length === 1 && headers[0].includes(';')) {
     throw new BadRequestException('Las columnas del archivo tienen que estar separadas por comas, no por punto y coma.');
@@ -107,7 +186,7 @@ function validarEncabezados(headers: string[], entidad: keyof typeof COLUMNAS): 
 // Parser RFC 4180
 // ─────────────────────────────────────────────────────────────────────────────
 
-function parseCsv(buffer: Buffer, entidad: keyof typeof COLUMNAS): ParsedCsv {
+function parseCsv(buffer: Buffer, entidad: Entidad): ParsedCsv {
   // Strip UTF-8 BOM si existe
   let raw = buffer.toString('utf-8');
   if (raw.charCodeAt(0) === 0xfeff) raw = raw.slice(1);
@@ -280,11 +359,10 @@ export class ImportService {
     for (let i = 0; i < rows.length; i++) {
       const rowNum = i + 2; // 1-based, +1 for header
       const row = rows[i];
+      const problema = validarFila(row, m, 'companias');
+      if (problema) { result.errors.push({ row: rowNum, message: problema }); continue; }
+
       const nombre = col(row, m, 'nombre');
-      if (!nombre) {
-        result.errors.push({ row: rowNum, message: 'Campo "nombre" requerido' });
-        continue;
-      }
       const existing = await this.companiaRepo.findOne({ where: { nombre } });
       if (existing) { result.skipped++; continue; }
 
@@ -318,12 +396,11 @@ export class ImportService {
     for (let i = 0; i < rows.length; i++) {
       const rowNum = i + 2;
       const row = rows[i];
+      const problema = validarFila(row, m, 'productores');
+      if (problema) { result.errors.push({ row: rowNum, message: problema }); continue; }
+
       const dniCuil = col(row, m, 'dni_cuil');
       const nombre = col(row, m, 'nombre');
-      if (!dniCuil || !nombre) {
-        result.errors.push({ row: rowNum, message: 'Campos "nombre" y "dni_cuil" requeridos' });
-        continue;
-      }
       const existing = await this.productorRepo.findOne({ where: { dniCuil } });
       if (existing) { result.skipped++; continue; }
 
@@ -353,13 +430,12 @@ export class ImportService {
     for (let i = 0; i < rows.length; i++) {
       const rowNum = i + 2;
       const row = rows[i];
+      const problema = validarFila(row, m, 'asegurados');
+      if (problema) { result.errors.push({ row: rowNum, message: problema }); continue; }
+
       const dniCuil = col(row, m, 'dni_cuil');
       const nombre = col(row, m, 'nombre');
       const productorDni = col(row, m, 'productor_dni_cuil');
-      if (!dniCuil || !nombre) {
-        result.errors.push({ row: rowNum, message: 'Campos "nombre" y "dni_cuil" requeridos' });
-        continue;
-      }
       const existing = await this.aseguradoRepo.findOne({ where: { dniCuil } });
       if (existing) { result.skipped++; continue; }
 
@@ -396,14 +472,13 @@ export class ImportService {
     for (let i = 0; i < rows.length; i++) {
       const rowNum = i + 2;
       const row = rows[i];
+      const problema = validarFila(row, m, 'bienes');
+      if (problema) { result.errors.push({ row: rowNum, message: problema }); continue; }
+
       const idVal = col(row, m, 'id');
       const tipoVal = col(row, m, 'tipo');
       const aseguradoDni = col(row, m, 'asegurado_dni_cuil');
 
-      if (!tipoVal || !aseguradoDni) {
-        result.errors.push({ row: rowNum, message: 'Campos "tipo" y "asegurado_dni_cuil" requeridos' });
-        continue;
-      }
 
       // Los bienes no tienen una clave única de negocio clara aparte del UUID.
       // Si el CSV incluye el id original, usarlo para detectar duplicado.
@@ -447,6 +522,9 @@ export class ImportService {
     for (let i = 0; i < rows.length; i++) {
       const rowNum = i + 2;
       const row = rows[i];
+      const problema = validarFila(row, m, 'polizas');
+      if (problema) { result.errors.push({ row: rowNum, message: problema }); continue; }
+
       const numeroPoliza = col(row, m, 'numero_poliza');
       const aseguradoDni = col(row, m, 'asegurado_dni_cuil');
       const productorDni = col(row, m, 'productor_dni_cuil');
@@ -454,10 +532,6 @@ export class ImportService {
       const bienPatente = col(row, m, 'bien_patente');
       const bienId = col(row, m, 'bien_id');
 
-      if (!numeroPoliza || !aseguradoDni || !productorDni || !companiaNombre) {
-        result.errors.push({ row: rowNum, message: 'Campos numero_poliza, asegurado_dni_cuil, productor_dni_cuil y compania_nombre son requeridos' });
-        continue;
-      }
 
       const existing = await this.polizaRepo.findOne({ where: { numeroPoliza } });
       if (existing) { result.skipped++; continue; }
@@ -484,7 +558,7 @@ export class ImportService {
 
       const vigenciaInicio = col(row, m, 'vigencia_inicio');
       const vigenciaFin = col(row, m, 'vigencia_fin');
-      if (vigenciaInicio && vigenciaFin && new Date(vigenciaFin) <= new Date(vigenciaInicio)) {
+      if (new Date(vigenciaFin) <= new Date(vigenciaInicio)) {
         result.errors.push({ row: rowNum, message: 'vigencia_fin debe ser posterior a vigencia_inicio' });
         continue;
       }
@@ -494,9 +568,9 @@ export class ImportService {
 
       await this.polizaRepo.save(this.polizaRepo.create({
         numeroPoliza,
-        vigenciaInicio: vigenciaInicio ? new Date(vigenciaInicio) : new Date(),
-        vigenciaFin: vigenciaFin ? new Date(vigenciaFin) : new Date(),
-        importeCuotaVigente: importeVal ? Number(importeVal) : 0,
+        vigenciaInicio: new Date(vigenciaInicio),
+        vigenciaFin: new Date(vigenciaFin),
+        importeCuotaVigente: Number(importeVal),
         modalidadPago: nullableStr(col(row, m, 'modalidad_pago')),
         estado: (estadoVal as EstadoPoliza) || EstadoPoliza.ACTIVA,
         periodicidadRefacturacion: (periodicidad as PeriodicidadRefacturacion) || null,
@@ -520,14 +594,12 @@ export class ImportService {
     for (let i = 0; i < rows.length; i++) {
       const rowNum = i + 2;
       const row = rows[i];
+      const problema = validarFila(row, m, 'endosos');
+      if (problema) { result.errors.push({ row: rowNum, message: problema }); continue; }
+
       const idVal = col(row, m, 'id');
       const numeroEndoso = col(row, m, 'numero_endoso');
       const polizaNumero = col(row, m, 'poliza_numero');
-
-      if (!numeroEndoso || !polizaNumero) {
-        result.errors.push({ row: rowNum, message: 'Campos "numero_endoso" y "poliza_numero" requeridos' });
-        continue;
-      }
 
       if (idVal) {
         const existing = await this.endosoRepo.findOne({ where: { id: idVal } });
@@ -540,8 +612,8 @@ export class ImportService {
       const fechaEmision = col(row, m, 'fecha_emision');
       await guardarEndoso(this.endosoRepo.manager, this.endosoRepo.create({
         numeroEndoso,
-        tipoModificacion: col(row, m, 'tipo_modificacion') || 'Sin descripción',
-        fechaEmision: fechaEmision ? new Date(fechaEmision) : new Date(),
+        tipoModificacion: col(row, m, 'tipo_modificacion'),
+        fechaEmision: new Date(fechaEmision),
         importeActualizado: nullableNum(col(row, m, 'importe_actualizado')),
         sumaAseguradaActualizada: nullableNum(col(row, m, 'suma_asegurada_actualizada')),
         poliza,
@@ -561,14 +633,12 @@ export class ImportService {
     for (let i = 0; i < rows.length; i++) {
       const rowNum = i + 2;
       const row = rows[i];
+      const problema = validarFila(row, m, 'cuotas');
+      if (problema) { result.errors.push({ row: rowNum, message: problema }); continue; }
+
       const idVal = col(row, m, 'id');
       const polizaNumero = col(row, m, 'poliza_numero');
       const numeroCuotaStr = col(row, m, 'numero_cuota');
-
-      if (!polizaNumero || !numeroCuotaStr) {
-        result.errors.push({ row: rowNum, message: 'Campos "poliza_numero" y "numero_cuota" requeridos' });
-        continue;
-      }
 
       if (idVal) {
         const existing = await this.cuotaRepo.findOne({ where: { id: idVal } });
@@ -582,16 +652,22 @@ export class ImportService {
       const estadoVal = col(row, m, 'estado');
       const importeVal = col(row, m, 'importe');
 
-      await this.cuotaRepo.save(this.cuotaRepo.create({
+      const cuota = this.cuotaRepo.create({
         numeroCuota: parseInt(numeroCuotaStr, 10),
-        importe: importeVal ? Number(importeVal) : 0,
-        fechaVencimiento: fechaVencimiento ? new Date(fechaVencimiento) : new Date(),
+        importe: Number(importeVal),
+        fechaVencimiento: new Date(fechaVencimiento),
         estado: (estadoVal as EstadoCuota) || EstadoCuota.PENDIENTE,
         fechaPagoEfectivo: nullableDate(col(row, m, 'fecha_pago_efectivo')),
         medioPago: nullableStr(col(row, m, 'medio_pago')),
         poliza,
-      }));
-      result.inserted++;
+      });
+      try {
+        await guardarCuota(this.cuotaRepo.manager, cuota);
+        result.inserted++;
+      } catch (err) {
+        if (!(err instanceof ConflictException)) throw err;
+        result.skipped++; // la póliza ya la tiene
+      }
     }
     return result;
   }
@@ -606,6 +682,9 @@ export class ImportService {
     for (let i = 0; i < rows.length; i++) {
       const rowNum = i + 2;
       const row = rows[i];
+      const problema = validarFila(row, m, 'siniestros');
+      if (problema) { result.errors.push({ row: rowNum, message: problema }); continue; }
+
       const idVal = col(row, m, 'id');
       const tipoVal = col(row, m, 'tipo');
       const aseguradoDni = col(row, m, 'asegurado_dni_cuil');
@@ -613,11 +692,6 @@ export class ImportService {
       const companiaNombre = col(row, m, 'compania_nombre');
       const bienPatente = col(row, m, 'bien_patente');
       const bienId = col(row, m, 'bien_id');
-
-      if (!tipoVal || !aseguradoDni || !productorDni || !companiaNombre) {
-        result.errors.push({ row: rowNum, message: 'Campos tipo, asegurado_dni_cuil, productor_dni_cuil y compania_nombre son requeridos' });
-        continue;
-      }
 
       if (idVal) {
         const existing = await this.siniestroRepo.findOne({ where: { id: idVal } });
@@ -644,7 +718,7 @@ export class ImportService {
 
       await this.siniestroRepo.save(this.siniestroRepo.create({
         tipo: tipoVal as TipoSiniestro,
-        fechaOcurrencia: fechaOcurrencia ? new Date(fechaOcurrencia) : new Date(),
+        fechaOcurrencia: new Date(fechaOcurrencia),
         horaOcurrencia: nullableStr(col(row, m, 'hora_ocurrencia')),
         lugarOcurrencia: nullableStr(col(row, m, 'lugar_ocurrencia')),
         relato: nullableStr(col(row, m, 'relato')),
@@ -672,15 +746,13 @@ export class ImportService {
     for (let i = 0; i < rows.length; i++) {
       const rowNum = i + 2;
       const row = rows[i];
+      const problema = validarFila(row, m, 'reclamos');
+      if (problema) { result.errors.push({ row: rowNum, message: problema }); continue; }
+
       const idVal = col(row, m, 'id');
       const tipoVal = col(row, m, 'tipo');
       const aseguradoDni = col(row, m, 'asegurado_dni_cuil');
       const productorDni = col(row, m, 'productor_dni_cuil');
-
-      if (!tipoVal || !aseguradoDni || !productorDni) {
-        result.errors.push({ row: rowNum, message: 'Campos tipo, asegurado_dni_cuil y productor_dni_cuil son requeridos' });
-        continue;
-      }
 
       if (idVal) {
         const existing = await this.reclamoRepo.findOne({ where: { id: idVal } });
@@ -707,7 +779,7 @@ export class ImportService {
         tipo: tipoVal as TipoReclamo,
         descripcion: nullableStr(col(row, m, 'descripcion')),
         estado: (estadoVal as EstadoReclamo) || EstadoReclamo.ABIERTO,
-        fechaApertura: fechaApertura ? new Date(fechaApertura) : new Date(),
+        fechaApertura: new Date(fechaApertura),
         asegurado,
         productor,
         compania,

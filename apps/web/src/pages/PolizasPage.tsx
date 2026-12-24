@@ -64,7 +64,7 @@ type RenovarValues = z.infer<typeof renovarSchema>;
 
 /* ── Schema cuota ────────────────────────────────────────── */
 const cuotaSchema = z.object({
-  numeroCuota: numeroRequerido(1),
+  numeroCuota: numeroRequerido(1, 999),
   importe: numeroRequerido(),
   fechaVencimiento: z.string().min(1, 'Requerido'),
 });
@@ -116,7 +116,7 @@ function PolizaForm({ onClose }: { onClose: () => void }) {
           <form onSubmit={handleSubmit((v) => mutation.mutate(v))} noValidate>
             <div className="grid gap-4 sm:grid-cols-2">
               <Campo label="Número de póliza *" error={errors.numeroPoliza?.message} full>
-                <input className={cn(cls.input, errors.numeroPoliza && cls.inputError)} {...register('numeroPoliza')} />
+                <input className={cn(cls.input, errors.numeroPoliza && cls.inputError)} maxLength={100} {...register('numeroPoliza')} />
               </Campo>
 
               <Campo label="Vigencia inicio *" error={errors.vigenciaInicio?.message}>
@@ -130,7 +130,7 @@ function PolizaForm({ onClose }: { onClose: () => void }) {
                 <input type="number" className={cn(cls.input, errors.importeCuotaVigente && cls.inputError)} {...register('importeCuotaVigente')} />
               </Campo>
               <Campo label="Modalidad de pago">
-                <input className={cls.input} placeholder="débito automático, efectivo..." {...register('modalidadPago')} />
+                <input className={cls.input} placeholder="débito automático, efectivo..." maxLength={100} {...register('modalidadPago')} />
               </Campo>
 
               <Campo label="Periodicidad de refacturación">
@@ -232,18 +232,18 @@ function EndosoForm({ polizaId, onClose, onSinPdf }: {
           <form onSubmit={handleSubmit((v) => { if (!problemaPdf) mutation.mutate(v); })} noValidate>
             <div className="grid gap-4 sm:grid-cols-2">
               <Campo label="Número de endoso *" error={errors.numeroEndoso?.message}>
-                <input className={cn(cls.input, errors.numeroEndoso && cls.inputError)} {...register('numeroEndoso')} />
+                <input className={cn(cls.input, errors.numeroEndoso && cls.inputError)} maxLength={100} {...register('numeroEndoso')} />
               </Campo>
               <Campo label="Fecha de emisión *" error={errors.fechaEmision?.message}>
                 <input type="date" className={cls.input} {...register('fechaEmision')} />
               </Campo>
               <Campo label="Tipo de modificación *" error={errors.tipoModificacion?.message} full>
-                <input className={cn(cls.input, errors.tipoModificacion && cls.inputError)} {...register('tipoModificacion')} />
+                <input className={cn(cls.input, errors.tipoModificacion && cls.inputError)} maxLength={200} {...register('tipoModificacion')} />
               </Campo>
-              <Campo label="Nuevo importe de cuota">
+              <Campo label="Nuevo importe de cuota" error={errors.importeActualizado?.message}>
                 <input type="number" className={cls.input} {...register('importeActualizado')} />
               </Campo>
-              <Campo label="Nueva suma asegurada">
+              <Campo label="Nueva suma asegurada" error={errors.sumaAseguradaActualizada?.message}>
                 <input type="number" className={cls.input} {...register('sumaAseguradaActualizada')} />
               </Campo>
               <Campo label="PDF del endoso" error={problemaPdf ?? undefined} full>
@@ -304,7 +304,7 @@ function RenovarForm({ poliza, onClose }: { poliza: Poliza; onClose: () => void 
             <input type="date" className={cn(cls.input, errors.fechaEmision && cls.inputError)} {...register('fechaEmision')} />
           </Campo>
           <Campo label="Número de endoso *" error={errors.numeroEndoso?.message} full>
-            <input className={cn(cls.input, errors.numeroEndoso && cls.inputError)} {...register('numeroEndoso')} />
+            <input className={cn(cls.input, errors.numeroEndoso && cls.inputError)} maxLength={100} {...register('numeroEndoso')} />
           </Campo>
           <Campo label="Nuevo importe de cuota" error={errors.importeActualizado?.message}>
             <input type="number" placeholder={String(Number(poliza.importeCuotaVigente))} className={cls.input} {...register('importeActualizado')} />

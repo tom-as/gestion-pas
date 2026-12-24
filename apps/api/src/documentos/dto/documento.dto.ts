@@ -1,12 +1,7 @@
-import {
-  IsEnum,
-  IsOptional,
-  IsString,
-  IsUrl,
-  IsUUID,
-} from 'class-validator';
+import { IsEnum, IsOptional, IsUUID, IsUrl, MaxLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { EntidadDocumento, TipoDocumento } from '@gestion-pas/types';
+import { Texto } from '../../common/validaciones';
 
 export class CreateDocumentoDto {
   @ApiProperty({ enum: TipoDocumento })
@@ -23,10 +18,11 @@ export class CreateDocumentoDto {
 
   @ApiProperty({ example: 'https://storage.example.com/docs/poliza-001.pdf' })
   @IsUrl()
+  @MaxLength(1000, { message: '$property no puede superar los $constraint1 caracteres' })
   archivoUrl: string;
 
   @ApiPropertyOptional({ example: 'Póliza emitida en renovación anual 2024' })
-  @IsString()
+  @Texto(300)
   @IsOptional()
   tramiteContexto?: string;
 }
@@ -46,7 +42,7 @@ export class UploadDocumentoDto {
   entidadId: string;
 
   @ApiPropertyOptional({ example: 'Fotos del frente del vehículo' })
-  @IsString()
+  @Texto(300)
   @IsOptional()
   tramiteContexto?: string;
 }

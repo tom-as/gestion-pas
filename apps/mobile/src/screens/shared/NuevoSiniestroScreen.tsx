@@ -9,13 +9,14 @@ import { mensajeError } from '../../lib/errores';
 import { descripcionBien, etiqueta } from '../../lib/etiquetas';
 import { useBienes, useCartera } from '../../hooks/useCartera';
 import { CampoChips, CampoFecha, CampoSelector, CampoTexto } from '../../components/CamposControlados';
+import { hoyISO } from '../../lib/fechas';
 import { esFechaValida } from '../../components/Formulario';
 import LoadingState from '../../components/LoadingState';
 import PantallaFormulario from '../../components/PantallaFormulario';
 
 const schema = z.object({
   tipo: z.nativeEnum(TipoSiniestro),
-  fechaOcurrencia: z.string().min(1, 'Requerido').refine(esFechaValida, 'Fecha inválida'),
+  fechaOcurrencia: z.string().min(1, 'Requerido').refine(esFechaValida, 'Fecha inválida').refine((f) => f <= hoyISO(), 'No puede ser una fecha futura'),
   horaOcurrencia: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Hora inválida, por ejemplo 14:30').optional().or(z.literal('')),
   lugarOcurrencia: z.string().optional(),
   relato: z.string().optional(),
@@ -74,10 +75,10 @@ export default function NuevoSiniestroScreen({ navigation }: any) {
       <CampoSelector control={control} name="companiaId" label="Compañía *" titulo="Compañía" opciones={companias} />
       <CampoFecha control={control} name="fechaOcurrencia" label="Fecha de ocurrencia *" />
       <CampoTexto control={control} name="horaOcurrencia" label="Hora" placeholder="14:30" keyboardType="numbers-and-punctuation" maxLength={5} />
-      <CampoTexto control={control} name="lugarOcurrencia" label="Lugar" />
+      <CampoTexto control={control} name="lugarOcurrencia" label="Lugar" maxLength={500} />
       <CampoTexto control={control} name="relato" label="Relato" multiline placeholder="Contá cómo ocurrió" />
       <CampoTexto control={control} name="datosTerceros" label="Datos de terceros" multiline placeholder="Otro conductor, testigos" />
-      <CampoTexto control={control} name="numeroDenunciaCompania" label="Número de denuncia en la compañía" autoCapitalize="characters" autoCorrect={false} />
+      <CampoTexto control={control} name="numeroDenunciaCompania" label="Número de denuncia en la compañía" autoCapitalize="characters" autoCorrect={false} maxLength={100} />
     </PantallaFormulario>
   );
 }
