@@ -1,7 +1,7 @@
 import { hoyISO } from '../common/fechas';
 import { IMPORTE_MAXIMO } from '../common/validaciones';
 
-/** Recibe una celda con contenido y devuelve qué tiene mal, o null si sirve */
+// devuelve el error de la celda o null si esta bien
 export type Control = (valor: string) => string | null;
 
 export const texto = (maximo = Infinity): Control => (v) =>
@@ -20,7 +20,7 @@ export const importe: Control = (v) => {
 
 export const fecha: Control = (v) => {
   const d = new Date(`${v}T00:00:00Z`);
-  // La vuelta a texto descarta los días que no existen, como 2026-02-31
+  // para descartar fechas que no existen, tipo 31/02
   const existe = /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(d.getTime()) && d.toISOString().startsWith(v);
   return existe ? null : `"${v}" no es una fecha válida, el formato es AAAA-MM-DD`;
 };

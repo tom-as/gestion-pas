@@ -23,9 +23,8 @@ export class BienAsegurado {
   @Column({ type: 'numeric', precision: 14, scale: 2, nullable: true })
   sumaAsegurada: number | null;
 
-  // ── Atributos ramo automotor ──────────────────────────────────────
+  // datos del vehiculo
 
-  /** Patente — identificador primario del vehículo, permite consultar versión exacta */
   @Column({ type: 'varchar', length: 20, nullable: true })
   patente: string | null;
 
@@ -44,11 +43,9 @@ export class BienAsegurado {
   @Column({ type: 'enum', enum: UsoVehiculo, nullable: true })
   uso: UsoVehiculo | null;
 
-  /** GNC instalado — impacta en la prima mensual */
   @Column({ type: 'boolean', nullable: true })
   tieneGnc: boolean | null;
 
-  /** Descripción textual de accesorios no originales declarados */
   @Column({ type: 'text', nullable: true })
   accesoriosDeclarados: string | null;
 
@@ -62,7 +59,6 @@ export class BienAsegurado {
   @OneToMany(() => Siniestro, (s) => s.bien)
   siniestros: Siniestro[];
 
-  /** Documentos vinculados (ej: facturas de accesorios) */
   @OneToMany(() => Documento, (d) => d.bienAsegurado)
   documentos: Documento[];
 }

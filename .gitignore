@@ -14,5 +14,5 @@ coverage/
 .bob/
 .npmrc-tmp
 archivos/
-# Archivos subidos por los usuarios (fotos y documentos)
+# archivos subidos
 apps/api/uploads/

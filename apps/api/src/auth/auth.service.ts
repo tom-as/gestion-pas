@@ -25,17 +25,13 @@ export interface TokenResponse {
   perfil: string;
   id: string;
   nombre: string;
-  /** Poblado solo cuando perfil === ASEGURADO */
   aseguradoId: string | null;
-  /** Poblado solo cuando perfil === ORGANIZADOR */
   organizadorId: string | null;
-  /** Poblado solo cuando perfil === PRODUCTOR */
   productorId: string | null;
 }
 
-/** Lo que se muestra de un usuario: nunca la contraseña, ni siquiera cifrada */
+// nunca devolver la contraseña
 export type UsuarioResumen = Pick<Usuario, 'id' | 'identificadorAcceso' | 'perfil' | 'estado' | 'ultimaSesion'> & {
-  /** Productor, asegurado u organizador al que pertenece */
   entidadId: string | null;
 };
 
@@ -63,7 +59,6 @@ export class AuthService {
   ) {}
 
   async login(dto: LoginDto): Promise<TokenResponse> {
-    // Carga todas las relaciones necesarias en una única query
     const user = await this.usuarioRepo.findOne({
       where: { identificadorAcceso: dto.identificadorAcceso },
       relations: ['asegurado', 'organizador', 'productor'],
@@ -76,7 +71,7 @@ export class AuthService {
       throw new UnauthorizedException('Usuario inactivo');
     }
 
-    // Actualizar última sesión (fire-and-forget — no bloquea la respuesta)
+    // guarda la ultima sesion, no hace falta esperarlo
     void this.usuarioRepo.update(user.id, { ultimaSesion: new Date() });
 
     const payload: JwtPayload = { sub: user.id, role: user.perfil };
@@ -98,7 +93,6 @@ export class AuthService {
   }
 
   async createUsuario(dto: CreateUsuarioDto, creador: Usuario): Promise<UsuarioResumen> {
-    // Solo el organizador puede crear usuarios
     if (creador.perfil !== UserRole.ORGANIZADOR) {
       throw new ForbiddenException('Solo los organizadores pueden crear usuarios');
     }
@@ -121,7 +115,6 @@ export class AuthService {
     return resumen(await this.usuarioRepo.save(usuario));
   }
 
-  /** Usuarios de productores y asegurados, o solo el de una entidad */
   async findUsuarios(entidadId?: string): Promise<UsuarioResumen[]> {
     const usuarios = await this.usuarioRepo.find({
       where: entidadId
@@ -147,7 +140,7 @@ export class AuthService {
   }
 
   async cambiarContrasena({ actual, nueva }: CambiarContrasenaDto, usuario: Usuario): Promise<void> {
-    // 400 y no 401: la sesión es válida, las apps cierran la sesión ante un 401
+    // va 400 porque con un 401 las apps cierran la sesion
     if (!(await this.contrasenaCorrecta(usuario.id, actual))) {
       throw new BadRequestException('La contraseña actual no es correcta');
     }
@@ -164,8 +157,6 @@ export class AuthService {
     }
     await this.guardarContrasena(id, nueva);
   }
-
-  // ── helpers ────────────────────────────────────────────────────────
 
   private async findUsuario(id: string): Promise<Usuario> {
     const usuario = await this.usuarioRepo.findOne({ where: { id }, relations: ['productor', 'asegurado'] });

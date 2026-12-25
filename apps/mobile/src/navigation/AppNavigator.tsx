@@ -31,7 +31,7 @@ function tabIcon(name: IoniconsName) {
   return ({ color }: { color: string }) => <Ionicons name={name} size={22} color={color} />;
 }
 
-/** Tabs for asegurado role: Mis Pólizas / Mis Siniestros / Mis Reclamos / Más */
+// pestañas del asegurado
 function AseguradoTabs() {
   return (
     <Tab.Navigator screenOptions={OPCIONES}>
@@ -59,7 +59,7 @@ function AseguradoTabs() {
   );
 }
 
-/** Tabs for productor role */
+// pestañas del productor
 function ProductorTabs() {
   return (
     <Tab.Navigator screenOptions={OPCIONES}>
@@ -92,7 +92,7 @@ function ProductorTabs() {
   );
 }
 
-/** Tabs for organizador role — 5 tabs: Inicio / Asegurados / Pólizas / Siniestros / Más */
+// pestañas del organizador
 function OrganizadorTabs() {
   return (
     <Tab.Navigator screenOptions={OPCIONES}>

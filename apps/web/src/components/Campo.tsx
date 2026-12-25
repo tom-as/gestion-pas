@@ -3,12 +3,12 @@ import { cn, cls } from '@/lib/cn';
 interface CampoProps {
   label: string;
   error?: string;
-  /** Ocupa las dos columnas de la grilla del formulario */
+  // ocupa las dos columnas
   full?: boolean;
   children: React.ReactNode;
 }
 
-/** Campo de formulario: rótulo asociado al control y mensaje de error */
+// label + input + error
 export function Campo({ label, error, full, children }: CampoProps) {
   return (
     <label className={cn('block min-w-0', full && 'sm:col-span-2')}>
@@ -26,7 +26,6 @@ interface PieProps {
   texto?: string;
 }
 
-/** Cierre de un formulario: error del servidor y botones */
 export function PieFormulario({ onClose, guardando, error, texto = 'Guardar' }: PieProps) {
   return (
     <>

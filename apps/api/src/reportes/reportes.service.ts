@@ -41,7 +41,7 @@ export class ReportesService {
     private readonly productorRepo: Repository<Productor>,
   ) {}
 
-  /** R1 — Cartera de asegurados con productor asignado */
+  // R1 cartera de asegurados
   async carteraAsegurados(usuario: Usuario) {
     const asegurados = await this.aseguradoRepo.find({
       relations: ['productor'],
@@ -67,13 +67,12 @@ export class ReportesService {
     };
   }
 
-  /** R2 — Cuotas con vencimiento en los próximos N días (solo pendientes) */
+  // R2 vencimientos proximos
   async vencimientosProximos(dias: number, usuario: Usuario) {
-    // Usar strings ISO para columnas `date` de PG (sin componente horario)
     const hoyStr = hoyISO();
     const limiteStr = hoyMasDiasISO(dias);
 
-    // Primero marcar pólizas vencidas para que sus cuotas no aparezcan
+    // primero suspender las vencidas asi no aparecen
     await actualizarVencidos(this.polizaRepo.manager);
 
     const cuotas = await this.cuotaRepo.find({
@@ -109,7 +108,7 @@ export class ReportesService {
     };
   }
 
-  /** R3 — Siniestros agrupados por estado */
+  // R3 siniestros por estado
   async siniestros(estado: EstadoSiniestro | undefined, usuario: Usuario) {
     const where = estado ? { estado } : {};
     const todos = await this.siniestroRepo.find({
@@ -130,7 +129,7 @@ export class ReportesService {
     return { total: lista.length, porEstado, siniestros: lista };
   }
 
-  /** R4 — Reclamos con filtros por estado / tipo / compañía */
+  // R4 reclamos filtrados
   async reclamos(
     estado: EstadoReclamo | undefined,
     tipo: TipoReclamo | undefined,
@@ -160,16 +159,14 @@ export class ReportesService {
     return { total: lista.length, porEstado, reclamos: lista };
   }
 
-  /** R5 — Pólizas por estado / próximas a vencer */
+  // R5 polizas por estado
   async polizas(estado: EstadoPoliza | undefined, vencenEnDias: number | undefined, usuario: Usuario) {
-    // Sincronizar estados antes de leer
     await actualizarVencidos(this.polizaRepo.manager);
 
     const where: Record<string, unknown> = {};
     if (estado) where['estado'] = estado;
 
     if (vencenEnDias !== undefined) {
-      // Strings ISO para columna `date` de PG
       const hoyStr = hoyISO();
       const limiteStr = hoyMasDiasISO(vencenEnDias);
       where['vigenciaFin'] = Between(hoyStr, limiteStr);
@@ -193,7 +190,7 @@ export class ReportesService {
     return { total: lista.length, porEstado, polizas: lista };
   }
 
-  /** R6 — Volumen mensual por productor (suma del importe de cuota vigente de sus pólizas activas) */
+  // R6 volumen mensual por productor
   async comisiones(usuario: Usuario) {
     const productores = await this.productorRepo.find({
       relations: ['polizas', 'polizas.compania'],
@@ -224,7 +221,7 @@ export class ReportesService {
     };
   }
 
-  /** R7 — Bienes con campos clave incompletos (calidad de datos) */
+  // R7 bienes con datos incompletos
   async datosIncompletos(usuario: Usuario) {
     const bienes = await this.bienRepo.find({
       relations: ['asegurado', 'asegurado.productor'],
@@ -255,7 +252,7 @@ export class ReportesService {
     };
   }
 
-  /** R8 — Datos cruzados para los gráficos */
+  // R8 graficos
   async graficos(usuario: Usuario) {
     await actualizarVencidos(this.polizaRepo.manager);
     const porProductor = usuario.perfil === UserRole.ORGANIZADOR;

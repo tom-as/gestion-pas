@@ -16,7 +16,6 @@ import { EnlaceCelda } from '@/components/Relacionados';
 import Ventana from '@/components/Ventana';
 import { cn, cls } from '@/lib/cn';
 
-/* ── Tipos ──────────────────────────────────────────────── */
 interface Productor {
   id: string; nombre: string; dniCuil: string;
   telefono: string | null; email: string | null;
@@ -29,7 +28,6 @@ const ESTADO_BADGE: Record<EstadoProductor, string> = {
   [EstadoProductor.INACTIVO]: cls.badgeGris,
 };
 
-/* ── Schema ──────────────────────────────────────────────── */
 const schema = z.object({
   nombre: z.string().min(2, 'Requerido'),
   dniCuil: z.string().min(7, 'Mínimo 7 caracteres'),
@@ -41,7 +39,6 @@ const schema = z.object({
 });
 type FormValues = z.infer<typeof schema>;
 
-/* ── Formulario modal ────────────────────────────────────── */
 function ProductorForm({ onClose, organizadorId }: { onClose: () => void; organizadorId: string }) {
   const qc = useQueryClient();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -91,7 +88,6 @@ function ProductorForm({ onClose, organizadorId }: { onClose: () => void; organi
   );
 }
 
-/* ── Página ──────────────────────────────────────────────── */
 export default function ProductoresPage() {
   const { user } = useAuth();
   const [showForm, setShowForm] = useState(false);

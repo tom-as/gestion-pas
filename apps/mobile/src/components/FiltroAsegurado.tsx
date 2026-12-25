@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Texto from './Texto';
 
-/** Aviso de que el listado muestra lo de un solo asegurado, con la salida */
+// aviso de que la lista esta filtrada
 export default function FiltroAsegurado({ nombre, onQuitar }: { nombre?: string; onQuitar: () => void }) {
   return (
     <View style={styles.fila}>

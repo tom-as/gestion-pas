@@ -1,4 +1,4 @@
-/** Colores, tipografía y medidas de la app. Son los mismos valores que usa la web. */
+// colores y medidas, iguales a la web
 
 export const colors = {
   fondo:       '#dfe1e3',
@@ -12,20 +12,17 @@ export const colors = {
   barraVacia:  '#b4babf',
   bordeCampo:  '#7f8890',
   senal:       '#e5401a',
-  /** Rojo para texto y fondos que necesitan atención */
   alerta:      '#a92c0f',
   sobreAlerta: '#ffffff',
   velo:        'rgba(21, 24, 27, 0.55)',
 } as const;
 
-/** Cada peso de Red Hat Display es una familia propia: en React Native no se usa fontWeight */
+// cada peso es una fuente distinta, no usar fontWeight
 export const fuente = {
   normal:  'RedHatDisplay_500Medium',
   negrita: 'RedHatDisplay_700Bold',
   black:   'RedHatDisplay_900Black',
 } as const;
 
-/** Margen lateral de todas las pantallas */
 export const MARGEN = 20;
-/** Alto mínimo de todo lo que se toca */
 export const TOQUE = 48;

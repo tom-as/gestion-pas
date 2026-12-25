@@ -1,10 +1,8 @@
-/* Tipografía: se carga en main.tsx con @fontsource */
 @import "tailwindcss";
 
 @theme {
   --font-sans: 'Red Hat Display', system-ui, sans-serif;
 
-  /* Utilidades de color: apuntan a las variables del tema activo */
   --color-ink: var(--ink);
   --color-mut: var(--mut);
   --color-linea: var(--linea);
@@ -14,7 +12,7 @@
   --color-alerta: var(--alerta);
 }
 
-/* ── Tema claro ─────────────────────────────────────────── */
+/* tema claro */
 :root {
   color-scheme: light;
   --fondo:        #dfe1e3;
@@ -33,11 +31,10 @@
   --velo:         rgba(21, 24, 27, .55);
   --sombra-panel: 0 24px 48px -24px rgba(21, 24, 27, .35);
 
-  /* Margen lateral de página; en pantallas muy anchas centra el contenido */
   --margen: max(clamp(20px, 3.5vw, 48px), calc((100vw - 1560px) / 2));
 }
 
-/* ── Tema oscuro ────────────────────────────────────────── */
+/* tema oscuro */
 html.dark {
   color-scheme: dark;
   --fondo:        #1b1f22;
@@ -57,7 +54,6 @@ html.dark {
   --sombra-panel: 0 24px 48px -24px rgba(0, 0, 0, .6);
 }
 
-/* ── Base ───────────────────────────────────────────────── */
 @layer base {
   html { background: var(--fondo); -webkit-text-size-adjust: 100%; }
   body {
@@ -80,18 +76,15 @@ html.dark {
   input[type='checkbox'], input[type='radio'] { accent-color: var(--senal); }
 }
 
-/* En una capa para que las utilidades de Tailwind puedan ajustar cada caso */
 @layer components {
-/* ── Estructura de página ───────────────────────────────── */
+/* paginas */
 .pagina { padding: 20px var(--margen) 56px; }
 
-/* Banda blanca de borde a borde dentro de .pagina */
 .banda {
   margin-inline: calc(var(--margen) * -1);
   padding: 36px var(--margen) 44px;
   background: var(--panel);
 }
-/* Si la banda cierra la página, llega hasta el pie */
 .pagina:has(.banda-final) { padding-bottom: 0; display: flex; flex-direction: column; flex: 1; }
 .pagina:has(.banda-final) > * { flex: 1; display: flex; flex-direction: column; }
 .banda-final { flex: 1; }
@@ -101,10 +94,9 @@ html.dark {
   border-radius: 16px;
   box-shadow: var(--sombra-panel);
 }
-/* Contenedor de tablas y bloques de contenido */
 .surface { background: var(--panel); border-radius: 16px; }
 
-/* ── Tipografía ─────────────────────────────────────────── */
+/* textos */
 .titulo {
   margin: 0;
   font-size: clamp(38px, 5.4vw, 72px);
@@ -123,7 +115,7 @@ html.dark {
 .enlace { font-weight: 700; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 .enlace:hover { color: var(--alerta); }
 
-/* ── Campos ─────────────────────────────────────────────── */
+/* campos */
 .campo {
   width: 100%;
   min-height: 48px;
@@ -139,7 +131,7 @@ html.dark {
 .campo[readonly], .campo:disabled { background: var(--suave); color: var(--mut); cursor: not-allowed; }
 .campo-error { border-color: var(--alerta); }
 
-/* ── Tablas ─────────────────────────────────────────────── */
+/* tablas */
 .tabla { width: 100%; border-collapse: collapse; }
 .tabla th {
   padding: 18px 20px 12px;
@@ -157,7 +149,7 @@ html.dark {
 .fila-activa { cursor: pointer; }
 .fila-activa:hover, .fila-activa:focus-visible { background: var(--suave); }
 
-/* En celular cada fila se apila: el primer dato como título y el resto debajo */
+/* en celular cada fila queda apilada */
 @media (max-width: 767px) {
   .tabla, .tabla tbody { display: block; }
   .tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -170,7 +162,7 @@ html.dark {
 }
 }
 
-/* ── Esqueletos de carga ────────────────────────────────── */
+/* carga */
 @keyframes latido { 50% { opacity: .45; } }
 .skeleton { background: var(--linea); border-radius: 6px; animation: latido 1.4s ease-in-out infinite; }
 

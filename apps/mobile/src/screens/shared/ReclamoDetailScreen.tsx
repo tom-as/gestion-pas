@@ -17,7 +17,7 @@ import LoadingState from '../../components/LoadingState';
 import Pantalla, { Banda, Bloque } from '../../components/Pantalla';
 import Texto from '../../components/Texto';
 
-/** Transiciones disponibles desde cada estado (mismas que en la web) */
+// a que estado puede pasar
 const ACCIONES: Partial<Record<EstadoReclamo, AccionEstado<EstadoReclamo>[]>> = {
   [EstadoReclamo.ABIERTO]: [
     { label: 'Tomar en gestión', estado: EstadoReclamo.EN_GESTION, variante: 'primario' },

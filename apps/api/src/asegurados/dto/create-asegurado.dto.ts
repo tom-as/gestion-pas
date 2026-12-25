@@ -8,7 +8,7 @@ export class CreateAseguradoDto {
   @Texto(200)
   nombre: string;
 
-  @ApiProperty({ example: '20123456789', description: 'DNI o CUIL — debe ser único en el sistema' })
+  @ApiProperty({ example: '20123456789', description: 'DNI o CUIL: debe ser único en el sistema' })
   @IsString()
   @Length(7, 20)
   dniCuil: string;

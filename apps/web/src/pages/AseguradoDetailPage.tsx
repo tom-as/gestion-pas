@@ -19,7 +19,6 @@ import { fechaNoFutura } from '@/lib/zod';
 import { useAuth } from '@/context/AuthContext';
 import { EstadoPoliza, UserRole } from '@gestion-pas/types';
 
-/* ── Tipos ──────────────────────────────────────────────── */
 interface Bien {
   id: string; tipo: string;
   patente?: string | null; marca?: string | null; modelo?: string | null;
@@ -43,7 +42,6 @@ interface Asegurado {
   polizas: Poliza[];
 }
 
-/* ── Schema edición ──────────────────────────────────────── */
 const editSchema = z.object({
   nombre:          z.string().min(2, 'Requerido'),
   fechaNacimiento: fechaNoFutura().optional(),
@@ -54,7 +52,6 @@ const editSchema = z.object({
 });
 type EditValues = z.infer<typeof editSchema>;
 
-/* ── Modal de edición ────────────────────────────────────── */
 function EditModal({ asegurado, onClose }: { asegurado: Asegurado; onClose: () => void }) {
   const qc = useQueryClient();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -113,9 +110,6 @@ function EditModal({ asegurado, onClose }: { asegurado: Asegurado; onClose: () =
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   PÁGINA PRINCIPAL
-══════════════════════════════════════════════════════════ */
 export default function AseguradoDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();

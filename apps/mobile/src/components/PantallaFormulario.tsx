@@ -5,7 +5,6 @@ import { Aviso } from './Formulario';
 import Pantalla, { Banda, Bloque } from './Pantalla';
 import Texto from './Texto';
 
-/** Pantalla de alta: título, campos sobre blanco, error del servidor y botón */
 export default function PantallaFormulario({ titulo, boton, error, enviando, onEnviar, children }: {
   titulo: string; boton: string; error: string | null; enviando: boolean; onEnviar: () => void; children: React.ReactNode;
 }) {

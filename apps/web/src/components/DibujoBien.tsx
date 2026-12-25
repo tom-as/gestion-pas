@@ -3,7 +3,7 @@ import { TipoBien } from '@gestion-pas/types';
 import { cn } from '@/lib/cn';
 import { ZONAS } from '@/lib/zonas';
 
-/* Contornos vistos desde arriba, con el frente a la izquierda (viewBox 30 20 850 380) */
+// dibujos vistos de arriba con el frente a la izquierda
 const AUTO = 'M70 210C70 140 95 106 170 97C260 85 620 83 740 92C812 98 838 132 840 210C838 288 812 322 740 328C620 337 260 335 170 323C95 314 70 280 70 210Z';
 const CAMIONETA = 'M72 210C72 128 92 100 160 95C280 86 690 86 812 92C836 94 842 104 842 124V296C842 316 836 326 812 328C690 334 280 334 160 325C92 320 72 292 72 210Z';
 const PARABRISAS = 'M288 128C258 164 258 256 288 292L358 270C344 236 344 184 358 150Z';
@@ -15,7 +15,6 @@ function esCamioneta(modelo?: string | null): boolean {
   return !!modelo && MODELOS_CAMIONETA.test(modelo);
 }
 
-/** Degradados y sombra que usan todos los dibujos. Se monta una sola vez, en AppLayout. */
 export function DefinicionesDibujo() {
   return (
     <svg aria-hidden="true" width="0" height="0" style={{ position: 'absolute' }}>
@@ -33,7 +32,7 @@ export function DefinicionesDibujo() {
   );
 }
 
-/* Ventanillas, espejo, faro y manijas de un costado; el otro es su reflejo */
+// un costado, el otro se espeja
 function Costado({ camioneta }: { camioneta: boolean }) {
   return (
     <>
@@ -144,16 +143,13 @@ function Caja() {
 interface Props {
   tipo: TipoBien;
   modelo?: string | null;
-  /** Vehículo sin marca ni modelo: solo el contorno punteado */
   sinDatos?: boolean;
-  /** Zonas dañadas a marcar sobre el vehículo */
   zonas?: string[];
-  /** Si está, las zonas se pueden tocar para marcarlas o desmarcarlas */
+  // para marcar las zonas al cargar el siniestro
   onZona?: (id: string) => void;
   className?: string;
 }
 
-/** Bien asegurado visto desde arriba. Es decorativo: el nombre siempre va escrito al lado. */
 export default function DibujoBien({ tipo, modelo, sinDatos = false, zonas = [], onZona, className }: Props) {
   const idRecorte = useId();
   const camioneta = esCamioneta(modelo);

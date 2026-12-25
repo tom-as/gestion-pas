@@ -6,7 +6,7 @@ function temaOscuroGuardado(): boolean {
   return localStorage.getItem(CLAVE) === 'oscuro';
 }
 
-/** Aplica el tema guardado antes del primer render (claro por defecto) */
+// se aplica antes de dibujar asi no parpadea
 export function aplicarTemaGuardado() {
   document.documentElement.classList.toggle('dark', temaOscuroGuardado());
 }

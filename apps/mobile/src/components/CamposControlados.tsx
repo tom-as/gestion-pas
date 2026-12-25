@@ -24,7 +24,6 @@ export function CampoFecha<T extends FieldValues>({ control, name, label }: Base
 }
 
 export function CampoSelector<T extends FieldValues>({ control, name, label, titulo, opciones, vacio, opcional, alElegir }: Base<T> & {
-  /** Título de la lista que se abre */
   titulo: string; opciones: Opcion[]; vacio?: string; opcional?: boolean; alElegir?: (id: string) => void;
 }) {
   return (

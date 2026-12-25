@@ -3,10 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import Enlace from './Enlace';
 import Texto from './Texto';
 
-/** Rótulo, valor y, si se puede abrir, a dónde lleva */
 export type Dato = [string, string | null | undefined, (() => void)?];
 
-/** Pares rótulo y valor, de a dos por renglón. Los vacíos se muestran con un guion. */
 export default function Datos({ items, columnas = 2 }: { items: Dato[]; columnas?: 1 | 2 }) {
   return (
     <View style={styles.grilla}>

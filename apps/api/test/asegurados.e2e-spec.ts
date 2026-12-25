@@ -1,9 +1,4 @@
-/**
- * Tests de integración — /api/asegurados
- *
- * Requieren la base de datos en ejecución con el seed rico aplicado.
- * Ejecutar con: pnpm test:e2e
- */
+// necesita la base con el seed, correr con pnpm test:e2e
 import request from 'supertest';
 import { INestApplication } from '@nestjs/common';
 import { createTestApp, getOrganizerToken, getProductorToken } from './test-app.helper';
@@ -23,10 +18,8 @@ describe('Asegurados (e2e)', () => {
     await app.close();
   });
 
-  // ── GET /api/asegurados ──────────────────────────────────────────────
-
   describe('GET /api/asegurados', () => {
-    it('200 — el organizador ve todos los asegurados del seed', async () => {
+    it('200: el organizador ve todos los asegurados del seed', async () => {
       const res = await request(app.getHttpServer())
         .get('/api/asegurados')
         .set('Authorization', `Bearer ${orgToken}`)
@@ -36,7 +29,7 @@ describe('Asegurados (e2e)', () => {
       expect(res.body.length).toBeGreaterThan(0);
     });
 
-    it('200 — el productor solo ve los asegurados de su cartera', async () => {
+    it('200: el productor solo ve los asegurados de su cartera', async () => {
       const orgRes = await request(app.getHttpServer())
         .get('/api/asegurados')
         .set('Authorization', `Bearer ${orgToken}`);
@@ -46,11 +39,9 @@ describe('Asegurados (e2e)', () => {
         .set('Authorization', `Bearer ${prodToken}`)
         .expect(200);
 
-      // El productor debe ver un subconjunto (o igual) al total del organizador
       expect(prodRes.body.length).toBeLessThanOrEqual(orgRes.body.length);
-      // Todos los resultados del productor deben pertenecer a la misma cartera
       const prodIds = new Set(prodRes.body.map((a: { productor?: { id: string } }) => a.productor?.id));
-      expect(prodIds.size).toBeLessThanOrEqual(1); // máximo 1 productor
+      expect(prodIds.size).toBeLessThanOrEqual(1);
     });
 
     it('401 sin token de autenticación', async () => {
@@ -58,13 +49,10 @@ describe('Asegurados (e2e)', () => {
     });
   });
 
-  // ── POST /api/asegurados ─────────────────────────────────────────────
-
   describe('POST /api/asegurados', () => {
-    const DNI_EXISTENTE = '20123456789'; // Carlos Martínez, creado por el seed
+    const DNI_EXISTENTE = '20123456789';
 
     it('409 si el DNI/CUIL ya está registrado', async () => {
-      // Primero obtenemos el productor del organizador para usarlo en el DTO
       const prodRes = await request(app.getHttpServer())
         .get('/api/productores')
         .set('Authorization', `Bearer ${orgToken}`);

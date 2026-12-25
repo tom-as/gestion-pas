@@ -33,7 +33,6 @@ export default function LoginScreen() {
     setServerError(null);
     try {
       await login(data.email, data.password);
-      // RootNavigator reacts to auth state — no manual navigate needed
     } catch (err: any) {
       const msg = err?.response?.data?.message;
       if (err?.response?.status === 401) {

@@ -28,10 +28,6 @@ import {
 } from '@gestion-pas/types';
 import { entero, fecha, fechaNoFutura, hora, importe, opcion, texto, uuid, type Control } from './controles';
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Tipos
-// ─────────────────────────────────────────────────────────────────────────────
-
 export interface ImportResult {
   inserted: number;
   skipped: number;
@@ -45,9 +41,7 @@ interface ParsedCsv {
   rows: string[][];
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Columnas admitidas por archivo (las mismas que genera la exportación) y qué acepta cada una
-// ─────────────────────────────────────────────────────────────────────────────
+// columnas de cada archivo, son las mismas que exporta
 
 const COLUMNAS: Record<Entidad, { requeridas: Record<string, Control>; opcionales: Record<string, Control> }> = {
   companias: {
@@ -150,7 +144,6 @@ const COLUMNAS: Record<Entidad, { requeridas: Record<string, Control>; opcionale
   },
 };
 
-/** Qué está mal en la fila, o null si se puede guardar. */
 function validarFila(row: string[], m: Record<string, number>, entidad: Entidad): string | null {
   const { requeridas, opcionales } = COLUMNAS[entidad];
   const problemas: string[] = [];
@@ -162,17 +155,16 @@ function validarFila(row: string[], m: Record<string, number>, entidad: Entidad)
   return problemas.length ? problemas.join('. ') : null;
 }
 
-/** Rechaza el archivo entero, antes de guardar nada, si sus columnas no son las de la entidad. */
+// si las columnas no coinciden no se importa nada
 function validarEncabezados(headers: string[], entidad: Entidad): void {
   const requeridas = Object.keys(COLUMNAS[entidad].requeridas);
   const opcionales = Object.keys(COLUMNAS[entidad].opcionales);
-  // Excel en español separa con punto y coma: toda la fila queda en una sola celda
+  // excel en español separa con ;
   if (headers.length === 1 && headers[0].includes(';')) {
     throw new BadRequestException('Las columnas del archivo tienen que estar separadas por comas, no por punto y coma.');
   }
 
   const faltan = requeridas.filter((c) => !headers.includes(c));
-  // Las celdas vacías al final son comas de más, no columnas
   const sobran = headers.filter((h) => h && !requeridas.includes(h) && !opcionales.includes(h));
   if (!faltan.length && !sobran.length) return;
 
@@ -182,12 +174,7 @@ function validarEncabezados(headers: string[], entidad: Entidad): void {
   throw new BadRequestException(partes.join(' '));
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Parser RFC 4180
-// ─────────────────────────────────────────────────────────────────────────────
-
 function parseCsv(buffer: Buffer, entidad: Entidad): ParsedCsv {
-  // Strip UTF-8 BOM si existe
   let raw = buffer.toString('utf-8');
   if (raw.charCodeAt(0) === 0xfeff) raw = raw.slice(1);
 
@@ -199,16 +186,13 @@ function parseCsv(buffer: Buffer, entidad: Entidad): ParsedCsv {
   const rows: string[][] = [];
   for (let i = 1; i < lines.length; i++) {
     const row = parseCsvLine(lines[i]);
-    // Ignorar filas completamente vacías
     if (row.every((c) => c === '')) continue;
     rows.push(row);
   }
   return { headers, rows };
 }
 
-/**
- * Divide el CSV en líneas respetando celdas entre comillas que pueden contener \n.
- */
+// separa las lineas, ojo con los saltos dentro de comillas
 function splitCsvLines(raw: string): string[] {
   const lines: string[] = [];
   let current = '';
@@ -218,7 +202,7 @@ function splitCsvLines(raw: string): string[] {
     if (ch === '"') {
       if (inQuotes && raw[i + 1] === '"') {
         current += '"';
-        i++; // skip escaped quote
+        i++;
       } else {
         inQuotes = !inQuotes;
         current += ch;
@@ -235,7 +219,6 @@ function splitCsvLines(raw: string): string[] {
   return lines;
 }
 
-/** Parsea una línea CSV en un array de celdas (sin comillas externas, con comillas internas unescapadas). */
 function parseCsvLine(line: string): string[] {
   const cells: string[] = [];
   let i = 0;
@@ -245,15 +228,14 @@ function parseCsvLine(line: string): string[] {
       break;
     }
     if (line[i] === '"') {
-      // Celda entre comillas
       let cell = '';
-      i++; // skip opening quote
+      i++;
       while (i < line.length) {
         if (line[i] === '"' && line[i + 1] === '"') {
           cell += '"';
           i += 2;
         } else if (line[i] === '"') {
-          i++; // skip closing quote
+          i++;
           break;
         } else {
           cell += line[i++];
@@ -274,46 +256,36 @@ function parseCsvLine(line: string): string[] {
   return cells;
 }
 
-/** Crea un mapa header→índice para acceder por nombre de columna. */
 function colMap(headers: string[]): Record<string, number> {
   return Object.fromEntries(headers.map((h, i) => [h, i]));
 }
 
-/** Obtiene una celda por nombre de columna; devuelve '' si no existe. */
 function col(row: string[], map: Record<string, number>, name: string): string {
   const idx = map[name];
   return idx !== undefined ? (row[idx] ?? '') : '';
 }
 
-/** Convierte '' → null, o devuelve el string. */
 function nullableStr(v: string): string | null {
   return v === '' ? null : v;
 }
 
-/** Convierte '' → null, o parsea como número. */
 function nullableNum(v: string): number | null {
   if (v === '') return null;
   const n = Number(v);
   return isNaN(n) ? null : n;
 }
 
-/** Convierte '' → null, o devuelve el string como Date-compatible string. */
 function nullableDate(v: string): Date | null {
   if (v === '') return null;
   const d = new Date(v);
   return isNaN(d.getTime()) ? null : d;
 }
 
-/** Convierte 'true'/'false'/'' → boolean | null. */
 function nullableBool(v: string): boolean | null {
   if (v === 'true') return true;
   if (v === 'false') return false;
   return null;
 }
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Service
-// ─────────────────────────────────────────────────────────────────────────────
 
 @Injectable()
 export class ImportService {
@@ -349,15 +321,13 @@ export class ImportService {
     private readonly siniestroRepo: Repository<Siniestro>,
   ) {}
 
-  // ── 1. Compañías ──────────────────────────────────────────────────────────
-
   async importCompanias(buffer: Buffer): Promise<ImportResult> {
     const { headers, rows } = parseCsv(buffer, 'companias');
     const m = colMap(headers);
     const result: ImportResult = { inserted: 0, skipped: 0, errors: [] };
 
     for (let i = 0; i < rows.length; i++) {
-      const rowNum = i + 2; // 1-based, +1 for header
+      const rowNum = i + 2;
       const row = rows[i];
       const problema = validarFila(row, m, 'companias');
       if (problema) { result.errors.push({ row: rowNum, message: problema }); continue; }
@@ -377,8 +347,6 @@ export class ImportService {
     }
     return result;
   }
-
-  // ── 2. Productores ────────────────────────────────────────────────────────
 
   async importProductores(buffer: Buffer, usuario: Usuario): Promise<ImportResult> {
     const { headers, rows } = parseCsv(buffer, 'productores');
@@ -420,8 +388,6 @@ export class ImportService {
     return result;
   }
 
-  // ── 3. Asegurados ─────────────────────────────────────────────────────────
-
   async importAsegurados(buffer: Buffer): Promise<ImportResult> {
     const { headers, rows } = parseCsv(buffer, 'asegurados');
     const m = colMap(headers);
@@ -462,8 +428,6 @@ export class ImportService {
     return result;
   }
 
-  // ── 4. Bienes ─────────────────────────────────────────────────────────────
-
   async importBienes(buffer: Buffer): Promise<ImportResult> {
     const { headers, rows } = parseCsv(buffer, 'bienes');
     const m = colMap(headers);
@@ -479,9 +443,7 @@ export class ImportService {
       const tipoVal = col(row, m, 'tipo');
       const aseguradoDni = col(row, m, 'asegurado_dni_cuil');
 
-
-      // Los bienes no tienen una clave única de negocio clara aparte del UUID.
-      // Si el CSV incluye el id original, usarlo para detectar duplicado.
+      // el bien no tiene otra clave, se busca por id
       if (idVal) {
         const existing = await this.bienRepo.findOne({ where: { id: idVal } });
         if (existing) { result.skipped++; continue; }
@@ -512,8 +474,6 @@ export class ImportService {
     return result;
   }
 
-  // ── 5. Pólizas ────────────────────────────────────────────────────────────
-
   async importPolizas(buffer: Buffer): Promise<ImportResult> {
     const { headers, rows } = parseCsv(buffer, 'polizas');
     const m = colMap(headers);
@@ -532,7 +492,6 @@ export class ImportService {
       const bienPatente = col(row, m, 'bien_patente');
       const bienId = col(row, m, 'bien_id');
 
-
       const existing = await this.polizaRepo.findOne({ where: { numeroPoliza } });
       if (existing) { result.skipped++; continue; }
 
@@ -545,7 +504,7 @@ export class ImportService {
       const compania = await this.companiaRepo.findOne({ where: { nombre: companiaNombre } });
       if (!compania) { result.errors.push({ row: rowNum, message: `Compañía "${companiaNombre}" no encontrada` }); continue; }
 
-      // Resolver bien: primero por patente, luego por id
+      // primero por patente y si no por id
       let bien: BienAsegurado | null = null;
       if (bienPatente) {
         bien = await this.bienRepo.findOne({ where: { patente: bienPatente }, relations: ['asegurado'] });
@@ -584,8 +543,6 @@ export class ImportService {
     return result;
   }
 
-  // ── 6. Endosos ────────────────────────────────────────────────────────────
-
   async importEndosos(buffer: Buffer): Promise<ImportResult> {
     const { headers, rows } = parseCsv(buffer, 'endosos');
     const m = colMap(headers);
@@ -622,8 +579,6 @@ export class ImportService {
     }
     return result;
   }
-
-  // ── 7. Cuotas ─────────────────────────────────────────────────────────────
 
   async importCuotas(buffer: Buffer): Promise<ImportResult> {
     const { headers, rows } = parseCsv(buffer, 'cuotas');
@@ -666,13 +621,11 @@ export class ImportService {
         result.inserted++;
       } catch (err) {
         if (!(err instanceof ConflictException)) throw err;
-        result.skipped++; // la póliza ya la tiene
+        result.skipped++; // ya estaba cargada
       }
     }
     return result;
   }
-
-  // ── 8. Siniestros ─────────────────────────────────────────────────────────
 
   async importSiniestros(buffer: Buffer): Promise<ImportResult> {
     const { headers, rows } = parseCsv(buffer, 'siniestros');
@@ -735,8 +688,6 @@ export class ImportService {
     }
     return result;
   }
-
-  // ── 9. Reclamos ───────────────────────────────────────────────────────────
 
   async importReclamos(buffer: Buffer): Promise<ImportResult> {
     const { headers, rows } = parseCsv(buffer, 'reclamos');

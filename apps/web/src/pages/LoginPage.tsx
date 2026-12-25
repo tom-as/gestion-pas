@@ -68,7 +68,7 @@ export default function LoginPage() {
             {isSubmitting ? 'Ingresando…' : 'Ingresar'}
           </button>
 
-          {/* El restablecimiento lo gestiona el organizador: no hay autoservicio */}
+          {/* la contraseña la restablece el organizador */}
           <div>
             <button type="button" onClick={() => setShowForgot(true)} className="enlace min-h-11">Olvidé mi contraseña</button>
             <p role="status" className="text-mut">

@@ -16,13 +16,11 @@ import {
 } from './lib/notifications';
 import { irADetalle } from './lib/secciones';
 
-// Configurar cómo se muestran las notificaciones en foreground
 configureForegroundHandler();
 
 export default function App() {
   const [fuentesListas, errorFuentes] = useFonts({ RedHatDisplay_500Medium, RedHatDisplay_700Bold, RedHatDisplay_900Black });
 
-  // Listener global para taps en notificaciones → navegación
   useEffect(() => {
     const cleanup = addNotificationResponseListener((response) => {
       const target = getNavigationTarget(response);
@@ -31,7 +29,7 @@ export default function App() {
     return cleanup;
   }, []);
 
-  // Si las fuentes no se pudieran cargar, la app sigue con la del sistema
+  // si no cargan las fuentes usa la del sistema
   if (!fuentesListas && !errorFuentes) return <View style={{ flex: 1, backgroundColor: colors.fondo }} />;
 
   return (
@@ -39,9 +37,8 @@ export default function App() {
       client={queryClient}
       persistOptions={{
         persister: asyncStoragePersister,
-        // Cache válido por 24 horas en disco
+        // un dia
         maxAge: 24 * 60 * 60 * 1000,
-        // No descartar el cache al restaurar aunque los datos sean "stale"
         hydrateOptions: {},
       }}
     >

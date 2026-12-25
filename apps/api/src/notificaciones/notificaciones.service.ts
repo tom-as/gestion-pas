@@ -5,10 +5,7 @@ import { Notificacion, TipoNotificacion } from '../database/entities/notificacio
 import { DeviceToken } from '../database/entities/device-token.entity';
 import { Usuario } from '../database/entities/usuario.entity';
 
-/* ── Expo Push API ──────────────────────────────────────────────────────────
-   Usamos fetch nativo (disponible en Node 18+) para no agregar dependencias.
-   Doc: https://docs.expo.dev/push-notifications/sending-notifications/
-─────────────────────────────────────────────────────────────────────────── */
+// push con la api de expo https://docs.expo.dev/push-notifications/sending-notifications/
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 
 interface ExpoPushMessage {
@@ -22,7 +19,7 @@ interface ExpoPushMessage {
 
 const PANTALLAS: Record<string, string> = { siniestros: 'SiniestroDetail', reclamos: 'ReclamoDetail', polizas: 'PolizaDetail' };
 
-/** '/siniestros/<id>' → pantalla que abre la app móvil al tocar la notificación */
+// que pantalla abre la app al tocar el aviso
 function destinoEnApp(href: string): Record<string, string> {
   const [, seccion, id] = href.split('/');
   const screen = PANTALLAS[seccion];
@@ -40,13 +37,10 @@ export class NotificacionesService {
     private readonly tokenRepo: Repository<DeviceToken>,
   ) {}
 
-  /* ── Device tokens ───────────────────────────────────────────────────── */
-
-  /** Registra o actualiza el device token de un usuario */
   async upsertDeviceToken(usuario: Usuario, token: string): Promise<void> {
     const existing = await this.tokenRepo.findOne({ where: { token } });
     if (existing) {
-      // Si ya existe pero pertenece a otro usuario, lo reasignamos
+      // si el celular era de otro usuario se lo paso a este
       if (existing.usuario?.id !== usuario.id) {
         existing.usuario = usuario;
         await this.tokenRepo.save(existing);
@@ -57,19 +51,15 @@ export class NotificacionesService {
     await this.tokenRepo.save(dt);
   }
 
-  /** Elimina el device token de un dispositivo del usuario (en logout) */
   async removeDeviceToken(usuario: Usuario, token: string): Promise<void> {
     await this.tokenRepo.delete({ token, usuario: { id: usuario.id } });
   }
 
-  /** Elimina todos los device tokens de un usuario */
   async removeDeviceTokens(usuario: Usuario): Promise<void> {
     await this.tokenRepo.delete({ usuario: { id: usuario.id } });
   }
 
-  /* ── Notificaciones in-app ───────────────────────────────────────────── */
-
-  /** Crea una notificación in-app Y envía push al dispositivo si tiene token */
+  // guarda el aviso y manda el push
   async crear(
     destinatario: Usuario,
     tipo: TipoNotificacion,
@@ -77,11 +67,9 @@ export class NotificacionesService {
     subtitulo: string | null,
     href: string,
   ): Promise<void> {
-    // Guardar en BD
     const notif = this.notifRepo.create({ destinatario, tipo, titulo, subtitulo, href });
     await this.notifRepo.save(notif);
 
-    // Enviar push si hay tokens registrados
     const tokens = await this.tokenRepo.find({
       where: { usuario: { id: destinatario.id } },
     });
@@ -99,7 +87,6 @@ export class NotificacionesService {
     await this.sendPushBatch(messages);
   }
 
-  /** Envía un lote de mensajes a la Expo Push API */
   private async sendPushBatch(messages: ExpoPushMessage[]): Promise<void> {
     try {
       const res = await fetch(EXPO_PUSH_URL, {
@@ -118,7 +105,6 @@ export class NotificacionesService {
       }
 
       const result = await res.json() as { data?: { status: string; message?: string; details?: { error?: string } }[] };
-      // Log de tickets con error
       for (const ticket of result?.data ?? []) {
         if (ticket.status === 'error') {
           this.logger.warn(`Push ticket error: ${ticket.message} (${ticket.details?.error})`);
@@ -128,8 +114,6 @@ export class NotificacionesService {
       this.logger.error('Error enviando push notifications:', err);
     }
   }
-
-  /* ── Queries de notificaciones in-app ────────────────────────────────── */
 
   async findNoLeidas(usuario: Usuario): Promise<Notificacion[]> {
     return this.notifRepo.find({

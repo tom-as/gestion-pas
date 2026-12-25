@@ -27,7 +27,6 @@ function tituloSiniestros(siniestros: any[]): string {
   return 'Sin siniestros abiertos';
 }
 
-/** Inicio del organizador: lo que hay que atender primero, el volumen y lo que está por vencer */
 export default function DashboardScreen({ navigation }: any) {
   const siniestros = useQuery<any[]>({ queryKey: ['siniestros'], queryFn: () => api.get('/siniestros').then((r) => r.data) });
   const volumen = useQuery<any>({ queryKey: ['r-comisiones'], queryFn: () => api.get('/reportes/comisiones').then((r) => r.data) });
@@ -39,7 +38,7 @@ export default function DashboardScreen({ navigation }: any) {
   if (siniestros.isLoading) return <LoadingState />;
   if (!siniestros.data) return <ErrorState message="No se pudieron cargar los datos. Revisá la conexión." />;
 
-  // Primero los que nadie tomó; dentro de cada estado, el más reciente
+  // primero los que nadie tomo
   const lista = siniestros.data.filter(enCurso).sort((a, b) =>
     Number(b.estado === EstadoSiniestro.ABIERTO) - Number(a.estado === EstadoSiniestro.ABIERTO)
     || String(b.fechaOcurrencia).localeCompare(String(a.fechaOcurrencia)));

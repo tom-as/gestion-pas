@@ -21,7 +21,6 @@ import { EntidadDocumento, UserRole } from '@gestion-pas/types';
 import { CreateDocumentoDto, UploadDocumentoDto } from './dto/documento.dto';
 import { ARCHIVO_URL_PREFIX, UPLOADS_DIR } from './archivos';
 
-/** Entidades a las que el asegurado puede adjuntar archivos (las suyas) */
 const ENTIDADES_DEL_ASEGURADO = [EntidadDocumento.SINIESTRO, EntidadDocumento.RECLAMO];
 
 type EntidadCargada = Asegurado | BienAsegurado | Poliza | Cuota | Siniestro | Reclamo | Endoso;
@@ -75,7 +74,6 @@ export class DocumentosService {
     return this.documentoRepo.save(documento);
   }
 
-  /** Registra un documento cuyo archivo se subió a este servidor */
   async createConArchivo(
     dto: UploadDocumentoDto,
     archivo: Express.Multer.File,
@@ -90,13 +88,12 @@ export class DocumentosService {
       }
       return await this.create({ ...dto, archivoUrl: ARCHIVO_URL_PREFIX + archivo.filename }, usuario);
     } catch (err) {
-      // Si no se registra el documento, no dejar el archivo huérfano en disco
+      // si falla el guardado borro el archivo
       await unlink(archivo.path).catch(() => {});
       throw err;
     }
   }
 
-  /** Devuelve la ruta en disco de un archivo subido, si el usuario tiene acceso */
   async getRutaArchivo(nombre: string, usuario: Usuario): Promise<string> {
     const documento = await this.documentoRepo.findOne({
       where: { archivoUrl: ARCHIVO_URL_PREFIX + nombre },
@@ -121,10 +118,7 @@ export class DocumentosService {
     return join(UPLOADS_DIR, nombre);
   }
 
-  /**
-   * El asegurado solo accede a lo suyo y el productor a lo de su cartera.
-   * La entidad debe venir de loadEntidad, que carga las relaciones necesarias.
-   */
+  // cada uno accede solo a lo suyo
   private checkAcceso(entidad: EntidadDocumento, cargada: EntidadCargada, usuario: Usuario): void {
     const { aseguradoId, productorId } = this.getTitulares(entidad, cargada);
 

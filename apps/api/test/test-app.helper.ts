@@ -1,14 +1,4 @@
-/**
- * Bootstrap helper for e2e tests.
- *
- * Creates a NestJS application connected to the REAL database (using the
- * same .env file that dev uses). Tests marked as e2e are expected to run
- * against a local PostgreSQL instance populated with the rich seed.
- *
- * Usage:
- *   const { app, token } = await createTestApp();
- *   await app.close();
- */
+// levanta la api para los tests con la base del .env
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -32,7 +22,6 @@ export async function createTestApp(): Promise<INestApplication> {
   return app;
 }
 
-/** Obtiene un JWT válido para el usuario organizador del seed. */
 export async function getOrganizerToken(app: INestApplication): Promise<string> {
   const res = await request(app.getHttpServer())
     .post('/api/auth/login')
@@ -40,7 +29,6 @@ export async function getOrganizerToken(app: INestApplication): Promise<string> 
   return res.body.accessToken as string;
 }
 
-/** Obtiene un JWT válido para el productor del seed. */
 export async function getProductorToken(app: INestApplication): Promise<string> {
   const res = await request(app.getHttpServer())
     .post('/api/auth/login')
@@ -48,7 +36,6 @@ export async function getProductorToken(app: INestApplication): Promise<string> 
   return res.body.accessToken as string;
 }
 
-/** Obtiene un JWT válido para el asegurado del seed. */
 export async function getAseguradoToken(app: INestApplication): Promise<string> {
   const res = await request(app.getHttpServer())
     .post('/api/auth/login')

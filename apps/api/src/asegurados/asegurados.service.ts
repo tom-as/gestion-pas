@@ -36,13 +36,11 @@ export class AseguradosService {
   ) {}
 
   async findAll(usuario: Usuario, search?: string): Promise<Asegurado[]> {
-    // Sin vínculo no hay cartera ni ficha propia. Cortar acá es necesario: TypeORM
-    // ignora las condiciones con `undefined` y devolvería todos los asegurados.
+    // si no tiene vinculo corto aca, sino typeorm ignora el undefined y trae todos
     if (usuario.perfil === UserRole.PRODUCTOR && !usuario.productor) return [];
     if (usuario.perfil === UserRole.ASEGURADO && !usuario.asegurado) return [];
 
-    // El filtro de cartera se aplica en la query (no en memoria) para evitar
-    // traer filas de otros productores y descartarlas después.
+    // el productor ve solo su cartera
     let cartFilter: object | undefined;
     if (usuario.perfil === UserRole.PRODUCTOR) {
       cartFilter = { productor: { id: usuario.productor?.id } };
@@ -78,7 +76,7 @@ export class AseguradosService {
   }
 
   async create(dto: CreateAseguradoDto, usuario: Usuario): Promise<Asegurado> {
-    // Verificar unicidad de DNI/CUIL
+    // no repetir dni/cuil
     const exists = await this.aseguradoRepo.findOne({ where: { dniCuil: dto.dniCuil } });
     if (exists) {
       throw new ConflictException(`Ya existe un asegurado con DNI/CUIL '${dto.dniCuil}'`);
@@ -87,7 +85,6 @@ export class AseguradosService {
     const productor = await this.productorRepo.findOne({ where: { id: dto.productorId } });
     if (!productor) throw new NotFoundException(`Productor ${dto.productorId} no encontrado`);
 
-    // El productor solo puede crear asegurados en su propia cartera
     if (
       usuario.perfil === UserRole.PRODUCTOR &&
       usuario.productor?.id !== dto.productorId
@@ -137,14 +134,12 @@ export class AseguradosService {
     if (!asegurado) throw new NotFoundException(`Asegurado ${id} no encontrado`);
     this.checkAccess(asegurado, usuario);
 
-    // Contar pólizas activas
     const polizasActivas = await this.polizaRepo
       .createQueryBuilder('p')
       .where('p.asegurado_id = :id', { id })
       .andWhere('p.estado = :estado', { estado: EstadoPoliza.ACTIVA })
       .getCount();
 
-    // Contar cuotas totales y pagas a través de las pólizas del asegurado
     const cuotasTotal = await this.cuotaRepo
       .createQueryBuilder('c')
       .innerJoin('c.poliza', 'p')

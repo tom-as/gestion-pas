@@ -4,11 +4,9 @@ import api from '@/lib/api';
 import { useAuth } from '@/context/AuthContext';
 import { cn, cls } from '@/lib/cn';
 
-/* ── Tipos ──────────────────────────────────────────────── */
 interface AutorRef {
   id: string;
   perfil: string;
-  /** Puede venir del autor como identificadorAcceso o construirse del asegurado/productor */
   identificadorAcceso?: string;
 }
 
@@ -20,12 +18,10 @@ interface Comentario {
 }
 
 interface Props {
-  /** 'reclamos' o 'siniestros' */
   entidad: 'reclamos' | 'siniestros';
   entidadId: string;
 }
 
-/* ── Formato de hora ─────────────────────────────────────── */
 function fmtFechaHora(iso: string): string {
   const d = new Date(iso);
   return d.toLocaleString('es-AR', {
@@ -34,7 +30,6 @@ function fmtFechaHora(iso: string): string {
   });
 }
 
-/* ── Burbuja de comentario ───────────────────────────────── */
 function Burbuja({ comentario, esPropio }: { comentario: Comentario; esPropio: boolean }) {
   const perfil = comentario.autor.perfil;
   const nombre =
@@ -52,7 +47,6 @@ function Burbuja({ comentario, esPropio }: { comentario: Comentario; esPropio: b
   );
 }
 
-/* ── Componente principal ────────────────────────────────── */
 export default function CommentThread({ entidad, entidadId }: Props) {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -64,12 +58,11 @@ export default function CommentThread({ entidad, entidadId }: Props) {
   const { data: comentarios = [], isLoading } = useQuery<Comentario[]>({
     queryKey,
     queryFn: () => api.get(`/${entidad}/${entidadId}/comentarios`).then((r) => r.data),
-    refetchInterval: 15_000, // refresca cada 15s para simular "live"
+    refetchInterval: 15_000, // cada 15 segundos
   });
 
-  // Scroll al fondo cuando llegan nuevos comentarios
   useEffect(() => {
-    // Solo el hilo: la página no se mueve
+    // baja solo el chat, no la pagina
     hiloRef.current?.scrollTo({ top: hiloRef.current.scrollHeight });
   }, [comentarios.length]);
 

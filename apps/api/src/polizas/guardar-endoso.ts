@@ -3,11 +3,8 @@ import { BienAsegurado } from '../database/entities/bien-asegurado.entity';
 import { Endoso } from '../database/entities/endoso.entity';
 import { Poliza } from '../database/entities/poliza.entity';
 
-/**
- * Guarda un endoso y aplica lo que modifica: el importe pasa a ser la cuota vigente de la
- * póliza y la suma asegurada, la del bien.
- * Un endoso cargado fuera de orden no pisa los valores de otro con fecha de emisión posterior.
- */
+// guarda el endoso y actualiza la cuota y la suma asegurada. Si hay uno con fecha
+// posterior no lo pisa
 export function guardarEndoso(manager: EntityManager, endoso: Endoso): Promise<Endoso> {
   return manager.transaction(async (tx) => {
     const guardado = await tx.save(Endoso, endoso);

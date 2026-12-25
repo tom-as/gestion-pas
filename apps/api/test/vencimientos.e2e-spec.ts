@@ -1,7 +1,4 @@
-/**
- * Tests de integración — cuotas vencidas, avisos de vencimiento y renovación de pólizas.
- * Usa pólizas propias del test y las elimina al terminar.
- */
+// cuotas vencidas, avisos y renovacion. Usa polizas propias y las borra
 import request from 'supertest';
 import { INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';
@@ -14,8 +11,8 @@ const ddmmaaaa = (iso: string) => iso.split('-').reverse().join('/');
 
 describe('Vencimientos y renovación (e2e)', () => {
   let app: INestApplication;
-  let productor: string; // Leandro
-  let asegurado: string; // Carlos, su cliente
+  let productor: string;
+  let asegurado: string;
   let base: { asegurado: { id: string }; bien: { id: string }; productor: { id: string }; compania: { id: string; nombre: string; periodoDGraciaDias: number } };
   let previas: string[];
   let numero = 0;
@@ -47,7 +44,6 @@ describe('Vencimientos y renovación (e2e)', () => {
 
   afterAll(async () => {
     const db = app.get(DataSource);
-// Solo los avisos generados por este test
     await db.query('DELETE FROM notificaciones WHERE id <> ALL($1)', [previas]);
     await db.query('DELETE FROM polizas WHERE numero_poliza LIKE $1', [`${PREFIJO}%`]);
     await app.close();
@@ -56,11 +52,11 @@ describe('Vencimientos y renovación (e2e)', () => {
   it('avisa una sola vez de cada cuota y póliza, a quien corresponde', async () => {
     const gracia = base.compania.periodoDGraciaDias;
     const poliza = await crearPoliza(20);
-    await crearCuota(poliza.id, 1, -1);                          // vencida
-    await crearCuota(poliza.id, 2, 0);                           // vence hoy: todavía pendiente
-    await crearCuota(poliza.id, 3, 6);                           // falta para avisar
-    await crearCuota(poliza.id, 4, -gracia, 'rechazada');        // último día de gracia
-    await crearCuota(poliza.id, 5, -gracia - 1, 'rechazada');    // gracia terminada
+    await crearCuota(poliza.id, 1, -1);
+    await crearCuota(poliza.id, 2, 0);                           // vence hoy, sigue pendiente
+    await crearCuota(poliza.id, 3, 6);
+    await crearCuota(poliza.id, 4, -gracia, 'rechazada');        // ultimo dia de gracia
+    await crearCuota(poliza.id, 5, -gracia - 1, 'rechazada');
     await crearCuota(poliza.id, 6, -2, 'pagada');
 
     const servicio = app.get(VencimientosService);
@@ -74,7 +70,6 @@ describe('Vencimientos y renovación (e2e)', () => {
 
     const { body: cuotas } = await http('get', productor, `/cuotas?polizaId=${poliza.id}`);
     expect(cuotas.map((c: { estado: string }) => c.estado)).toEqual(['vencida', 'pendiente', 'pendiente', 'rechazada', 'rechazada', 'pagada']);
-    // Avisar no suspende
     expect((await http('get', productor, `/polizas/${poliza.id}`)).body.estado).toBe('activa');
   });
 
@@ -96,7 +91,6 @@ describe('Vencimientos y renovación (e2e)', () => {
     const { body: endosos } = await http('get', asegurado, `/polizas/${id}/endosos`);
     expect(endosos).toHaveLength(1);
     expect(endosos[0].tipoModificacion).toBe(`Renovación hasta el ${ddmmaaaa(fin)}`);
-    // Repetir la misma renovación no la duplica
     await http('post', productor, `/polizas/${id}/renovar`).send(datos).expect(400);
   });
 

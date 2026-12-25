@@ -1,6 +1,3 @@
-// ─────────────────────────────────────────────
-// Enums de perfiles de usuario
-// ─────────────────────────────────────────────
 export enum UserRole {
   ORGANIZADOR = 'organizador',
   PRODUCTOR = 'productor',
@@ -12,9 +9,6 @@ export enum UserStatus {
   INACTIVO = 'inactivo',
 }
 
-// ─────────────────────────────────────────────
-// Enums de entidades de negocio
-// ─────────────────────────────────────────────
 export enum TipoBien {
   AUTOMOTOR = 'automotor',
   HOGAR = 'hogar',
@@ -90,7 +84,7 @@ export enum TipoDocumento {
   ENDOSO = 'endoso',
 }
 
-// Entidad vinculada al documento (referencia polimórfica)
+// a que se puede adjuntar un documento
 export enum EntidadDocumento {
   ASEGURADO = 'asegurado',
   BIEN = 'bien',

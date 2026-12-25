@@ -5,21 +5,13 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from './api';
 
-/**
- * En Android, Expo Go no incluye las notificaciones push: con solo importar el módulo la app
- * se cierra. Ahí queda en null y la app funciona sin avisos push.
- */
+// en Expo Go de android no hay push y la app se cerraba, por eso el null
 const Notifications: typeof NotificationsTipo | null =
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   Platform.OS === 'android' && isRunningInExpoGo() ? null : require('expo-notifications');
 
-// Último token registrado desde este dispositivo, para darlo de baja al cerrar sesión
 const PUSH_TOKEN_KEY = 'GESTION_PAS_PUSH_TOKEN';
 
-/**
- * Configura cómo se muestran las notificaciones cuando la app está en primer plano.
- * Llamar una sola vez al inicio de la app.
- */
 export function configureForegroundHandler() {
   Notifications?.setNotificationHandler({
     handleNotification: async () => ({
@@ -32,20 +24,15 @@ export function configureForegroundHandler() {
   });
 }
 
-/**
- * Pide permiso al usuario y registra el Expo Push Token en el backend.
- * Devuelve el token o null si el usuario denegó el permiso.
- */
 export async function registerForPushNotifications(): Promise<string | null> {
   if (!Notifications) return null;
 
-  // Las notificaciones push solo funcionan en dispositivo físico
+  // en el emulador no anda
   if (!Device.isDevice) {
     console.warn('[Notifications] Push notifications requieren un dispositivo físico.');
     return null;
   }
 
-  // Verificar/solicitar permiso
   const { status: existingStatus } = await Notifications.getPermissionsAsync();
   let finalStatus = existingStatus;
 
@@ -59,7 +46,7 @@ export async function registerForPushNotifications(): Promise<string | null> {
     return null;
   }
 
-  // Configuración de canal para Android
+  // android pide un canal
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
       name: 'Gestión PAS',
@@ -69,11 +56,9 @@ export async function registerForPushNotifications(): Promise<string | null> {
     });
   }
 
-  // Obtener token de Expo
   const tokenData = await Notifications.getExpoPushTokenAsync();
   const token = tokenData.data;
 
-  // Registrar en el backend
   try {
     await api.post('/notificaciones/device-token', { token });
     await AsyncStorage.setItem(PUSH_TOKEN_KEY, token);
@@ -84,12 +69,7 @@ export async function registerForPushNotifications(): Promise<string | null> {
   return token;
 }
 
-/**
- * Da de baja en el backend el token de este dispositivo, para que deje de
- * recibir los avisos del usuario que cierra sesión. Debe llamarse mientras
- * el JWT todavía es válido. Si falla (p. ej. sin conexión), el token se
- * reasigna igual al próximo usuario que inicie sesión en el dispositivo.
- */
+// al cerrar sesion se borra el token asi no le llegan avisos de otro
 export async function unregisterPushNotifications(): Promise<void> {
   const token = await AsyncStorage.getItem(PUSH_TOKEN_KEY);
   if (!token) return;
@@ -101,10 +81,6 @@ export async function unregisterPushNotifications(): Promise<void> {
   await AsyncStorage.removeItem(PUSH_TOKEN_KEY);
 }
 
-/**
- * Escucha notificaciones recibidas en foreground.
- * Devuelve una función de cleanup.
- */
 export function addNotificationReceivedListener(
   handler: (notification: NotificationsTipo.Notification) => void,
 ): () => void {
@@ -113,10 +89,6 @@ export function addNotificationReceivedListener(
   return () => subscription.remove();
 }
 
-/**
- * Escucha taps en notificaciones (foreground + background + killed).
- * Devuelve una función de cleanup.
- */
 export function addNotificationResponseListener(
   handler: (response: NotificationsTipo.NotificationResponse) => void,
 ): () => void {
@@ -125,10 +97,7 @@ export function addNotificationResponseListener(
   return () => subscription.remove();
 }
 
-/**
- * Extrae la ruta de navegación del payload de una notificación.
- * Convención: data.screen + data.id → e.g. { screen: 'SiniestroDetail', id: '42' }
- */
+// saca la pantalla y el id del aviso
 export function getNavigationTarget(
   response: NotificationsTipo.NotificationResponse,
 ): { screen: string; id?: string } | null {

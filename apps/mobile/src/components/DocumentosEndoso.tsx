@@ -7,7 +7,7 @@ import { abrirDocumento, TIPO_LABEL, type Documento } from '../lib/documentos';
 import Boton from './Boton';
 import Texto from './Texto';
 
-/** PDF adjuntos de un endoso. Se cargan desde la web, donde se registra el endoso. */
+// los pdf se cargan desde la web, aca solo se ven
 export default function DocumentosEndoso({ endosoId }: { endosoId: string }) {
   const [abriendo, setAbriendo] = useState<string | null>(null);
   const { data, isLoading } = useQuery<Documento[]>({

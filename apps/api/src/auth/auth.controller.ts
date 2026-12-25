@@ -35,10 +35,10 @@ export class AuthController {
 
   @Public()
   @Post('login')
-  @Throttle({ default: { limit: 20, ttl: 60_000 } }) // frena los intentos de adivinar contraseñas
+  @Throttle({ default: { limit: 20, ttl: 60_000 } }) // limite de intentos de login
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Iniciar sesión y obtener JWT' })
-  @ApiResponse({ status: 200, description: 'Login exitoso — devuelve accessToken + perfil' })
+  @ApiResponse({ status: 200, description: 'Login exitoso: devuelve accessToken + perfil' })
   @ApiResponse({ status: 401, description: 'Credenciales inválidas o usuario inactivo' })
   @ApiResponse({ status: 400, description: 'Body inválido (email mal formado, campos faltantes)' })
   login(@Body() dto: LoginDto) {
@@ -75,7 +75,7 @@ export class AuthController {
 
   @ApiBearerAuth()
   @Patch('password')
-  @Throttle({ default: { limit: 10, ttl: 60_000 } }) // frena los intentos de adivinar la actual
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Cambiar la contraseña propia' })
   @ApiResponse({ status: 204, description: 'Contraseña cambiada' })

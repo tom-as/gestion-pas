@@ -18,7 +18,6 @@ import { errorPdf, subirPdfEndoso } from '@/lib/documentos';
 import { cn, cls, estadoPolicaBadge } from '@/lib/cn';
 import { useAuth } from '@/context/AuthContext';
 
-/* ── Tipos ──────────────────────────────────────────────── */
 interface Ref { id: string; nombre: string }
 interface Poliza {
   id: string; numeroPoliza: string; estado: EstadoPoliza;
@@ -31,7 +30,6 @@ interface BienRef { id: string; tipo: string; patente?: string | null; marca?: s
 interface Endoso { id: string; numeroEndoso: string; tipoModificacion: string; fechaEmision: string; importeActualizado: number | null; sumaAseguradaActualizada: number | null }
 interface Cuota { id: string; numeroCuota: number; importe: number; fechaVencimiento: string; estado: string; fechaPagoEfectivo: string | null }
 
-/* ── Schema alta poliza ──────────────────────────────────── */
 const schema = z.object({
   numeroPoliza: z.string().min(1, 'Requerido'),
   vigenciaInicio: z.string().min(1, 'Requerido'),
@@ -49,7 +47,6 @@ const schema = z.object({
 });
 type FormValues = z.infer<typeof schema>;
 
-/* ── Schema endoso ───────────────────────────────────────── */
 const endosoSchema = z.object({
   numeroEndoso: z.string().min(1, 'Requerido'),
   tipoModificacion: z.string().min(1, 'Requerido'),
@@ -62,7 +59,6 @@ type EndosoValues = z.infer<typeof endosoSchema>;
 const renovarSchema = endosoSchema.omit({ tipoModificacion: true }).extend({ vigenciaFin: z.string().min(1, 'Requerido') });
 type RenovarValues = z.infer<typeof renovarSchema>;
 
-/* ── Schema cuota ────────────────────────────────────────── */
 const cuotaSchema = z.object({
   numeroCuota: numeroRequerido(1, 999),
   importe: numeroRequerido(),
@@ -70,13 +66,10 @@ const cuotaSchema = z.object({
 });
 type CuotaValues = z.infer<typeof cuotaSchema>;
 
-/* ══════════════════════════════════════════════════════════
-   FORMULARIO ALTA POLIZA
-══════════════════════════════════════════════════════════ */
+// alta
 function PolizaForm({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const { user } = useAuth();
-  // Un productor emite pólizas solo en su propia cartera
   const fixedProductorId = user?.productorId ?? null;
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -95,7 +88,7 @@ function PolizaForm({ onClose }: { onClose: () => void }) {
   const { data: companias = [] } = useQuery<Ref[]>({
     queryKey: ['companias'], queryFn: () => api.get('/companias').then((r) => r.data),
   });
-  // Solo cargar bienes del asegurado seleccionado para evitar inconsistencias
+  // solo los bienes de ese asegurado
   const { data: bienes = [] } = useQuery<BienRef[]>({
     queryKey: ['bienes-poliza-form', aseguradoSeleccionado],
     queryFn: () => api.get(`/bienes/asegurado/${aseguradoSeleccionado}`).then((r) => r.data),
@@ -193,12 +186,10 @@ function PolizaForm({ onClose }: { onClose: () => void }) {
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   FORMULARIO ENDOSO
-══════════════════════════════════════════════════════════ */
+// endoso
 function EndosoForm({ polizaId, onClose, onSinPdf }: {
   polizaId: string; onClose: () => void;
-  /** El endoso se registró pero su PDF no se pudo subir */
+  // se guardo el endoso pero no el pdf
   onSinPdf: (endoso: Endoso) => void;
 }) {
   const qc = useQueryClient();
@@ -216,7 +207,6 @@ function EndosoForm({ polizaId, onClose, onSinPdf }: {
     },
     onSuccess: ({ endoso, subido }) => {
       qc.invalidateQueries({ queryKey: ['endosos', polizaId] });
-      // El endoso puede haber cambiado la cuota vigente de la póliza
       qc.invalidateQueries({ queryKey: ['poliza', polizaId] });
       qc.invalidateQueries({ queryKey: ['polizas'] });
       onClose();
@@ -256,10 +246,8 @@ function EndosoForm({ polizaId, onClose, onSinPdf }: {
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   FORMULARIO RENOVACION
-══════════════════════════════════════════════════════════ */
-/** Un año más que el fin actual, o los que hagan falta para que no quede vencida */
+// renovacion
+// un año mas, o los que falten si esta muy vencida
 function finPropuesto(fin: string): string {
   const [anio, mes, dia] = fin.slice(0, 10).split('-').map(Number);
   let propuesto = '';
@@ -319,9 +307,7 @@ function RenovarForm({ poliza, onClose }: { poliza: Poliza; onClose: () => void 
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   FORMULARIO CUOTA
-══════════════════════════════════════════════════════════ */
+// cuota
 function CuotaForm({ polizaId, onClose }: { polizaId: string; onClose: () => void }) {
   const qc = useQueryClient();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -356,9 +342,7 @@ function CuotaForm({ polizaId, onClose }: { polizaId: string; onClose: () => voi
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   VISTA DETALLE DE POLIZA
-══════════════════════════════════════════════════════════ */
+// detalle
 function PolizaDetalle({ id }: { id: string }) {
   const [showEndoso, setShowEndoso] = useState(false);
   const [showCuota, setShowCuota] = useState(false);
@@ -366,7 +350,6 @@ function PolizaDetalle({ id }: { id: string }) {
   const [endosoAbierto, setEndosoAbierto] = useState<Endoso | null>(null);
   const [sinPdf, setSinPdf] = useState(false);
   const qc = useQueryClient();
-  // El asegurado consulta su póliza; la gestión es del organizador y del productor
   const { isAsegurado } = useAuth();
   const canManage = !isAsegurado;
 
@@ -492,7 +475,6 @@ function PolizaDetalle({ id }: { id: string }) {
   );
 }
 
-/* ── Detalle de un endoso ────────────────────────────────── */
 function EndosoDetalle({ endoso, poliza, sinPdf, onClose }: { endoso: Endoso; poliza: Poliza; sinPdf: boolean; onClose: () => void }) {
   const { isAsegurado } = useAuth();
   return (
@@ -538,7 +520,6 @@ function AdjuntarPdf({ endosoId, avisoInicial }: { endosoId: string; avisoInicia
   );
 }
 
-/* ── Línea de vigencia con el día de hoy ─────────────────── */
 function Vigencia({ inicio, fin }: { inicio: string; fin: string }) {
   const faltan = diasHasta(fin);
   const transcurridos = -diasHasta(inicio);
@@ -561,7 +542,6 @@ function Vigencia({ inicio, fin }: { inicio: string; fin: string }) {
   );
 }
 
-/* ── Cuota: pagada en gris, rechazada o vencida en rojo ──── */
 function CuotaCelda({ cuota, onPagar }: { cuota: Cuota; onPagar?: () => void }) {
   const { dia, mes, anio } = partesFecha(cuota.fechaVencimiento);
   const pendiente = cuota.estado === EstadoCuota.PENDIENTE;
@@ -578,9 +558,7 @@ function CuotaCelda({ cuota, onPagar }: { cuota: Cuota; onPagar?: () => void }) 
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   LISTADO DE POLIZAS
-══════════════════════════════════════════════════════════ */
+// listado
 function PolizasListado() {
   const [showForm, setShowForm] = useState(false);
   const { isAsegurado } = useAuth();
@@ -593,7 +571,6 @@ function PolizasListado() {
     queryFn: () => api.get('/polizas').then((r) => r.data),
   });
 
-  // Filtro local por asegurado (desde su panel) o por compañía (desde Compañías)
   const rows = polizas.filter((p) =>
     (!filtroAseguradoId || p.asegurado.id === filtroAseguradoId) &&
     (!filtroCompaniaId || p.compania.id === filtroCompaniaId));

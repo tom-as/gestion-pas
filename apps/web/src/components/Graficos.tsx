@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom';
 import { cn } from '@/lib/cn';
 import { formatImporte, importeCorto } from '@/lib/format';
 
-/* Gráficos de Reportes. Negro y grises para comparar; el rojo queda para lo que necesita atención.
-   Cada uno lleva sus datos en una tabla, así nada depende del color ni de pasar el mouse. */
+// graficos de reportes, cada uno con su tabla abajo
 
 export type Tono = 'ink' | 'gris' | 'senal';
 const FONDO: Record<Tono, string> = { ink: 'bg-ink', gris: 'bg-[var(--borde-campo)]', senal: 'bg-senal' };
@@ -12,7 +11,6 @@ const FONDO: Record<Tono, string> = { ink: 'bg-ink', gris: 'bg-[var(--borde-camp
 export interface Serie { id: string; nombre: string; tono: Tono }
 export interface Tabla { columnas: string[]; filas: (string | number)[][] }
 
-/** Marcas de un eje desde cero, en números redondos */
 function marcas(maximo: number, entero = false): number[] {
   const bruto = Math.max(maximo, 1) / 4;
   const potencia = 10 ** Math.floor(Math.log10(bruto));
@@ -21,7 +19,6 @@ function marcas(maximo: number, entero = false): number[] {
   return Array.from({ length: Math.ceil(Math.max(maximo, 1) / paso) + 1 }, (_, i) => i * paso);
 }
 
-/* ── Marco: título, leyenda, gráfico y tabla ─────────────── */
 export function Grafico({ titulo, bajada, series, tabla, vacio, children, className }: {
   titulo: string; bajada: string; series?: Serie[]; tabla?: Tabla; vacio?: string | false; children: React.ReactNode; className?: string;
 }) {
@@ -59,7 +56,6 @@ export function Grafico({ titulo, bajada, series, tabla, vacio, children, classN
   );
 }
 
-/* ── Globo con el detalle, al pasar el mouse, tocar o llegar con el teclado ── */
 interface Detalle { titulo: string; datos: { nombre: string; valor: string; tono?: Tono }[] }
 
 function useGlobo() {
@@ -92,7 +88,7 @@ function useGlobo() {
   return { cajaRef, eventos, vista };
 }
 
-/* ── Columnas por mes: apiladas o una al lado de la otra ─── */
+// columnas por mes
 export interface Columna { id: string; rotulo: string; titulo: string; destacada?: boolean; valores: Record<string, number> }
 
 export function Columnas({ columnas, series, apiladas = false, formato = String, formatoEje = formato, entero }: {
@@ -138,7 +134,7 @@ export function Columnas({ columnas, series, apiladas = false, formato = String,
   );
 }
 
-/* ── Barras: varias series por fila, o las partes de un total ── */
+// barras
 export interface FilaBarras { id: string; nombre: string; to?: string; valores: Record<string, number> }
 
 export function BarrasSeries({ filas, series }: { filas: FilaBarras[]; series: Serie[] }) {
@@ -185,7 +181,7 @@ export function BarrasPartes({ filas, series }: { filas: FilaBarras[]; series: S
   );
 }
 
-/* ── Matriz: cuanto más oscura la celda, mayor el importe ── */
+// matriz, mas oscuro es mas plata
 const NIVELES = [10, 28, 70, 100];
 
 export function Matriz({ titulo, columnas, filas }: { titulo: string; columnas: string[]; filas: { nombre: string; importes: number[] }[] }) {
@@ -218,7 +214,7 @@ export function Matriz({ titulo, columnas, filas }: { titulo: string; columnas: 
   );
 }
 
-/* ── Dispersión: cada punto abre su registro ─────────────── */
+// puntos, al tocar abre el registro
 export interface Punto { id: string; to: string; x: number; y: number; tono: Tono; detalle: Detalle }
 
 export function Dispersion({ puntos, ejeX, ejeY }: { puntos: Punto[]; ejeX: string; ejeY: string }) {

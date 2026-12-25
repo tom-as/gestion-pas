@@ -18,9 +18,9 @@ export class CreateBienAseguradoDto {
   @IsUUID()
   aseguradoId: string;
 
-  // ── Atributos automotor (requeridos si tipo === automotor) ─────────
+  // solo para automotor
 
-  @ApiPropertyOptional({ example: 'AB123CD', description: 'Patente — identificador primario del vehículo' })
+  @ApiPropertyOptional({ example: 'AB123CD', description: 'Patente: identificador primario del vehículo' })
   @ValidateIf((o: CreateBienAseguradoDto) => o.tipo === TipoBien.AUTOMOTOR)
   @IsString()
   @Length(6, 10)

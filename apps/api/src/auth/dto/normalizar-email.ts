@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
 
-/** El email de acceso se guarda y se busca sin espacios y en minúscula */
+// el mail va siempre en minuscula y sin espacios
 export const NormalizarEmail = () =>
   Transform(({ value }) => (typeof value === 'string' ? value.trim().toLowerCase() : value));

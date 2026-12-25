@@ -84,7 +84,7 @@ export class PolizasService {
     const productor = await this.productorRepo.findOne({ where: { id: dto.productorId } });
     if (!productor) throw new NotFoundException(`Productor ${dto.productorId} no encontrado`);
 
-    // El productor solo puede crear pólizas en su propia cartera
+    // el productor carga solo en su cartera
     if (
       usuario.perfil === UserRole.PRODUCTOR &&
       usuario.productor?.id !== dto.productorId
@@ -104,7 +104,7 @@ export class PolizasService {
     const compania = await this.companiaRepo.findOne({ where: { id: dto.companiaId } });
     if (!compania) throw new NotFoundException(`Compañía ${dto.companiaId} no encontrada`);
 
-    // El número lo asigna cada compañía: no puede repetirse dentro de la misma
+    // el numero no se repite dentro de la misma compañia
     const existente = await this.polizaRepo.findOne({
       where: { numeroPoliza: dto.numeroPoliza, compania: { id: compania.id } },
     });
@@ -145,10 +145,7 @@ export class PolizasService {
     return this.polizaRepo.save(poliza);
   }
 
-  /**
-   * Extiende la vigencia de la póliza y lo asienta como endoso, que conserva el historial.
-   * La póliza que se había suspendido al terminar su vigencia vuelve a estar activa.
-   */
+  // extiende la vigencia y deja el endoso en el historial
   async renovar(id: string, dto: RenovarPolizaDto, usuario: Usuario): Promise<Poliza> {
     const poliza = await this.findOne(id, usuario);
     if (poliza.estado === EstadoPoliza.ANULADA) {
@@ -200,7 +197,6 @@ export class PolizasService {
   }
 
   async findEndosos(polizaId: string, usuario: Usuario): Promise<Endoso[]> {
-    // Verificar acceso a la póliza
     await this.findOne(polizaId, usuario);
 
     return this.endosoRepo.find({

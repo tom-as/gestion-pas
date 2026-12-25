@@ -46,11 +46,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password,
     });
     const user: AuthUser = { id: data.id, perfil: data.perfil, nombre: data.nombre, aseguradoId: data.aseguradoId, organizadorId: data.organizadorId, productorId: data.productorId };
-    qc.clear(); // que no queden datos de la sesión anterior
+    qc.clear(); // borra lo de la sesion anterior
     saveAuthState(data.accessToken, user);
     setState({ token: data.accessToken, user });
 
-    // Todos los perfiles acceden al dashboard; ampliar aquí si cambia en v2
     navigate('/dashboard');
   }, [navigate, qc]);
 

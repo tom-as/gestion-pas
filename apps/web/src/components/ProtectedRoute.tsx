@@ -3,7 +3,7 @@ import { useAuth } from '@/context/AuthContext';
 import { UserRole } from '@gestion-pas/types';
 
 interface Props {
-  /** Si se especifica, solo ese perfil puede pasar; si no, cualquier autenticado */
+  // si no se pasa alcanza con estar logueado
   allowedRoles?: UserRole[];
 }
 

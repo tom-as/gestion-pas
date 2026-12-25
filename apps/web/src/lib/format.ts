@@ -1,11 +1,6 @@
-/**
- * Helpers de formato usados en toda la app.
- */
-
-/** Formatea una fecha ISO ('YYYY-MM-DD' o timestamp completo) o Date al estilo dd/mm/aaaa */
 export function formatDate(value: string | Date | null | undefined): string {
   if (!value) return '—';
-  // Una fecha sola se interpreta en hora local para no correrse un día por la zona horaria
+  // hora local, sino se corre un dia
   const d = typeof value === 'string'
     ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? value + 'T00:00:00' : value)
     : value;
@@ -13,14 +8,12 @@ export function formatDate(value: string | Date | null | undefined): string {
   return d.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-/** Importe sin centavos cuando es redondo: '$75.000', '$1.250,50' */
 export function formatImporte(value: number | string | null | undefined): string {
   if (value === null || value === undefined) return '—';
   const n = Number(value);
   return `$${n.toLocaleString('es-AR', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: 2 })}`;
 }
 
-/** '$1,2 M', '$75 mil', '$500' */
 export function importeCorto(n: number): string {
   const corto = (x: number) => x.toLocaleString('es-AR', { maximumFractionDigits: 1 });
   if (n >= 1_000_000) return `$${corto(n / 1_000_000)} M`;

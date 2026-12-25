@@ -20,7 +20,7 @@ export class ReportesController {
   constructor(private readonly service: ReportesService) {}
 
   @Get('cartera-asegurados')
-  @ApiOperation({ summary: 'R1 — Cartera de asegurados con productor asignado' })
+  @ApiOperation({ summary: 'R1: Cartera de asegurados con productor asignado' })
   @ApiResponse({ status: 200, description: 'Lista de asegurados con productor' })
   @ApiResponse({ status: 401, description: 'No autenticado' })
   @ApiResponse({ status: 403, description: 'Solo organizador y productor acceden a reportes' })
@@ -29,7 +29,7 @@ export class ReportesController {
   }
 
   @Get('vencimientos-proximos')
-  @ApiOperation({ summary: 'R2 — Cuotas con vencimiento en los próximos N días' })
+  @ApiOperation({ summary: 'R2: Cuotas con vencimiento en los próximos N días' })
   @ApiQuery({ name: 'dias', required: false, description: 'Horizonte en días (default 30)' })
   @ApiResponse({ status: 200, description: 'Cuotas PENDIENTE próximas a vencer (strings ISO)' })
   @ApiResponse({ status: 401, description: 'No autenticado' })
@@ -42,7 +42,7 @@ export class ReportesController {
   }
 
   @Get('siniestros')
-  @ApiOperation({ summary: 'R3 — Siniestros agrupados por estado' })
+  @ApiOperation({ summary: 'R3: Siniestros agrupados por estado' })
   @ApiQuery({ name: 'estado', enum: EstadoSiniestro, required: false })
   @ApiResponse({ status: 200, description: 'Siniestros filtrados por estado' })
   @ApiResponse({ status: 401, description: 'No autenticado' })
@@ -55,7 +55,7 @@ export class ReportesController {
   }
 
   @Get('reclamos')
-  @ApiOperation({ summary: 'R4 — Reclamos con filtros por estado / tipo / compañía' })
+  @ApiOperation({ summary: 'R4: Reclamos con filtros por estado / tipo / compañía' })
   @ApiQuery({ name: 'estado', enum: EstadoReclamo, required: false })
   @ApiQuery({ name: 'tipo', enum: TipoReclamo, required: false })
   @ApiQuery({ name: 'companiaId', required: false, description: 'UUID de la compañía' })
@@ -72,7 +72,7 @@ export class ReportesController {
   }
 
   @Get('polizas')
-  @ApiOperation({ summary: 'R5 — Pólizas por estado o próximas a vencer' })
+  @ApiOperation({ summary: 'R5: Pólizas por estado o próximas a vencer' })
   @ApiQuery({ name: 'estado', enum: EstadoPoliza, required: false })
   @ApiQuery({ name: 'vencenEnDias', required: false, description: 'Pólizas que vencen en N días' })
   @ApiResponse({ status: 200, description: 'Pólizas filtradas (auto-suspensión aplicada antes de leer)' })
@@ -87,7 +87,7 @@ export class ReportesController {
   }
 
   @Get('comisiones')
-  @ApiOperation({ summary: 'R6 — Pólizas activas e importe de cuotas por productor' })
+  @ApiOperation({ summary: 'R6: Pólizas activas e importe de cuotas por productor' })
   @ApiResponse({ status: 200, description: 'Comisiones por productor' })
   @ApiResponse({ status: 401, description: 'No autenticado' })
   @ApiResponse({ status: 403, description: 'Solo organizador y productor acceden a reportes' })
@@ -96,7 +96,7 @@ export class ReportesController {
   }
 
   @Get('datos-incompletos')
-  @ApiOperation({ summary: 'R7 — Bienes asegurados con campos clave vacíos (calidad de datos)' })
+  @ApiOperation({ summary: 'R7: Bienes asegurados con campos clave vacíos (calidad de datos)' })
   @ApiResponse({ status: 200, description: 'Bienes con datos incompletos' })
   @ApiResponse({ status: 401, description: 'No autenticado' })
   @ApiResponse({ status: 403, description: 'Solo organizador y productor acceden a reportes' })
@@ -105,7 +105,7 @@ export class ReportesController {
   }
 
   @Get('graficos')
-  @ApiOperation({ summary: 'R8 — Cobranza, volumen, siniestros y reclamos cruzados para los gráficos' })
+  @ApiOperation({ summary: 'R8: Cobranza, volumen, siniestros y reclamos cruzados para los gráficos' })
   @ApiResponse({ status: 200, description: 'Series listas para graficar, limitadas a la cartera del productor' })
   @ApiResponse({ status: 401, description: 'No autenticado' })
   @ApiResponse({ status: 403, description: 'Solo organizador y productor acceden a reportes' })

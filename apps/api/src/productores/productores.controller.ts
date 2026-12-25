@@ -43,7 +43,7 @@ export class ProductoresController {
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() usuario: Usuario,
   ) {
-    // El productor solo puede ver su propia ficha — lanzar 403 estándar, no 200 con mensaje
+    // un productor solo ve su ficha
     if (usuario.perfil === UserRole.PRODUCTOR && usuario.productor?.id !== id) {
       throw new ForbiddenException('Solo podés ver tu propia ficha');
     }

@@ -13,8 +13,6 @@ import { Campo, Chips, Entrada } from './Formulario';
 import Texto from './Texto';
 import { colors, MARGEN, TOQUE } from '../theme/tokens';
 
-/* ── Tipos ───────────────────────────────────────────────────────────────── */
-
 interface Props {
   entidad: EntidadDocumento.SINIESTRO | EntidadDocumento.RECLAMO;
   entidadId: string;
@@ -38,15 +36,11 @@ const TIPOS_POR_ENTIDAD: Record<Props['entidad'], TipoDocumento[]> = {
   ],
 };
 
-/* ── URLs de archivos ────────────────────────────────────────────────────── */
-
 const esImagen = (url: string) => /\.(jpe?g|png)$/i.test(url);
-
-/* ── Elección de la foto ─────────────────────────────────────────────────── */
 
 const OPCIONES_FOTO: ImagePicker.ImagePickerOptions = {
   mediaTypes: ['images'],
-  quality: 0.7, // reduce el peso y convierte a JPEG (también las HEIC de iOS)
+  quality: 0.7, // achica la foto y la pasa a jpg
 };
 
 async function elegirFoto(origen: 'camara' | 'galeria'): Promise<FotoElegida | null> {
@@ -72,8 +66,6 @@ async function elegirFoto(origen: 'camara' | 'galeria'): Promise<FotoElegida | n
   const asset = resultado.assets[0];
   return { uri: asset.uri, mimeType: asset.mimeType === 'image/png' ? 'image/png' : 'image/jpeg' };
 }
-
-/* ── Componente ──────────────────────────────────────────────────────────── */
 
 export default function AdjuntosSection({ entidad, entidadId }: Props) {
   const { token } = useAuthContext();
@@ -178,7 +170,6 @@ export default function AdjuntosSection({ entidad, entidadId }: Props) {
         ))}
       </View>
 
-      {/* Confirmación antes de subir */}
       <Modal visible={!!foto} animationType="slide" transparent onRequestClose={cerrarFormulario}>
         <KeyboardAvoidingView style={styles.velo} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
           <ScrollView style={styles.hoja} contentContainerStyle={styles.hojaContenido} keyboardShouldPersistTaps="handled">
@@ -198,7 +189,6 @@ export default function AdjuntosSection({ entidad, entidadId }: Props) {
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* Foto ampliada */}
       <Modal visible={!!ampliada} transparent animationType="fade" onRequestClose={() => setAmpliada(null)}>
         <Pressable style={styles.visor} onPress={() => setAmpliada(null)} accessibilityRole="button" accessibilityLabel="Cerrar foto">
           {ampliada && <Image source={fuenteImagen(ampliada)} style={styles.visorImagen} resizeMode="contain" />}

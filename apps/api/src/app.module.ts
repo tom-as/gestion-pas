@@ -66,16 +66,14 @@ const ALL_ENTITIES = [
 
 @Module({
   imports: [
-    // Variables de entorno disponibles en toda la app
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
     }),
 
-    // Rate limiting: máximo 600 peticiones por minuto por IP (cada página hace varias)
+    // 600 pedidos por minuto por ip, cada pagina hace varios
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 600 }]),
 
-    // Conexión a PostgreSQL vía TypeORM
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       useFactory: (config: ConfigService) => ({
@@ -86,9 +84,8 @@ const ALL_ENTITIES = [
         password: config.get<string>('DB_PASSWORD', 'gestion_pas_dev'),
         database: config.get<string>('DB_NAME', 'gestion_pas'),
         entities: ALL_ENTITIES,
-        // synchronize: solo en development para crear schema automáticamente
+        // synchronize solo en desarrollo, en produccion se usan las migraciones
         synchronize: config.get<string>('NODE_ENV') !== 'production',
-        // En producción no hay synchronize: el esquema se crea con las migraciones al arrancar
         migrations: [
           InitialSchema1000000000000,
           ComentariosYNotificaciones1000000000001,
@@ -119,7 +116,7 @@ const ALL_ENTITIES = [
     VencimientosModule,
   ],
   providers: [
-    // Guards globales: todo endpoint requiere JWT salvo los marcados @Public()
+    // todo pide login salvo lo que tenga @Public()
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },

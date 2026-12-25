@@ -5,7 +5,6 @@ import Pantalla from './Pantalla';
 import Texto from './Texto';
 import { colors, MARGEN } from '../theme/tokens';
 
-/** Fila de una lista: nombre y detalle a la izquierda, dato y estado a la derecha */
 export function Fila({ titulo, detalle, derecha, onPress }: {
   titulo: string; detalle?: React.ReactNode; derecha?: React.ReactNode; onPress?: () => void;
 }) {
@@ -26,7 +25,7 @@ export function Fila({ titulo, detalle, derecha, onPress }: {
   );
 }
 
-/** Pantalla de listado: título, acción, filtros y filas */
+// pantalla de listado con filtros
 export default function PantallaLista<T extends { id: string }>({ titulo, bajada, accion, filtros, datos, fila, vacio, refrescar, refrescando = false }: {
   titulo: string;
   bajada?: React.ReactNode;

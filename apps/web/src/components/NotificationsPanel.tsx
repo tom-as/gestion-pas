@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useNotificaciones } from '@/lib/useNotificaciones';
 import { IconClose } from './ui/icons';
 
-/* Avisos calculados en el momento: no existen en la base, así que no se marcan como leídos */
+// estos se calculan, no estan en la base
 const CALCULADOS = ['vencimientos', 'incompletos'];
 
 export default function NotificationsPanel({ onClose }: { onClose: () => void }) {

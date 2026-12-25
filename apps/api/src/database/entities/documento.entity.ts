@@ -15,11 +15,7 @@ import { Cuota } from './cuota.entity';
 import { Siniestro } from './siniestro.entity';
 import { Reclamo } from './reclamo.entity';
 
-/**
- * Documento siempre vinculado a exactamente una entidad de negocio.
- * El archivo binario se almacena en object storage (S3/GCS);
- * aquí solo se guarda la URL/referencia.
- */
+// cada documento va con una sola entidad. Aca se guarda la url, no el archivo
 @Entity('documentos')
 export class Documento {
   @PrimaryGeneratedColumn('uuid')
@@ -28,22 +24,19 @@ export class Documento {
   @Column({ type: 'enum', enum: TipoDocumento })
   tipo: TipoDocumento;
 
-  /** Indica qué tipo de entidad tiene vinculada este documento */
   @Column({ type: 'enum', enum: EntidadDocumento })
   entidadVinculada: EntidadDocumento;
 
-  /** Descripción del trámite o momento del proceso al que corresponde */
   @Column({ type: 'varchar', length: 300, nullable: true })
   tramiteContexto: string | null;
 
-  /** URL al archivo en object storage */
   @Column({ type: 'varchar', length: 1000 })
   archivoUrl: string;
 
   @CreateDateColumn()
   fechaIncorporacion: Date;
 
-  // ── FK polimórfica (solo una estará poblada por fila) ──────────────
+  // solo una de estas viene cargada
 
   @ManyToOne(() => Asegurado, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'asegurado_id' })

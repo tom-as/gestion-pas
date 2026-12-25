@@ -20,7 +20,6 @@ export class Asegurado {
   @Column({ type: 'varchar', length: 200 })
   nombre: string;
 
-  /** DNI o CUIL — identificador único del asegurado en toda la organización */
   @Column({ type: 'varchar', length: 20, unique: true })
   dniCuil: string;
 

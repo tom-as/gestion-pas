@@ -46,5 +46,5 @@ export class UpdateBienAseguradoDto {
   @IsOptional()
   accesoriosDeclarados?: string;
 
-  // tipo y patente son inmutables — no se incluyen en update
+  // tipo y patente no se modifican
 }

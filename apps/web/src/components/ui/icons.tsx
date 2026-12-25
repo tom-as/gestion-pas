@@ -1,10 +1,4 @@
-/**
- * icons.tsx — Capa de iconos semánticos para Gestión PAS
- *
- * Todos los SVGs están inline (sin dependencia externa).
- * Las variantes de tamaño se controlan con `size` (por defecto 16).
- * Usar ESTOS nombres semánticos en lugar de formas genéricas (ej: users, alertTri).
- */
+// iconos de la app
 
 interface IconProps {
   size?: number;
@@ -22,8 +16,6 @@ const base = (size: number) => ({
   strokeLinecap: 'round' as const,
   strokeLinejoin: 'round' as const,
 });
-
-/* ── Entidades principales ─────────────────────────────── */
 
 export function IconSearch({ size = 16, className, 'aria-hidden': ariaHidden = true }: IconProps) {
   return (

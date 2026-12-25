@@ -8,8 +8,8 @@ import { Usuario } from '../../database/entities/usuario.entity';
 import { UserStatus } from '@gestion-pas/types';
 
 export interface JwtPayload {
-  sub: string;       // usuario.id
-  role: string;      // usuario.perfil
+  sub: string;
+  role: string;
   iat?: number;
   exp?: number;
 }

@@ -64,7 +64,7 @@ export class SiniestrosService {
   }
 
   async create(dto: CreateSiniestroDto, usuario: Usuario): Promise<Siniestro> {
-    // ASEGURADO: forzar que el siniestro sea siempre sobre sí mismo
+    // el asegurado solo denuncia lo suyo
     if (usuario.perfil === UserRole.ASEGURADO) {
       if (!usuario.asegurado) {
         throw new ForbiddenException('Tu usuario no está vinculado a ningún asegurado');
@@ -78,7 +78,6 @@ export class SiniestrosService {
     });
     if (!asegurado) throw new NotFoundException(`Asegurado ${dto.aseguradoId} no encontrado`);
 
-    // ASEGURADO: forzar productor del asegurado, ignorar lo que venga en el DTO
     if (usuario.perfil === UserRole.ASEGURADO) {
       dto.productorId = asegurado.productor.id;
     }
@@ -141,15 +140,12 @@ export class SiniestrosService {
     }
     const saved = await this.siniestroRepo.save(siniestro);
 
-    // Notificar al asegurado del cambio de estado
     if (estadoAnterior !== dto.estado) {
       await this.notificarCambioEstado(saved, usuario);
     }
 
     return saved;
   }
-
-  /* ── Comentarios ─────────────────────────────────────────── */
 
   async findComentarios(siniestroId: string, usuario: Usuario): Promise<ComentarioSiniestro[]> {
     const siniestro = await this.findOne(siniestroId, usuario);
@@ -179,13 +175,11 @@ export class SiniestrosService {
     });
     const saved = await this.comentarioRepo.save(comentario);
 
-    // Notificar a la otra parte
+    // avisar a la otra parte
     await this.notificarComentario(siniestro, usuario);
 
     return saved;
   }
-
-  /* ── Helpers privados ────────────────────────────────────── */
 
   private async findUsuarioAsegurado(aseguradoId: string): Promise<Usuario | null> {
     return this.usuarioRepo.findOne({

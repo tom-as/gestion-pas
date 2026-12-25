@@ -14,7 +14,6 @@ import { fechaNoFutura } from '@/lib/zod';
 import { useAuth } from '@/context/AuthContext';
 import { UserRole } from '@gestion-pas/types';
 
-/* ── Types ───────────────────────────────────────────────── */
 interface Productor { id: string; nombre: string }
 interface Asegurado {
   id: string; nombre: string; dniCuil: string;
@@ -25,7 +24,6 @@ interface Asegurado {
 type SortField = 'nombre' | 'dniCuil' | 'productor';
 type SortDir   = 'asc' | 'desc';
 
-/* ── Form schema ─────────────────────────────────────────── */
 const schema = z.object({
   nombre:           z.string().min(2, 'Requerido'),
   dniCuil:          z.string().min(7, 'Mínimo 7 caracteres'),
@@ -38,11 +36,10 @@ const schema = z.object({
 });
 type FormValues = z.infer<typeof schema>;
 
-/* ── Nuevo asegurado form ────────────────────────────────── */
 function AseguradoForm({ onClose, productores }: { onClose: () => void; productores: Productor[] }) {
   const qc = useQueryClient();
   const { user } = useAuth();
-  // Un productor da de alta asegurados solo en su propia cartera
+  // el productor carga en su propia cartera
   const fixedProductorId = user?.productorId ?? null;
   const [serverError, setServerError] = useState<string | null>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } =
@@ -102,7 +99,6 @@ function AseguradoForm({ onClose, productores }: { onClose: () => void; producto
   );
 }
 
-/* ── Cuotas pagas ────────────────────────────────────────── */
 interface AseguradoStats { cuotasTotal: number; pctCuotasPagas: number | null }
 
 function CuotasPagas({ aseguradoId }: { aseguradoId: string }) {
@@ -126,7 +122,6 @@ function CuotasPagas({ aseguradoId }: { aseguradoId: string }) {
   );
 }
 
-/* ── Encabezado de columna que ordena ────────────────────── */
 function ColumnaOrdenable({ field, current, dir, onSort, children }: {
   field: SortField; current: SortField; dir: SortDir;
   onSort: (f: SortField) => void; children: React.ReactNode;
@@ -142,14 +137,10 @@ function ColumnaOrdenable({ field, current, dir, onSort, children }: {
   );
 }
 
-/* ════════════════════════════════════════════════════════════
-   AseguradosPage
-════════════════════════════════════════════════════════════ */
 export default function AseguradosPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [search,          setSearch]          = useState('');
-  // En la URL, para llegar desde la cartera de un productor
   const [searchParams, setSearchParams] = useSearchParams();
   const productorFilter = searchParams.get('productor') ?? '';
   const [showForm,        setShowForm]        = useState(false);
@@ -165,11 +156,9 @@ export default function AseguradosPage() {
   const { data: productores = [] } = useQuery<Productor[]>({
     queryKey: ['productores'],
     queryFn: () => api.get('/productores').then((r) => r.data),
-    // Solo ORGANIZADOR puede listar todos los productores para el filtro
     enabled: user?.perfil === UserRole.ORGANIZADOR,
   });
 
-  /* Sort + filter local */
   const rows = useMemo(() => {
     let list = [...asegurados];
     if (productorFilter) {
@@ -194,8 +183,7 @@ export default function AseguradosPage() {
     }
   }
 
-  // ASEGURADO: redirigir directamente a su perfil propio en lugar del listado
-  // (puesto después de todos los hooks para respetar las reglas de React)
+  // el asegurado va directo a su ficha
   if (user?.perfil === UserRole.ASEGURADO && user.aseguradoId) {
     return <Navigate to={`/asegurados/${user.aseguradoId}`} replace />;
   }

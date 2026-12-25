@@ -22,7 +22,7 @@ import Pantalla, { Banda, Bloque } from '../../components/Pantalla';
 import Texto from '../../components/Texto';
 import { colors } from '../../theme/tokens';
 
-/** Transiciones disponibles desde cada estado (mismas que en la web) */
+// a que estado puede pasar
 const ACCIONES: Partial<Record<EstadoSiniestro, AccionEstado<EstadoSiniestro>[]>> = {
   [EstadoSiniestro.ABIERTO]: [
     { label: 'Pasar a en gestión', estado: EstadoSiniestro.EN_GESTION, variante: 'primario' },
@@ -59,7 +59,6 @@ export default function SiniestroDetailScreen({ route, navigation }: any) {
     mutationFn: (estado: EstadoSiniestro) =>
       api.patch(`/siniestros/${siniestroId}/estado`, {
         estado,
-        // El rechazo no modifica el número de denuncia (igual que en la web)
         numeroDenunciaCompania:
           estado !== EstadoSiniestro.RECHAZADO && numDenuncia.trim() ? numDenuncia.trim() : undefined,
       }),

@@ -25,7 +25,6 @@ const ENTIDAD_LABEL: Record<EntidadDocumento, string> = {
   [EntidadDocumento.RECLAMO]: 'Reclamo',
 };
 
-/* ── Schema ──────────────────────────────────────────────── */
 const schema = z.object({
   tipo: z.nativeEnum(TipoDocumento),
   entidadVinculada: z.nativeEnum(EntidadDocumento),
@@ -35,7 +34,6 @@ const schema = z.object({
 });
 type FormValues = z.infer<typeof schema>;
 
-/* ── Elección de la entidad por su nombre ───────────────── */
 interface BienRef { tipo: string; marca?: string | null; modelo?: string | null; patente?: string | null }
 interface Opcion { id: string; texto: string }
 interface Registro {
@@ -45,7 +43,6 @@ interface Registro {
   marca?: string | null; modelo?: string | null; patente?: string | null;
 }
 
-/** Cuotas y endosos se eligen dentro de su póliza */
 type DePoliza = EntidadDocumento.CUOTA | EntidadDocumento.ENDOSO;
 const esDePoliza = (e: EntidadDocumento): e is DePoliza => e === EntidadDocumento.CUOTA || e === EntidadDocumento.ENDOSO;
 
@@ -63,7 +60,7 @@ function useOpciones(entidad: Exclude<EntidadDocumento, DePoliza>): Opcion[] {
   return data.map((r) => ({ id: r.id, texto: texto(r) }));
 }
 
-/** Las cuotas y los endosos no tienen listado propio: primero se elige la póliza */
+// para cuotas y endosos primero se elige la poliza
 function SelectorEntidad({ entidad, value, onChange, error }: {
   entidad: EntidadDocumento; value: string; onChange: (id: string) => void; error?: string;
 }) {
@@ -101,9 +98,6 @@ function SelectorEntidad({ entidad, value, onChange, error }: {
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   FORMULARIO ALTA
-══════════════════════════════════════════════════════════ */
 function DocumentoForm({ onClose, defaultEntidad, defaultEntidadId }: {
   onClose: () => void;
   defaultEntidad?: EntidadDocumento;
@@ -174,13 +168,11 @@ function DocumentoForm({ onClose, defaultEntidad, defaultEntidadId }: {
   );
 }
 
-/* ── Página ──────────────────────────────────────────────── */
 export default function DocumentosPage() {
   const [searchParams] = useSearchParams();
   const { isAsegurado } = useAuth();
   const [showForm, setShowForm] = useState(false);
   const [entidad, setEntidad] = useState<EntidadDocumento>(EntidadDocumento.ASEGURADO);
-  // Desde la ficha de un asegurado se llega con sus documentos ya elegidos
   const [entidadId, setEntidadId] = useState(searchParams.get('asegurado') ?? '');
 
   const { data: documentos = [], isLoading, isError } = useQuery<Documento[]>({

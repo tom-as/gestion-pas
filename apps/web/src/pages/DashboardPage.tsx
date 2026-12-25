@@ -9,7 +9,6 @@ import { diasHasta, enDias, partesFecha } from '@/lib/fechas';
 import { formatDate, formatImporte } from '@/lib/format';
 import PasosEstado from '@/components/PasosEstado';
 
-/* ── Respuestas de la API ───────────────────────────────── */
 interface Siniestro {
   id: string; tipo: string; estado: EstadoSiniestro; fechaOcurrencia: string;
   asegurado: { nombre: string }; compania: { nombre: string };
@@ -34,9 +33,8 @@ const MAX_TRAMITES = 6;
 const enCurso = (s: { estado: string }) => s.estado === EstadoSiniestro.ABIERTO || s.estado === EstadoSiniestro.EN_GESTION;
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
-/* ── Siniestros en curso ────────────────────────────────── */
 function ListaSiniestros({ siniestros, mostrarAsegurado }: { siniestros: Siniestro[]; mostrarAsegurado: boolean }) {
-  // Primero los que nadie tomó; dentro de cada estado, el más reciente
+  // primero los que nadie tomo
   const enLista = siniestros.filter(enCurso).sort((a, b) =>
     Number(b.estado === EstadoSiniestro.ABIERTO) - Number(a.estado === EstadoSiniestro.ABIERTO)
     || b.fechaOcurrencia.localeCompare(a.fechaOcurrencia));
@@ -90,7 +88,7 @@ function ErrorCarga() {
 
 const COLUMNAS = 'flex flex-wrap gap-x-14 gap-y-10 pb-11';
 
-/* ── Organizador y productor ────────────────────────────── */
+// inicio de organizador y productor
 function InicioCartera() {
   const { isOrganizador } = useAuth();
   const siniestros = useQuery<Siniestro[]>({ queryKey: ['siniestros'], queryFn: () => api.get('/siniestros').then((r) => r.data) });
@@ -108,7 +106,6 @@ function InicioCartera() {
   const mayor = productores[0]?.totalImporteCuotasMes || 1;
   const fallo = [siniestros, polizas, cartera, volumen, vencimientos].some((q) => q.isError);
 
-  /** La vigencia termina dentro del mismo plazo que se está mirando */
   function terminaVigencia(polizaId: string) {
     const p = polizas.data?.find((x) => x.id === polizaId);
     return !!p && diasHasta(p.vigenciaFin) <= DIAS_VENCIMIENTO;
@@ -180,7 +177,7 @@ function InicioCartera() {
   );
 }
 
-/* ── Asegurado ──────────────────────────────────────────── */
+// inicio del asegurado
 function InicioAsegurado() {
   const siniestros = useQuery<Siniestro[]>({ queryKey: ['siniestros'], queryFn: () => api.get('/siniestros').then((r) => r.data) });
   const polizas = useQuery<Poliza[]>({ queryKey: ['polizas'], queryFn: () => api.get('/polizas').then((r) => r.data) });

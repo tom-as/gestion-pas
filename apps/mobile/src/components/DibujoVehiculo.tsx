@@ -3,7 +3,7 @@ import Svg, { ClipPath, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-
 import { ZONAS } from '../lib/zonas';
 import { colors } from '../theme/tokens';
 
-/* Mismos contornos que la web (DibujoBien.tsx), con el frente hacia arriba */
+// mismo dibujo que la web pero vertical
 const AUTO = 'M70 210C70 140 95 106 170 97C260 85 620 83 740 92C812 98 838 132 840 210C838 288 812 322 740 328C620 337 260 335 170 323C95 314 70 280 70 210Z';
 const CAMIONETA = 'M72 210C72 128 92 100 160 95C280 86 690 86 812 92C836 94 842 104 842 124V296C842 316 836 326 812 328C690 334 280 334 160 325C92 320 72 292 72 210Z';
 const PARABRISAS = 'M288 128C258 164 258 256 288 292L358 270C344 236 344 184 358 150Z';
@@ -31,13 +31,11 @@ function Costado({ camioneta, vidrio }: { camioneta: boolean; vidrio: string }) 
 
 interface Props {
   modelo?: string | null;
-  /** Vehículo sin marca ni modelo: solo el contorno punteado */
   sinDatos?: boolean;
   zonas?: string[];
   ancho: number;
 }
 
-/** Vehículo asegurado visto desde arriba con las zonas dañadas. Es decorativo: las zonas van escritas al lado. */
 export default function DibujoVehiculo({ modelo, sinDatos = false, zonas = [], ancho }: Props) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const camioneta = !!modelo && MODELOS_CAMIONETA.test(modelo);

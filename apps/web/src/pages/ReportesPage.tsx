@@ -9,7 +9,6 @@ import { IconChevronRight } from '@/components/ui/icons';
 import { cn, cls, estadoPolicaBadge } from '@/lib/cn';
 import { etiqueta } from '@/lib/etiquetas';
 
-/* ── Tipos de respuesta ──────────────────────────────────── */
 interface CarteraResp    { total: number; asegurados: { id: string; nombre: string; dniCuil: string; productor: { id: string; nombre: string } | null }[] }
 interface VencimientosResp { total: number; cuotas: { id: string; numeroCuota: number; importe: number; fechaVencimiento: string; poliza: { id: string; numeroPoliza: string; asegurado?: string; compania?: string } }[] }
 interface EstadosResp    { total: number; porEstado: Record<string, number> }
@@ -17,7 +16,6 @@ interface PolizasResp    { total: number; porEstado: Record<string, number>; pol
 interface ComisionesResp { total: number; productores: { id: string; nombre: string; estado: string; polizasActivas: number; totalImporteCuotasMes: number }[] }
 interface IncompletosResp{ total: number; bienes: { id: string; tipo: string; asegurado: { id: string; nombre: string } | null; camposFaltantes: string[] }[] }
 
-/* ── Indicador ───────────────────────────────────────────── */
 function Indicador({ rotulo, valor, alerta }: { rotulo: string; valor?: number; alerta?: boolean }) {
   return (
     <div className={cn('border-t-[3px] pt-2', alerta && valor ? 'border-alerta' : 'border-ink')}>
@@ -27,7 +25,6 @@ function Indicador({ rotulo, valor, alerta }: { rotulo: string; valor?: number; 
   );
 }
 
-/* ── Barras horizontales: el dato va escrito, la barra compara ── */
 interface Barra { id: string; nombre: string; valor: number; texto: string; nota?: string; alerta?: boolean }
 
 function Barras({ titulo, items, cargando, vacio }: { titulo: string; items: Barra[]; cargando: boolean; vacio: string }) {
@@ -60,7 +57,7 @@ function porEstado(datos: Record<string, number> | undefined, orden: string[], a
   }));
 }
 
-/* ── Tabla de detalle que se abre y se cierra ────────────── */
+// tabla que se abre y se cierra
 function Section({ title, badge, defaultOpen = false, children }: {
   title: string; badge?: string | number; defaultOpen?: boolean; children: React.ReactNode;
 }) {
@@ -79,7 +76,6 @@ function Cargando() {
   return <p className="px-5 pb-6 text-mut sm:px-7">Cargando…</p>;
 }
 
-/* ── Página ──────────────────────────────────────────────── */
 export default function ReportesPage() {
   const cartera    = useQuery<CarteraResp>({
     queryKey: ['r', 'cartera'],

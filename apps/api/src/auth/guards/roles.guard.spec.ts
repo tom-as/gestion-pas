@@ -1,19 +1,10 @@
-/**
- * Tests unitarios — RolesGuard
- *
- * Se testea sin NestJS app completa: se construye un ExecutionContext falso
- * con las propiedades mínimas que usa el guard.
- *
- * Ejecutar con: pnpm test
- */
+// tests de permisos por rol
 import { ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ExecutionContext } from '@nestjs/common';
 import { RolesGuard } from './roles.guard';
 import { UserRole, UserStatus } from '@gestion-pas/types';
 import { Usuario } from '../../database/entities/usuario.entity';
-
-// ── Helpers ────────────────────────────────────────────────────────────────
 
 function makeContext(perfil: UserRole, _requiredRoles: UserRole[] | undefined): ExecutionContext {
   const user = Object.assign(new Usuario(), {
@@ -31,8 +22,6 @@ function makeContext(perfil: UserRole, _requiredRoles: UserRole[] | undefined): 
     switchToHttp: () => ({
       getRequest: () => ({ user }),
     }),
-    // Reflector.getAllAndOverride se llama con (key, [handler, class]) — devolvemos el mock
-    // a nivel del reflector, no del contexto, así que no se usa en el contexto en sí
   } as unknown as ExecutionContext;
 }
 
@@ -42,8 +31,6 @@ function makeGuard(requiredRoles: UserRole[] | undefined): RolesGuard {
   } as unknown as Reflector;
   return new RolesGuard(reflector);
 }
-
-// ── Suite ─────────────────────────────────────────────────────────────────
 
 describe('RolesGuard', () => {
   it('permite el acceso cuando el endpoint no tiene @Roles() (requiredRoles = undefined)', () => {

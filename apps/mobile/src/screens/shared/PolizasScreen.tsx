@@ -14,7 +14,6 @@ import PantallaLista, { Fila } from '../../components/Lista';
 import LoadingState from '../../components/LoadingState';
 import Texto from '../../components/Texto';
 
-/** Estado, o la fecha de fin si la vigencia termina dentro de un mes */
 function Situacion({ poliza }: { poliza: any }) {
   const dias = diasHasta(poliza.vigenciaFin);
   if (poliza.estado === EstadoPoliza.ACTIVA && dias <= 30) {

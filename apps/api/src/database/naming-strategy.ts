@@ -1,9 +1,6 @@
 import { DefaultNamingStrategy, NamingStrategyInterface } from 'typeorm';
 
-/**
- * Convierte camelCase → snake_case para nombres de columnas y JoinColumns.
- * Aplicado tanto en AppModule (runtime) como en AppDataSource (CLI de migraciones).
- */
+// pasa los nombres a snake_case para la base
 export class SnakeCaseNamingStrategy
   extends DefaultNamingStrategy
   implements NamingStrategyInterface

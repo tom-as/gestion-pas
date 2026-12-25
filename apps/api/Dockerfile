@@ -1,4 +1,4 @@
-# ── Stage 1: build ───────────────────────────────────────────
+# compilar
 FROM node:22-alpine AS builder
 
 RUN corepack enable && corepack prepare pnpm@latest --activate
@@ -17,21 +17,20 @@ COPY apps/api       ./apps/api
 RUN pnpm --filter @gestion-pas/types build && \
     pnpm --filter @gestion-pas/api   build
 
-# ── Stage 2: runtime ──────────────────────────────────────────
+# imagen final
 FROM node:22-alpine AS runtime
 
 RUN corepack enable && corepack prepare pnpm@latest --activate
 
 WORKDIR /app
 
-# Copia manifiestos e instala solo deps de producción en el contexto correcto
+# solo dependencias de produccion
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
 COPY packages/types/package.json ./packages/types/package.json
 COPY apps/api/package.json       ./apps/api/package.json
 
 RUN pnpm install --frozen-lockfile --prod
 
-# Copia artefactos compilados
 COPY --from=builder /app/packages/types/dist ./packages/types/dist
 COPY --from=builder /app/apps/api/dist       ./apps/api/dist
 

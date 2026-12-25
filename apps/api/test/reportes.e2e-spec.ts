@@ -1,12 +1,9 @@
-/**
- * Tests de integración — GET /api/reportes/graficos
- * Los totales de los gráficos tienen que coincidir con los demás reportes y con la cartera de cada perfil.
- */
+// los graficos tienen que dar lo mismo que los reportes
 import request from 'supertest';
 import { INestApplication } from '@nestjs/common';
 import { createTestApp, getAseguradoToken, getOrganizerToken, getProductorToken } from './test-app.helper';
 
-describe('Reportes — gráficos (e2e)', () => {
+describe('Reportes: gráficos (e2e)', () => {
   let app: INestApplication;
   let organizador: string;
   let productor: string;
@@ -36,12 +33,11 @@ describe('Reportes — gráficos (e2e)', () => {
     expect(g.cobranza).toHaveLength(12);
     expect(g.tramites).toHaveLength(12);
 
-    // Solo pólizas que ese perfil puede abrir
     const propias = new Set(polizas.map((p: { id: string }) => p.id));
     expect(g.polizas.every((p: { id: string }) => propias.has(p.id))).toBe(true);
   });
 
-  it('403 — el asegurado no accede', async () => {
+  it('403: el asegurado no accede', async () => {
     await get(await getAseguradoToken(app), '/reportes/graficos').expect(403);
   });
 });

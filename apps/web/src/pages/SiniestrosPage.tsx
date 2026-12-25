@@ -20,7 +20,6 @@ import { hoyISO } from '@/lib/fechas';
 import { fechaNoFutura } from '@/lib/zod';
 import CommentThread from '@/components/CommentThread';
 
-/* ── Tipos ──────────────────────────────────────────────── */
 interface Ref { id: string; nombre: string }
 interface BienRef { id: string; tipo: TipoBien; patente?: string | null; marca?: string | null; modelo?: string | null }
 interface Siniestro {
@@ -32,7 +31,6 @@ interface Siniestro {
   asegurado: Ref; bien: BienRef; productor: Ref; compania: Ref;
 }
 
-/* ── Schema alta ─────────────────────────────────────────── */
 const schema = z.object({
   tipo: z.nativeEnum(TipoSiniestro),
   fechaOcurrencia: fechaNoFutura(z.string().min(1, 'Requerido')),
@@ -51,9 +49,7 @@ type FormValues = z.infer<typeof schema>;
 const TIPOS_AUTO: TipoSiniestro[] = [TipoSiniestro.COLISION, TipoSiniestro.ROBO_TOTAL, TipoSiniestro.ROBO_AUTOPARTES];
 const SIN_DATOS: never[] = [];
 
-/* ══════════════════════════════════════════════════════════
-   NUEVO SINIESTRO
-══════════════════════════════════════════════════════════ */
+// alta
 function NuevoSiniestro() {
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -61,7 +57,7 @@ function NuevoSiniestro() {
   const fixedAseguradoId = user?.aseguradoId ?? null;
   const fixedProductorId = user?.productorId ?? null;
 
-  /* Datos que manda la póliza cuando se entra desde ahí */
+  // datos que vienen de la poliza
   const [searchParams] = useSearchParams();
   const previo = {
     asegurado: searchParams.get('asegurado') ?? '',
@@ -136,13 +132,12 @@ function NuevoSiniestro() {
     enabled: !!efectivoAseguradoId,
   });
 
-  // Al cambiar de asegurado se limpia el bien, salvo el que ya viene elegido desde la póliza
+  // si cambia el asegurado se limpia el bien
   useEffect(() => {
     if (!bienes) return;
     setValue('bienId', bienes.some((b) => b.id === previo.bien) ? previo.bien : '');
   }, [bienes, previo.bien, setValue]);
 
-  // Los desplegables se completan cuando llegan sus opciones
   useEffect(() => {
     if (!fixedAseguradoId && asegurados.some((a) => a.id === previo.asegurado)) setValue('aseguradoId', previo.asegurado);
   }, [asegurados, fixedAseguradoId, previo.asegurado, setValue]);
@@ -274,9 +269,7 @@ function NuevoSiniestro() {
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   DETALLE
-══════════════════════════════════════════════════════════ */
+// detalle
 function SiniestroDetalle({ id }: { id: string }) {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -338,7 +331,6 @@ function SiniestroDetalle({ id }: { id: string }) {
             ['Lugar', siniestro.lugarOcurrencia],
           ]} />
 
-          {/* Gestión: organizador y productor */}
           {!isAsegurado && enTramite && (
             <div className="flex flex-col gap-2.5">
               <Campo label="Número de denuncia en la compañía">
@@ -382,9 +374,7 @@ function SiniestroDetalle({ id }: { id: string }) {
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   LISTADO
-══════════════════════════════════════════════════════════ */
+// listado
 function SiniestrosListado() {
   const { isAsegurado } = useAuth();
   const [searchParams] = useSearchParams();

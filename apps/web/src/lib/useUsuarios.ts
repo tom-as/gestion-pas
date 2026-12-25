@@ -7,7 +7,7 @@ export interface UsuarioAcceso {
   ultimaSesion: string | null; entidadId: string | null;
 }
 
-/** Usuarios de productores y asegurados. Solo los puede pedir el organizador. */
+// solo para el organizador
 export function useUsuarios(entidadId?: string, enabled = true) {
   return useQuery<UsuarioAcceso[]>({
     queryKey: ['usuarios', entidadId ?? 'todos'],

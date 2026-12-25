@@ -68,8 +68,6 @@ export class SiniestrosController {
     return this.service.updateEstado(id, dto, usuario);
   }
 
-  /* ── Comentarios ─────────────────────────────────────────── */
-
   @Get(':id/comentarios')
   @ApiOperation({ summary: 'Listar comentarios de un siniestro' })
   @ApiResponse({ status: 200, description: 'Lista de comentarios' })

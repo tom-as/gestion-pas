@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { hoyISO } from './fechas';
 
-/** Mayor importe que guarda la base, numeric(14,2) */
+// maximo que entra en la base
 const IMPORTE_MAXIMO = 999_999_999_999.99;
 const muyGrande = (max: number) => (max === IMPORTE_MAXIMO ? 'Importe demasiado grande' : `Máximo ${max}`);
 
-/** Un input numérico vacío entrega '': sin esto z.coerce lo convertiría en 0 */
+// vacio no es 0
 const vacioAUndefined = (v: unknown) =>
   v === '' || v === null || v === undefined ? undefined : Number(v);
 

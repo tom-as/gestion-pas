@@ -1,9 +1,4 @@
-/**
- * Tests de integración — la importación acepta lo que genera la exportación
- * y rechaza, sin guardar nada, los archivos con otros encabezados.
- *
- * Requieren la base de datos en ejecución con el seed rico aplicado.
- */
+// lo que se exporta se tiene que poder importar
 import request from 'supertest';
 import { DataSource, Like } from 'typeorm';
 import { INestApplication } from '@nestjs/common';
@@ -34,14 +29,14 @@ describe('Importación de CSV (e2e)', () => {
     expect(body).toMatchObject({ inserted: 0, errors: [] });
   });
 
-  it('400 — rechaza el archivo de cualquier otra entidad', async () => {
+  it('400: rechaza el archivo de cualquier otra entidad', async () => {
     for (const origen of ENTIDADES) {
       const csv = await exportar(origen);
       for (const destino of ENTIDADES.filter((e) => e !== origen)) await importar(destino, csv).expect(400);
     }
   });
 
-  it('400 — nombra las columnas que faltan y las desconocidas, y no guarda nada', async () => {
+  it('400: nombra las columnas que faltan y las desconocidas, y no guarda nada', async () => {
     const antes = await exportar('companias');
     const { body } = await importar('companias', 'nombre,telefno\nNo Guardar,123').expect(400);
     expect(body.message).toContain('Columnas desconocidas: telefno');
@@ -50,7 +45,7 @@ describe('Importación de CSV (e2e)', () => {
     expect(await exportar('companias')).toBe(antes);
   });
 
-  it('400 — archivo vacío o separado por punto y coma', async () => {
+  it('400: archivo vacío o separado por punto y coma', async () => {
     await importar('companias', '\n').expect(400);
     const { body } = await importar('companias', 'id;nombre\n;No Guardar').expect(400);
     expect(body.message).toContain('punto y coma');
@@ -94,7 +89,7 @@ describe('Importación de CSV (e2e)', () => {
     expect(body).toEqual({ inserted: 0, skipped: filas.length, errors: [] });
   });
 
-  it('400 — sin archivo', async () => {
+  it('400: sin archivo', async () => {
     const { body } = await request(app.getHttpServer()).post('/api/import/companias').set('Authorization', `Bearer ${token}`).expect(400);
     expect(body.message).toBe('Falta el archivo CSV.');
   });

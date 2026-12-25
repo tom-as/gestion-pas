@@ -5,15 +5,10 @@ import { BadRequestException } from '@nestjs/common';
 import { diskStorage } from 'multer';
 import { MulterOptions } from '@nestjs/platform-express/multer/interfaces/multer-options.interface';
 
-/**
- * Almacenamiento local de los archivos subidos desde la app (fotos de daños,
- * comprobantes). Los archivos no se sirven como estáticos: se descargan por
- * GET /documentos/archivo/:nombre, que exige JWT y acceso a la entidad.
- */
+// los archivos se guardan en la carpeta uploads y se bajan con login
 export const UPLOADS_DIR = resolve(process.env.UPLOADS_DIR ?? 'uploads');
 mkdirSync(UPLOADS_DIR, { recursive: true });
 
-/** Prefijo de archivoUrl para los archivos guardados en este servidor */
 export const ARCHIVO_URL_PREFIX = '/api/documentos/archivo/';
 
 const TIPOS_PERMITIDOS: Record<string, string> = {
@@ -22,7 +17,6 @@ const TIPOS_PERMITIDOS: Record<string, string> = {
   'application/pdf': '.pdf',
 };
 
-/** Nombre generado por el servidor: UUID + extensión permitida */
 export const NOMBRE_ARCHIVO_RE = /^[0-9a-f-]{36}\.(jpg|png|pdf)$/;
 
 export const MAX_TAMANIO_ARCHIVO = 10 * 1024 * 1024; // 10 MB

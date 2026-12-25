@@ -5,14 +5,13 @@ import { colors, fuente } from '../theme/tokens';
 import Enlace from './Enlace';
 import Texto from './Texto';
 
-/* Los mismos gráficos que Reportes en la web: negro y grises para comparar, rojo para lo que necesita atención */
+// los mismos graficos que la web
 
 export type Tono = 'ink' | 'gris' | 'senal';
 const COLOR: Record<Tono, string> = { ink: colors.ink, gris: colors.bordeCampo, senal: colors.senal };
 export interface Serie { id: string; nombre: string; tono: Tono }
 type Valores = Record<string, number>;
 
-/** Marcas de un eje desde cero, en números redondos */
 function marcas(maximo: number, entero = false): number[] {
   const bruto = Math.max(maximo, 1) / 4;
   const potencia = 10 ** Math.floor(Math.log10(bruto));
@@ -42,13 +41,11 @@ export function Grafico({ titulo, bajada, series, vacio, children }: {
   );
 }
 
-/** Eje vertical con sus líneas; el contenido se dibuja encima */
 function Plano({ alto, eje, formato, children }: { alto: number; eje: number[]; formato: (n: number) => string; children: React.ReactNode }) {
   const tope = eje[eje.length - 1];
   return (
     <View style={styles.plano}>
       <View style={{ height: alto }}>
-        {/* Invisible: reserva el ancho del rótulo más largo */}
         {eje.map((m) => <Texto key={m} style={[styles.rotulo, styles.reserva]}>{formato(m)}</Texto>)}
         {eje.map((m) => <Texto key={`r${m}`} style={[styles.rotulo, styles.rotuloEje, { bottom: (m / tope) * alto - 9 }]}>{formato(m)}</Texto>)}
       </View>
@@ -149,7 +146,6 @@ export function BarrasPartes({ filas, series }: { filas: { id: string; nombre: s
   );
 }
 
-/* Cuanto más oscura la celda, mayor el importe */
 const NIVELES = ['#e8e8e8', '#bfc0c1', '#5b5d5f', colors.ink];
 
 export function Matriz({ columnas, filas }: { columnas: string[]; filas: { nombre: string; importes: number[] }[] }) {

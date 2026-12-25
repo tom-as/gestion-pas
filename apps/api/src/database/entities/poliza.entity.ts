@@ -21,7 +21,6 @@ export class Poliza {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  /** Número de póliza emitido por la compañía aseguradora */
   @Column({ type: 'varchar', length: 100 })
   numeroPoliza: string;
 

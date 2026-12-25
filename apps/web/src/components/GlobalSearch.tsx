@@ -8,7 +8,6 @@ import type { BienCompleto } from '@/lib/bienes';
 import { descripcionBien, etiqueta } from '@/lib/etiquetas';
 import { IconSearch } from './ui/icons';
 
-/* ── Tipos ──────────────────────────────────────────────── */
 interface SearchResult {
   id:       string;
   label:    string;
@@ -17,7 +16,6 @@ interface SearchResult {
   category: string;
 }
 
-/* ── Debounce hook ──────────────────────────────────────── */
 function useDebounce<T>(value: T, delay: number): T {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
@@ -27,12 +25,10 @@ function useDebounce<T>(value: T, delay: number): T {
   return debounced;
 }
 
-/* ── Normalizar texto para comparación ─────────────────── */
 function norm(s: string) {
   return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
-/* ── Agrupar resultados por categoría ───────────────────── */
 function groupBy(results: SearchResult[]): { category: string; items: SearchResult[] }[] {
   const map = new Map<string, SearchResult[]>();
   for (const r of results) {
@@ -44,13 +40,9 @@ function groupBy(results: SearchResult[]): { category: string; items: SearchResu
 
 interface Props {
   perfil: UserRole;
-  /** Secciones del menú del usuario, que también se pueden buscar */
   paginas: { to: string; label: string }[];
 }
 
-/* ════════════════════════════════════════════════════════════
-   GlobalSearch
-════════════════════════════════════════════════════════════ */
 export default function GlobalSearch({ perfil, paginas }: Props) {
   const navigate  = useNavigate();
   const inputRef  = useRef<HTMLInputElement>(null);
@@ -61,7 +53,7 @@ export default function GlobalSearch({ perfil, paginas }: Props) {
 
   const debouncedQuery = useDebounce(query, 300);
 
-  /* Abrir con "/" · cerrar con Escape ─────────────────── */
+  // se abre con / y se cierra con escape
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') {
@@ -75,7 +67,6 @@ export default function GlobalSearch({ perfil, paginas }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  /* Focus input cuando se abre ─────────────────────────── */
   useEffect(() => {
     if (open) {
       setTimeout(() => inputRef.current?.focus(), 50);
@@ -85,7 +76,6 @@ export default function GlobalSearch({ perfil, paginas }: Props) {
     }
   }, [open]);
 
-  /* Búsqueda de asegurados via API ─────────────────────── */
   const { data: aseguradosData, isFetching: fetchingAsegurados } = useQuery<{ id: string; nombre: string; dniCuil: string }[]>({
     queryKey: ['global-search', 'asegurados', debouncedQuery],
     queryFn:  () => api.get(`/asegurados?search=${encodeURIComponent(debouncedQuery)}`).then((r) => r.data),
@@ -93,26 +83,23 @@ export default function GlobalSearch({ perfil, paginas }: Props) {
     staleTime: 30_000,
   });
 
-  /* Pólizas, bienes y siniestros: se filtran acá, sobre las mismas listas que usan sus páginas */
+  // estos se filtran aca, no hay busqueda en la api
   const conTexto = { enabled: open && debouncedQuery.length >= 2 };
   const { data: polizasCache } = useQuery<{ id: string; numeroPoliza: string; asegurado: { nombre: string } }[]>({ queryKey: ['polizas'], queryFn: () => api.get('/polizas').then((r) => r.data), ...conTexto });
   const { data: siniestrosCache } = useQuery<{ id: string; tipo: string; asegurado: { nombre: string } }[]>({ queryKey: ['siniestros'], queryFn: () => api.get('/siniestros').then((r) => r.data), ...conTexto });
   const { data: bienes } = useQuery<BienCompleto[]>({ queryKey: ['bienes'], queryFn: () => api.get('/bienes').then((r) => r.data), ...conTexto });
 
-  /* Construir resultados ───────────────────────────────── */
   const results: SearchResult[] = [];
   const secciones = paginas.map((p): SearchResult => ({ id: p.to, label: p.label, sub: '', href: p.to, category: 'Secciones' }));
 
   if (debouncedQuery.length >= 2) {
     const q = norm(debouncedQuery);
 
-    /* Asegurados */
     for (const a of aseguradosData ?? []) {
       if (results.filter((r) => r.category === 'Asegurados').length >= 4) break;
       results.push({ id: `a-${a.id}`, label: a.nombre, sub: a.dniCuil, href: `/asegurados/${a.id}`, category: 'Asegurados' });
     }
 
-    /* Pólizas — client-side */
     for (const p of polizasCache ?? []) {
       if (results.filter((r) => r.category === 'Pólizas').length >= 3) break;
       if (norm(p.numeroPoliza).includes(q) || norm(p.asegurado?.nombre ?? '').includes(q)) {
@@ -120,7 +107,6 @@ export default function GlobalSearch({ perfil, paginas }: Props) {
       }
     }
 
-    /* Bienes: por patente, marca, modelo o asegurado */
     for (const b of bienes ?? []) {
       if (results.filter((r) => r.category === 'Bienes').length >= 3) break;
       if (norm(`${descripcionBien(b)} ${b.asegurado?.nombre ?? ''}`).includes(q)) {
@@ -128,7 +114,6 @@ export default function GlobalSearch({ perfil, paginas }: Props) {
       }
     }
 
-    /* Siniestros — client-side */
     for (const s of siniestrosCache ?? []) {
       if (results.filter((r) => r.category === 'Siniestros').length >= 3) break;
       if (norm(etiqueta(s.tipo)).includes(q) || norm(s.asegurado?.nombre ?? '').includes(q)) {
@@ -136,17 +121,15 @@ export default function GlobalSearch({ perfil, paginas }: Props) {
       }
     }
 
-    /* Páginas */
     results.push(...secciones.filter((p) => norm(p.label).includes(q)));
   } else if (open) {
-    /* Sin texto: se sugieren las secciones */
     results.push(...secciones);
   }
 
   const groups   = groupBy(results);
   const flatList = groups.flatMap((g) => g.items);
 
-  /* Navegación por teclado ─────────────────────────────── */
+  // flechas y enter
   function onKeyDown(e: React.KeyboardEvent) {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -164,7 +147,6 @@ export default function GlobalSearch({ perfil, paginas }: Props) {
 
   const close = useCallback(() => setOpen(false), []);
 
-  /* Reset activeIndex al cambiar query */
   useEffect(() => { setActiveIndex(0); }, [debouncedQuery]);
 
   return (

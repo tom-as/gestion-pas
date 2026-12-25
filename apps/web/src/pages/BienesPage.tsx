@@ -17,10 +17,8 @@ import { cn, cls } from '@/lib/cn';
 import { useAuth } from '@/context/AuthContext';
 import { TipoBien, UserRole } from '@gestion-pas/types';
 
-/* ── Tipos ──────────────────────────────────────────────── */
 interface Asegurado { id: string; nombre: string }
 
-/* ── Schema alta ─────────────────────────────────────────── */
 const baseSchema = z.object({
   tipo: z.nativeEnum(TipoBien),
   sumaAsegurada: numeroOpcional(),
@@ -35,7 +33,6 @@ const baseSchema = z.object({
 });
 type FormValues = z.infer<typeof baseSchema>;
 
-/* ── Formulario modal ────────────────────────────────────── */
 function BienForm({
   onClose,
   asegurados,
@@ -178,7 +175,6 @@ function TarjetaBien({ bien, mostrarAsegurado }: { bien: Bien; mostrarAsegurado:
 const TIPOS = [TipoBien.AUTOMOTOR, TipoBien.HOGAR, TipoBien.VIDA, TipoBien.OTRO];
 const INCOMPLETOS = 'incompletos';
 
-/* ── Página ──────────────────────────────────────────────── */
 export default function BienesPage() {
   const { aseguradoId } = useParams<{ aseguradoId?: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -192,7 +188,6 @@ export default function BienesPage() {
   const ownAseguradoId       = isAsegurado ? (user?.aseguradoId ?? undefined) : undefined;
   const effectiveAseguradoId = aseguradoId ?? ownAseguradoId;
 
-  /* Un asegurado en particular, o todos (organizador y productor) */
   const { data: todos = [], isLoading } = useQuery<Bien[]>({
     queryKey: effectiveAseguradoId ? ['bienes', 'asegurado', effectiveAseguradoId] : ['bienes', 'all'],
     queryFn: () => api.get(effectiveAseguradoId ? `/bienes/asegurado/${effectiveAseguradoId}` : '/bienes').then((r) => r.data),
@@ -204,7 +199,7 @@ export default function BienesPage() {
     enabled: canManage,
   });
 
-  /* El filtro va en la URL, así las notificaciones pueden abrir "Incompletos" */
+  // el filtro va en la url para poder entrar desde los avisos
   const ver = searchParams.get('ver') ?? '';
   const filtros = [
     { id: '', texto: 'Todos', cantidad: todos.length },

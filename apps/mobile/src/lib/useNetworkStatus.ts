@@ -1,10 +1,7 @@
 import { useEffect, useState } from 'react';
 import * as Network from 'expo-network';
 
-/**
- * Hook que devuelve el estado de conectividad en tiempo real.
- * Sondea cada 5 segundos usando expo-network.
- */
+// revisa la conexion cada 5 segundos
 export function useNetworkStatus() {
   const [isOnline, setIsOnline] = useState(true);
 

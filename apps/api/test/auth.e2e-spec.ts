@@ -1,14 +1,9 @@
-/**
- * Tests de integración — POST /api/auth/login
- *
- * Requieren la base de datos en ejecución con el seed rico aplicado.
- * Ejecutar con: pnpm test:e2e
- */
+// login, necesita la base con el seed
 import request from 'supertest';
 import { INestApplication } from '@nestjs/common';
 import { createTestApp } from './test-app.helper';
 
-describe('Auth — POST /api/auth/login (e2e)', () => {
+describe('Auth: POST /api/auth/login (e2e)', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
@@ -30,7 +25,6 @@ describe('Auth — POST /api/auth/login (e2e)', () => {
       perfil: 'organizador',
       id: expect.any(String),
     });
-    // El accessToken debe ser un JWT de 3 partes separadas por puntos
     expect(res.body.accessToken.split('.').length).toBe(3);
   });
 

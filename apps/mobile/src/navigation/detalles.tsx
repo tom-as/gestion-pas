@@ -5,7 +5,7 @@ import PolizaDetailScreen from '../screens/shared/PolizaDetailScreen';
 import ReclamoDetailScreen from '../screens/shared/ReclamoDetailScreen';
 import SiniestroDetailScreen from '../screens/shared/SiniestroDetailScreen';
 
-/** Detalles presentes en todas las pilas: un enlace abre el suyo encima y la flecha vuelve a donde se estaba */
+// detalles que se abren desde cualquier pestaña
 export function pantallasDetalle(Stack: { Screen: React.ComponentType<any> }) {
   return (
     <>

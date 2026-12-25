@@ -1,9 +1,6 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-/**
- * Tablas de comentarios, notificaciones y tokens de dispositivos.
- * Usa IF NOT EXISTS porque las bases de desarrollo (synchronize) ya las tienen.
- */
+// IF NOT EXISTS porque en desarrollo ya estan creadas
 export class ComentariosYNotificaciones1000000000001 implements MigrationInterface {
   name = 'ComentariosYNotificaciones1000000000001';
 

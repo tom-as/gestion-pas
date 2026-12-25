@@ -32,7 +32,7 @@ export class UpdateAseguradoDto {
   telefono?: string;
 
   @ApiPropertyOptional()
-  @ValidateIf((o: UpdateAseguradoDto) => o.email !== '') // '' borra el email
+  @ValidateIf((o: UpdateAseguradoDto) => o.email !== '') // con '' se borra el email
   @IsEmail()
   @MaxLength(200, { message: '$property no puede superar los $constraint1 caracteres' })
   @IsOptional()
@@ -43,5 +43,5 @@ export class UpdateAseguradoDto {
   @IsOptional()
   productorId?: string;
 
-  // dniCuil es inmutable — no se incluye en el DTO de actualización
+  // el dni no se puede cambiar
 }

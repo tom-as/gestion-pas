@@ -5,11 +5,10 @@ import { ExportService } from './export.service';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole } from '@gestion-pas/types';
 
-/** Helper que envía una respuesta CSV con los headers correctos */
 function sendCsv(res: Response, filename: string, csv: string): void {
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-  res.end('\uFEFF' + csv); // BOM UTF-8 para compatibilidad con Excel
+  res.end('\uFEFF' + csv); // sin esto excel muestra mal los acentos
 }
 
 @ApiBearerAuth()

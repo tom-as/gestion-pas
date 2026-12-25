@@ -6,10 +6,7 @@ import type { Opcion } from '../components/Formulario';
 
 const aOpciones = (lista?: any[]): Opcion[] => (lista ?? []).map((x) => ({ id: x.id, texto: x.nombre }));
 
-/**
- * Asegurados, productores y compañías para elegir en un formulario de alta.
- * El productor y el asegurado quedan fijos en los perfiles que solo trabajan con lo propio.
- */
+// opciones para los formularios de alta
 export function useCartera() {
   const { user } = useAuth();
   const esAsegurado = user?.perfil === UserRole.ASEGURADO;
@@ -18,7 +15,6 @@ export function useCartera() {
   const asegurados = useQuery<any[]>({ queryKey: ['asegurados'], queryFn: () => api.get('/asegurados').then((r) => r.data), enabled: !esAsegurado });
   const productores = useQuery<any[]>({ queryKey: ['productores'], queryFn: () => api.get('/productores').then((r) => r.data), enabled: esOrganizador });
   const companias = useQuery<any[]>({ queryKey: ['companias'], queryFn: () => api.get('/companias').then((r) => r.data) });
-  // El asegurado carga sus trámites a nombre de su propio productor
   const propio = useQuery<any>({
     queryKey: ['asegurado', user?.aseguradoId],
     queryFn: () => api.get(`/asegurados/${user?.aseguradoId}`).then((r) => r.data),
@@ -38,7 +34,6 @@ export function useCartera() {
   };
 }
 
-/** Bienes de un asegurado, para elegir */
 export function useBienes(aseguradoId?: string) {
   return useQuery<any[]>({
     queryKey: ['bienes', aseguradoId],

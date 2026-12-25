@@ -84,7 +84,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const nombre = user.nombre || ROL[user.perfil];
   const iniciales = nombre.split(' ').slice(0, 2).map((p) => p[0]).join('').toUpperCase();
 
-  /* Los avisos se marcan como leídos al cerrar el panel, así siguen visibles mientras se leen */
+  // se marcan leidos al cerrar, asi se pueden leer tranquilo
   function cerrarAvisos() {
     setAvisos(false);
     markAsRead();

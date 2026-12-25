@@ -9,8 +9,6 @@ import { Aviso, Entrada } from './Formulario';
 import Texto from './Texto';
 import { colors } from '../theme/tokens';
 
-/* ── Tipos ───────────────────────────────────────────────────────────────── */
-
 interface Comentario {
   id: string;
   texto: string;
@@ -22,8 +20,6 @@ interface Props {
   entidad: 'siniestros' | 'reclamos';
   entidadId: string;
 }
-
-/* ── Formato de fecha ────────────────────────────────────────────────────── */
 
 function fmtFechaHora(iso: string): string {
   const d = new Date(iso);
@@ -44,7 +40,6 @@ function Burbuja({ comentario, esPropio }: { comentario: Comentario; esPropio: b
   );
 }
 
-/** Hilo de comentarios de un siniestro o reclamo: GET y POST /:entidad/:id/comentarios */
 export default function CommentThread({ entidad, entidadId }: Props) {
   const { user } = useAuthContext();
   const qc = useQueryClient();

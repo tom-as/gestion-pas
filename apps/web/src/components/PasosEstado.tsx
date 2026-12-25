@@ -6,11 +6,10 @@ const PASOS: string[] = [EstadoSiniestro.ABIERTO, EstadoSiniestro.EN_GESTION, Es
 
 interface Props {
   estado: EstadoSiniestro | EstadoReclamo;
-  /** Muestra el nombre de los tres pasos en lugar del estado actual */
   detalle?: boolean;
 }
 
-/** Avance del trámite: abierto, en gestión, resuelto. Naranja mientras nadie lo tomó. */
+// abierto, en gestion, resuelto
 export default function PasosEstado({ estado, detalle }: Props) {
   const actual = PASOS.indexOf(estado);
   const abierto = estado === EstadoSiniestro.ABIERTO;

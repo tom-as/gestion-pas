@@ -4,7 +4,6 @@ import { Campo } from './Campo';
 
 type Props = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: string; error?: string };
 
-/** Contraseña con botón para verla mientras se escribe */
 const CampoContrasena = forwardRef<HTMLInputElement, Props>(function CampoContrasena({ label, error, ...input }, ref) {
   const [visible, setVisible] = useState(false);
   return (

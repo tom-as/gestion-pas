@@ -14,7 +14,7 @@ export class RolesGuard implements CanActivate {
       context.getClass(),
     ]);
 
-    // Si el endpoint no tiene @Roles(), cualquier usuario autenticado puede acceder
+    // sin @Roles() entra cualquiera que este logueado
     if (!requiredRoles || requiredRoles.length === 0) return true;
 
     const request = context.switchToHttp().getRequest<{ user: Usuario }>();

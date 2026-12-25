@@ -4,7 +4,7 @@ const api = axios.create({
   baseURL: '/api',
 });
 
-// Adjunta el JWT en cada request si existe
+// manda el token en cada pedido
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
   if (token) {
@@ -13,8 +13,7 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Redirige al login si el servidor devuelve 401 (salvo en el propio login,
-// donde el 401 significa credenciales inválidas y lo muestra el formulario)
+// sesion vencida va al login, menos en el login mismo
 api.interceptors.response.use(
   (res) => res,
   (error) => {

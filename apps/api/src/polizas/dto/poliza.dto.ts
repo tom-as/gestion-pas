@@ -105,7 +105,7 @@ export class CreateEndosoDto {
   sumaAseguradaActualizada?: number;
 }
 
-/** La renovación se asienta como un endoso que además extiende la vigencia */
+// la renovacion se guarda como un endoso
 export class RenovarPolizaDto extends OmitType(CreateEndosoDto, ['tipoModificacion'] as const) {
   @ApiProperty({ example: '2028-01-01', description: 'Nuevo fin de vigencia' })
   @IsDateString()

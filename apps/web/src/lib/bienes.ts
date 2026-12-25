@@ -8,7 +8,7 @@ export interface BienCompleto {
   asegurado?: { id: string; nombre: string };
 }
 
-/** Datos que le faltan a un bien */
+// que datos le faltan
 export function camposFaltantes(b: BienCompleto): string[] {
   const faltan: string[] = [];
   if (b.tipo === TipoBien.AUTOMOTOR) {

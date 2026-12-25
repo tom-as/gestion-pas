@@ -11,25 +11,22 @@ import { Productor } from '../database/entities/productor.entity';
 import { Reclamo } from '../database/entities/reclamo.entity';
 import { Siniestro } from '../database/entities/siniestro.entity';
 
-/** Escapa y entre-comilla un valor de celda según RFC 4180 */
 function csvCell(value: unknown): string {
   if (value === null || value === undefined) return '';
   const s = String(value);
-  // Si contiene coma, comilla doble o salto de línea → envolver en comillas y escapar comillas internas
+  // comillas si el valor tiene comas o saltos de linea
   if (s.includes('"') || s.includes(',') || s.includes('\n') || s.includes('\r')) {
     return '"' + s.replace(/"/g, '""') + '"';
   }
   return s;
 }
 
-/** Formatea un valor Date (o string/null de TypeORM) como YYYY-MM-DD o vacío */
 function isoDate(value: Date | string | null | undefined): string {
   if (!value) return '';
   const s = typeof value === 'string' ? value : value.toISOString();
   return s.slice(0, 10);
 }
 
-/** Ensambla un CSV completo a partir de cabeceras y filas */
 function toCsv(headers: string[], rows: string[][]): string {
   const lines: string[] = [headers.map(csvCell).join(',')];
   for (const row of rows) {
@@ -69,8 +66,6 @@ export class ExportService {
     private readonly siniestroRepo: Repository<Siniestro>,
   ) {}
 
-  // ── asegurados ──────────────────────────────────────────────────────────
-
   async exportAsegurados(): Promise<string> {
     const rows = await this.aseguradoRepo.find({
       relations: ['productor'],
@@ -98,8 +93,6 @@ export class ExportService {
     return toCsv(headers, data);
   }
 
-  // ── productores ─────────────────────────────────────────────────────────
-
   async exportProductores(): Promise<string> {
     const rows = await this.productorRepo.find({ order: { nombre: 'ASC' } });
 
@@ -122,8 +115,6 @@ export class ExportService {
     return toCsv(headers, data);
   }
 
-  // ── compañías ───────────────────────────────────────────────────────────
-
   async exportCompanias(): Promise<string> {
     const rows = await this.companiaRepo.find({ order: { nombre: 'ASC' } });
 
@@ -142,8 +133,6 @@ export class ExportService {
 
     return toCsv(headers, data);
   }
-
-  // ── bienes ──────────────────────────────────────────────────────────────
 
   async exportBienes(): Promise<string> {
     const rows = await this.bienRepo.find({
@@ -174,8 +163,6 @@ export class ExportService {
 
     return toCsv(headers, data);
   }
-
-  // ── pólizas ─────────────────────────────────────────────────────────────
 
   async exportPolizas(): Promise<string> {
     const rows = await this.polizaRepo.find({
@@ -209,8 +196,6 @@ export class ExportService {
     return toCsv(headers, data);
   }
 
-  // ── endosos ─────────────────────────────────────────────────────────────
-
   async exportEndosos(): Promise<string> {
     const rows = await this.endosoRepo.find({
       relations: ['poliza'],
@@ -234,8 +219,6 @@ export class ExportService {
 
     return toCsv(headers, data);
   }
-
-  // ── cuotas ──────────────────────────────────────────────────────────────
 
   async exportCuotas(): Promise<string> {
     const rows = await this.cuotaRepo.find({
@@ -261,8 +244,6 @@ export class ExportService {
 
     return toCsv(headers, data);
   }
-
-  // ── siniestros ──────────────────────────────────────────────────────────
 
   async exportSiniestros(): Promise<string> {
     const rows = await this.siniestroRepo.find({
@@ -297,8 +278,6 @@ export class ExportService {
 
     return toCsv(headers, data);
   }
-
-  // ── reclamos ────────────────────────────────────────────────────────────
 
   async exportReclamos(): Promise<string> {
     const rows = await this.reclamoRepo.find({

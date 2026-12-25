@@ -12,7 +12,7 @@ export class CompaniaAseguradora {
   @Column({ type: 'varchar', length: 200, unique: true })
   nombre: string;
 
-  /** Días de gracia ante un rechazo de pago (varía por compañía: 3, 5, 10 días...) */
+  // dias de gracia si rechazan el pago, cambia segun la compañia
   @Column({ type: 'int', nullable: true })
   periodoDGraciaDias: number | null;
 
@@ -23,7 +23,7 @@ export class CompaniaAseguradora {
   })
   periodicidadRefacturacion: PeriodicidadRefacturacion | null;
 
-  /** Descripción del mecanismo de notificación: 'portal', 'email', 'ninguno', etc. */
+  // como avisa la compañia: portal, email, etc
   @Column({ type: 'varchar', length: 200, nullable: true })
   mecanismoNotificacion: string | null;
 

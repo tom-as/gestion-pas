@@ -14,7 +14,6 @@ export class DeviceToken {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  /** Token de Expo Push (formato: ExponentPushToken[xxxxxx]) */
   @Column({ type: 'varchar', length: 200, unique: true })
   token: string;
 

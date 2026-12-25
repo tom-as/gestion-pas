@@ -15,7 +15,6 @@ export const TIPO_DOCUMENTO: Record<TipoDocumento, string> = {
   [TipoDocumento.ENDOSO]: 'Endoso',
 };
 
-/** Archivos subidos a nuestro servidor (desde la app): requieren el JWT para descargarse */
 const PREFIJO_ARCHIVO_PROPIO = '/api/documentos/archivo/';
 
 export async function abrirDocumento(url: string) {
@@ -23,7 +22,7 @@ export async function abrirDocumento(url: string) {
     window.open(url, '_blank', 'noreferrer');
     return;
   }
-  // La pestaña se abre antes de la descarga para que el navegador no la bloquee
+  // abrir la pestaña antes, sino el navegador la bloquea
   const pestania = window.open('', '_blank');
   try {
     const { data } = await api.get<Blob>(url.replace(/^\/api/, ''), { responseType: 'blob' });
@@ -36,7 +35,6 @@ export async function abrirDocumento(url: string) {
   }
 }
 
-/** Motivo por el que no se puede subir el archivo, o null si está bien */
 export function errorPdf(archivo: File): string | null {
   if (archivo.type !== 'application/pdf') return 'El archivo tiene que ser un PDF.';
   if (archivo.size > 10 * 1024 * 1024) return 'El PDF supera los 10 MB.';

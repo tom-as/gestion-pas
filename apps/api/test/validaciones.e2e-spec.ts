@@ -1,8 +1,4 @@
-/**
- * Tests de integración — fechas futuras y datos que no entran en su columna dan 400 con un mensaje claro.
- *
- * Requieren la base de datos en ejecución con el seed rico aplicado.
- */
+// fechas futuras y textos muy largos tienen que dar 400
 import request from 'supertest';
 import { INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';

@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { cn } from '@/lib/cn';
 import { IconChevronLeft } from './ui/icons';
 
-/** Título de página con sus acciones a la derecha (abajo y a lo ancho en celular) */
 export function Encabezado({ titulo, bajada, children }: { titulo: string; bajada?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-6">
@@ -24,7 +23,6 @@ export function Volver({ to, children }: { to: string; children: React.ReactNode
   );
 }
 
-/** Pares rótulo y valor. Los valores vacíos se muestran con un guion. */
 export function Datos({ items, className }: { items: [string, React.ReactNode][]; className?: string }) {
   return (
     <dl className={cn('grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-x-6 gap-y-5', className)}>
@@ -38,7 +36,7 @@ export function Datos({ items, className }: { items: [string, React.ReactNode][]
   );
 }
 
-/** Aviso de que la lista está filtrada, con la salida */
+// aviso de que la lista esta filtrada
 export function Filtrado({ por, to, texto = 'Ver todos' }: { por: string; to: string; texto?: string }) {
   return <>Solo de {por}. <Link to={to} className="enlace">{texto}</Link></>;
 }

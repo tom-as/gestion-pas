@@ -19,7 +19,6 @@ import { hoyISO } from '@/lib/fechas';
 import { fechaNoFutura } from '@/lib/zod';
 import CommentThread from '@/components/CommentThread';
 
-/* ── Tipos ──────────────────────────────────────────────── */
 interface Ref { id: string; nombre: string }
 interface Reclamo {
   id: string; tipo: TipoReclamo; estado: EstadoReclamo;
@@ -33,7 +32,6 @@ const TIPO_LABEL: Record<TipoReclamo, string> = {
   [TipoReclamo.ADMINISTRATIVO]: 'Administrativo',
   [TipoReclamo.OTRO]: 'Otro',
 };
-/* ── Schema ──────────────────────────────────────────────── */
 const schema = z.object({
   tipo: z.nativeEnum(TipoReclamo),
   descripcion: z.string().optional(),
@@ -44,14 +42,11 @@ const schema = z.object({
 });
 type FormValues = z.infer<typeof schema>;
 
-/* ══════════════════════════════════════════════════════════
-   FORMULARIO ALTA
-══════════════════════════════════════════════════════════ */
+// alta
 function ReclamoForm({ onClose }: { onClose: () => void }) {
   const qc = useQueryClient();
   const { user } = useAuth();
   const aseguradoId = user?.aseguradoId ?? null;
-  // Un productor registra reclamos solo en su propia cartera
   const fixedProductorId = user?.productorId ?? null;
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -87,7 +82,6 @@ function ReclamoForm({ onClose }: { onClose: () => void }) {
       },
     });
 
-  // El productor se carga de forma asíncrona; actualizamos el campo cuando llega
   useEffect(() => {
     if (propioAsegurado?.productor?.id) {
       setValue('productorId', propioAsegurado.productor.id);
@@ -173,9 +167,7 @@ function ReclamoForm({ onClose }: { onClose: () => void }) {
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   DETALLE RECLAMO
-══════════════════════════════════════════════════════════ */
+// detalle
 function ReclamoDetalle({ id }: { id: string }) {
   const { user } = useAuth();
   const qc = useQueryClient();
@@ -212,7 +204,6 @@ function ReclamoDetalle({ id }: { id: string }) {
             ['Productor', <EnlaceProductor key="p" productor={reclamo.productor} />],
             ['Compañía', <EnlaceCompania key="c" compania={reclamo.compania} />],
           ]} />
-          {/* Gestión: organizador y productor */}
           {!isAsegurado && reclamo.estado === EstadoReclamo.ABIERTO && (
             <button type="button" disabled={patchEstado.isPending} className={cn(cls.btn, cls.btnMd, cls.btnPrimary)}
               onClick={() => patchEstado.mutate(EstadoReclamo.EN_GESTION)}>
@@ -231,7 +222,6 @@ function ReclamoDetalle({ id }: { id: string }) {
 
       <div className="pb-10"><DocumentosDe entidad={EntidadDocumento.RECLAMO} id={id} /></div>
 
-      {/* Hilo de comentarios */}
       <CommentThread
         entidad="reclamos"
         entidadId={id}
@@ -240,9 +230,7 @@ function ReclamoDetalle({ id }: { id: string }) {
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   LISTADO
-══════════════════════════════════════════════════════════ */
+// listado
 function ReclamosListado() {
   const [showForm, setShowForm] = useState(false);
   const [searchParams] = useSearchParams();

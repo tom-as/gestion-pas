@@ -14,7 +14,6 @@ import { Encabezado } from '@/components/Pagina';
 import Ventana from '@/components/Ventana';
 import { cn, cls } from '@/lib/cn';
 
-/* ── Types ───────────────────────────────────────────────── */
 interface Compania {
   id: string; nombre: string;
   periodoDGraciaDias: number | null;
@@ -22,7 +21,6 @@ interface Compania {
   mecanismoNotificacion: string | null;
 }
 
-/* ── Helpers ─────────────────────────────────────────────── */
 const PERIOD_LABEL: Record<PeriodicidadRefacturacion, string> = {
   [PeriodicidadRefacturacion.MENSUAL]:    'Mensual',
   [PeriodicidadRefacturacion.TRIMESTRAL]: 'Trimestral',
@@ -30,7 +28,6 @@ const PERIOD_LABEL: Record<PeriodicidadRefacturacion, string> = {
   [PeriodicidadRefacturacion.ANUAL]:      'Anual',
 };
 
-/* ── Schema ──────────────────────────────────────────────── */
 const schema = z.object({
   nombre: z.string().min(2, 'Requerido'),
   periodoDGraciaDias: numeroOpcional(z.number().int().min(0).max(999, 'Máximo 999')),
@@ -39,8 +36,7 @@ const schema = z.object({
 });
 type FormValues = z.infer<typeof schema>;
 
-/* ── Form modal ──────────────────────────────────────────── */
-/** Alta de una compañía nueva o, si recibe `compania`, edición de una existente */
+// sirve para alta y edicion
 function CompaniaForm({ onClose, compania }: { onClose: () => void; compania?: Compania }) {
   const qc = useQueryClient();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -99,7 +95,6 @@ function CompaniaForm({ onClose, compania }: { onClose: () => void; compania?: C
   );
 }
 
-/* ── Página ──────────────────────────────────────────────── */
 export default function CompaniasPage() {
   const { isOrganizador } = useAuth();
   const [showForm, setShowForm] = useState(false);

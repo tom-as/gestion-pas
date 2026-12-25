@@ -68,8 +68,6 @@ export class ReclamosController {
     return this.service.updateEstado(id, dto, usuario);
   }
 
-  /* ── Comentarios ─────────────────────────────────────────── */
-
   @Get(':id/comentarios')
   @ApiOperation({ summary: 'Listar comentarios de un reclamo' })
   @ApiResponse({ status: 200, description: 'Lista de comentarios' })

@@ -25,9 +25,9 @@ import {
 
 async function seed() {
   await AppDataSource.initialize();
-  console.log('✓ Conectado a la base de datos');
+  console.log('Conectado a la base de datos');
 
-  // ── Limpiar tablas en orden (respetar FK) ─────────────────────────
+  // borrar en este orden por las claves foraneas
   await AppDataSource.query('DELETE FROM documentos');
   await AppDataSource.query('DELETE FROM reclamos');
   await AppDataSource.query('DELETE FROM siniestros');
@@ -39,7 +39,7 @@ async function seed() {
   await AppDataSource.query('DELETE FROM productores');
   await AppDataSource.query('DELETE FROM companias_aseguradoras');
   await AppDataSource.query('DELETE FROM organizadores');
-  console.log('✓ Tablas limpiadas');
+  console.log('Tablas limpiadas');
 
   const orgRepo      = AppDataSource.getRepository(Organizador);
   const prodRepo     = AppDataSource.getRepository(Productor);
@@ -52,7 +52,7 @@ async function seed() {
   const siniestroRepo= AppDataSource.getRepository(Siniestro);
   const reclamoRepo  = AppDataSource.getRepository(Reclamo);
 
-  // ── Organizador ───────────────────────────────────────────────────
+  // organizador
   const org = orgRepo.create({
     nombre: 'María Florencia Mangialavori',
     dniCuil: '27242058203',
@@ -60,9 +60,9 @@ async function seed() {
     email: 'florencia@gestionpas.com.ar',
   });
   await orgRepo.save(org);
-  console.log('✓ Organizador creado');
+  console.log('Organizador creado');
 
-  // ── Productores (4) ───────────────────────────────────────────────
+  // productores
   const [prod1, prod2, prod3, _prod4] = await prodRepo.save([
     prodRepo.create({
       nombre: 'Leandro García',
@@ -105,9 +105,9 @@ async function seed() {
       organizador: org,
     }),
   ]);
-  console.log('✓ Productores creados (4)');
+  console.log('Productores creados (4)');
 
-  // ── Asegurados (9) ────────────────────────────────────────────────
+  // asegurados
   const [aseg1, aseg2, aseg3, aseg4, aseg5, aseg6, aseg7, aseg8, aseg9] =
     await asegRepo.save([
       asegRepo.create({
@@ -137,7 +137,7 @@ async function seed() {
         direccion: 'Belgrano 890, Caseros',
         codigoPostal: '1678',
         telefono: '+5491166663333',
-        productor: prod2,           // sin email — dato incompleto parcial
+        productor: prod2,           // sin email
       }),
       asegRepo.create({
         nombre: 'Graciela Torres',
@@ -164,14 +164,14 @@ async function seed() {
         direccion: 'San Martín 456, Ramos Mejía',
         codigoPostal: '1704',
         email: 'ana.suarez@email.com',
-        productor: prod3,           // sin teléfono
+        productor: prod3,
       }),
       asegRepo.create({
         nombre: 'Héctor Romero',
         dniCuil: '20789012346',
         fechaNacimiento: new Date('1970-05-25'),
         telefono: '+5491166667777',
-        productor: prod1,           // sin dirección, sin email
+        productor: prod1,
       }),
       asegRepo.create({
         nombre: 'Valeria Castillo',
@@ -194,9 +194,9 @@ async function seed() {
         productor: prod3,
       }),
     ]);
-  console.log('✓ Asegurados creados (9)');
+  console.log('Asegurados creados (9)');
 
-  // ── Compañías aseguradoras (4) ────────────────────────────────────
+  // compañias
   const [compFed, compEquit, compGalicia, compSancor] = await compRepo.save([
     compRepo.create({
       nombre: 'Federación Patronal',
@@ -223,17 +223,15 @@ async function seed() {
       mecanismoNotificacion: 'ninguno',
     }),
   ]);
-  console.log('✓ Compañías creadas (4)');
+  console.log('Compañías creadas (4)');
 
-  // ── Bienes asegurados (12) ────────────────────────────────────────
-  // Variedad: autos completos, autos con datos incompletos, hogar, vida, otro
+  // bienes, algunos con datos incompletos a proposito
   const [
     bienAuto1, _bienAuto2, bienAuto3, bienAuto4,
     bienAutoInc1, bienAutoInc2, _bienAutoInc3,
     bienHogar1, bienHogar2, _bienHogarInc,
     bienVida1, bienOtro1,
   ] = await bienRepo.save([
-    // Autos completos
     bienRepo.create({
       tipo: TipoBien.AUTOMOTOR,
       sumaAsegurada: 9000000,
@@ -282,10 +280,9 @@ async function seed() {
       tieneGnc: false,
       asegurado: aseg5,
     }),
-    // Autos con datos incompletos (sin suma asegurada, sin marca/modelo, etc.)
     bienRepo.create({
       tipo: TipoBien.AUTOMOTOR,
-      sumaAsegurada: null,          // falta suma
+      sumaAsegurada: null,
       patente: 'QR345ST',
       marca: 'Renault',
       modelo: 'Sandero',
@@ -298,17 +295,17 @@ async function seed() {
       tipo: TipoBien.AUTOMOTOR,
       sumaAsegurada: 7000000,
       patente: 'UV678WX',
-      marca: null,                  // falta marca
-      modelo: null,                 // falta modelo
-      anioFabricacion: null,        // falta año
+      marca: null,
+      modelo: null,
+      anioFabricacion: null,
       uso: UsoVehiculo.PARTICULAR,
       tieneGnc: false,
       asegurado: aseg9,
     }),
     bienRepo.create({
       tipo: TipoBien.AUTOMOTOR,
-      sumaAsegurada: null,          // falta suma
-      patente: null,                // falta patente
+      sumaAsegurada: null,
+      patente: null,
       marca: 'Honda',
       modelo: 'Civic',
       anioFabricacion: 2018,
@@ -316,7 +313,6 @@ async function seed() {
       tieneGnc: false,
       asegurado: aseg8,
     }),
-    // Hogar completo
     bienRepo.create({
       tipo: TipoBien.HOGAR,
       sumaAsegurada: 15000000,
@@ -327,33 +323,27 @@ async function seed() {
       sumaAsegurada: 9500000,
       asegurado: aseg8,
     }),
-    // Hogar incompleto (sin suma)
     bienRepo.create({
       tipo: TipoBien.HOGAR,
-      sumaAsegurada: null,          // falta suma
+      sumaAsegurada: null,
       asegurado: aseg7,
     }),
-    // Vida
     bienRepo.create({
       tipo: TipoBien.VIDA,
       sumaAsegurada: 50000000,
       asegurado: aseg4,
     }),
-    // Otro
     bienRepo.create({
       tipo: TipoBien.OTRO,
       sumaAsegurada: 3000000,
       asegurado: aseg1,
     }),
   ]);
-  console.log('✓ Bienes creados (12 — 4 con datos incompletos)');
+  console.log('Bienes creados (12, 4 con datos incompletos)');
 
-  // ── Pólizas (10) ──────────────────────────────────────────────────
-  // Variedad: activas vigentes, activa con vigencia vencida (se auto-suspenderá),
-  // suspendida manual, anulada, historial de cuotas variado
+  // polizas en distintos estados
   const hoy = new Date();
-  // Las fechas de ejemplo están escritas como si hoy fuera julio de 2025. Se corren
-  // los meses transcurridos desde entonces para que las pólizas sigan vigentes.
+  // las fechas estan pensadas para julio 2025, aca se corren para que sigan vigentes
   const mesesDesdeReferencia = (hoy.getFullYear() - 2025) * 12 + (hoy.getMonth() - 6);
   const make = (y: number, m: number, d: number) =>
     new Date(y, m - 1 + mesesDesdeReferencia, d);
@@ -362,7 +352,6 @@ async function seed() {
     pol1, pol2, pol3, pol4, pol5,
     _pol6, pol7, pol8, pol9, pol10,
   ] = await polizaRepo.save([
-    // pol1 — activa vigente
     polizaRepo.create({
       numeroPoliza: 'FP-2025-00001',
       vigenciaInicio: make(2025, 1, 1),
@@ -373,7 +362,6 @@ async function seed() {
       periodicidadRefacturacion: PeriodicidadRefacturacion.MENSUAL,
       asegurado: aseg1, bien: bienAuto1, productor: prod1, compania: compFed,
     }),
-    // pol2 — activa vigente, hogar
     polizaRepo.create({
       numeroPoliza: 'EQ-2025-00150',
       vigenciaInicio: make(2025, 3, 1),
@@ -384,7 +372,6 @@ async function seed() {
       periodicidadRefacturacion: PeriodicidadRefacturacion.MENSUAL,
       asegurado: aseg2, bien: bienHogar1, productor: prod1, compania: compEquit,
     }),
-    // pol3 — activa (vencerá en 20 días — útil para dashboard de vencimientos)
     polizaRepo.create({
       numeroPoliza: 'GS-2024-00892',
       vigenciaInicio: new Date(new Date().setFullYear(hoy.getFullYear() - 1)),
@@ -395,17 +382,16 @@ async function seed() {
       periodicidadRefacturacion: PeriodicidadRefacturacion.TRIMESTRAL,
       asegurado: aseg3, bien: bienAuto3, productor: prod2, compania: compGalicia,
     }),
-    // pol4 — activa con vigencia YA VENCIDA → se auto-suspenderá al primer GET
+    // ya vencida, se suspende sola al listar
     polizaRepo.create({
       numeroPoliza: 'FP-2024-TEST001',
       vigenciaInicio: make(2024, 1, 1),
       vigenciaFin:   make(2024, 12, 31),
       importeCuotaVigente: 55000,
       modalidadPago: 'efectivo',
-      estado: EstadoPoliza.ACTIVA,   // quedará suspendida al primer GET /polizas
+      estado: EstadoPoliza.ACTIVA,
       asegurado: aseg1, bien: bienOtro1, productor: prod1, compania: compFed,
     }),
-    // pol5 — suspendida por falta de pago
     polizaRepo.create({
       numeroPoliza: 'SC-2024-00445',
       vigenciaInicio: make(2024, 6, 1),
@@ -415,7 +401,6 @@ async function seed() {
       estado: EstadoPoliza.SUSPENDIDA,
       asegurado: aseg4, bien: bienAutoInc1, productor: prod2, compania: compSancor,
     }),
-    // pol6 — anulada
     polizaRepo.create({
       numeroPoliza: 'GS-2023-00210',
       vigenciaInicio: make(2023, 7, 1),
@@ -425,7 +410,6 @@ async function seed() {
       estado: EstadoPoliza.ANULADA,
       asegurado: aseg5, bien: bienAuto4, productor: prod3, compania: compGalicia,
     }),
-    // pol7 — activa, truck comercial (prod3)
     polizaRepo.create({
       numeroPoliza: 'FP-2025-00788',
       vigenciaInicio: make(2025, 2, 1),
@@ -436,7 +420,6 @@ async function seed() {
       periodicidadRefacturacion: PeriodicidadRefacturacion.MENSUAL,
       asegurado: aseg5, bien: bienAuto4, productor: prod3, compania: compFed,
     }),
-    // pol8 — activa, hogar (prod2)
     polizaRepo.create({
       numeroPoliza: 'EQ-2025-00321',
       vigenciaInicio: make(2025, 1, 15),
@@ -447,7 +430,6 @@ async function seed() {
       periodicidadRefacturacion: PeriodicidadRefacturacion.MENSUAL,
       asegurado: aseg8, bien: bienHogar2, productor: prod2, compania: compEquit,
     }),
-    // pol9 — activa, vida
     polizaRepo.create({
       numeroPoliza: 'SC-2025-00099',
       vigenciaInicio: make(2025, 4, 1),
@@ -458,7 +440,6 @@ async function seed() {
       periodicidadRefacturacion: PeriodicidadRefacturacion.MENSUAL,
       asegurado: aseg4, bien: bienVida1, productor: prod2, compania: compSancor,
     }),
-    // pol10 — cuota vence en 5 días (útil para widget dashboard)
     polizaRepo.create({
       numeroPoliza: 'GS-2025-00501',
       vigenciaInicio: new Date(new Date().setFullYear(hoy.getFullYear() - 1)),
@@ -470,9 +451,9 @@ async function seed() {
       asegurado: aseg9, bien: bienAutoInc2, productor: prod3, compania: compGalicia,
     }),
   ]);
-  console.log('✓ Pólizas creadas (10)');
+  console.log('Pólizas creadas (10)');
 
-  // ── Endosos (8) ───────────────────────────────────────────────────
+  // endosos
   await endosoRepo.save([
     endosoRepo.create({
       numeroEndoso: 'FP-2025-00001-E01',
@@ -530,10 +511,9 @@ async function seed() {
       poliza: pol9,
     }),
   ]);
-  console.log('✓ Endosos creados (8)');
+  console.log('Endosos creados (8)');
 
-  // ── Cuotas ────────────────────────────────────────────────────────
-  // Helper: genera N cuotas mensuales a partir de una fecha base
+  // cuotas
   function genCuotas(
     poliza: Poliza,
     importe: number,
@@ -558,8 +538,6 @@ async function seed() {
     });
   }
 
-  // Helper: las 11 cuotas anteriores a la que vence en `dias`. `ultimas` son los estados
-  // de las más recientes (de la última hacia atrás); el resto quedó pagado.
   function historial(poliza: Poliza, importe: number, dias: number, ultimas: EstadoCuota[]) {
     const desde = new Date(hoy.getFullYear(), hoy.getMonth() - 11, Math.min(hoy.getDate(), 28));
     desde.setDate(desde.getDate() + dias);
@@ -568,44 +546,35 @@ async function seed() {
   }
 
   const cuotasData = [
-    // pol1 — 6 cuotas: 4 pagadas, 1 rechazada, 1 pendiente próxima
     ...genCuotas(pol1, 68000, make(2025, 2, 10), 6, [
       EstadoCuota.PAGADA, EstadoCuota.PAGADA, EstadoCuota.PAGADA, EstadoCuota.PAGADA,
       EstadoCuota.RECHAZADA, EstadoCuota.PENDIENTE,
     ]),
-    // pol2 — 4 cuotas pagadas + 2 pendientes
     ...genCuotas(pol2, 32000, make(2025, 4, 5), 6, [
       EstadoCuota.PAGADA, EstadoCuota.PAGADA, EstadoCuota.PAGADA, EstadoCuota.PAGADA,
       EstadoCuota.PENDIENTE, EstadoCuota.PENDIENTE,
     ]),
-    // pol3 — cuota que vence en 20 días (para R2 vencimientos)
     ...historial(pol3, 42000, 20, [EstadoCuota.VENCIDA, EstadoCuota.PAGADA, EstadoCuota.PAGADA, EstadoCuota.RECHAZADA]),
     cuotaRepo.create({
       numeroCuota: 12, importe: 45000,
       fechaVencimiento: new Date(new Date().setDate(hoy.getDate() + 20)),
       estado: EstadoCuota.PENDIENTE, poliza: pol3,
     }),
-    // pol4 — cuotas vencidas (póliza con vigencia pasada)
     ...genCuotas(pol4, 55000, make(2024, 1, 10), 3, [
       EstadoCuota.PAGADA, EstadoCuota.PAGADA, EstadoCuota.VENCIDA,
     ]),
-    // pol5 — suspendida: 2 pagadas, 1 rechazada que causó suspensión
     ...genCuotas(pol5, 41000, make(2024, 7, 5), 3, [
       EstadoCuota.PAGADA, EstadoCuota.PAGADA, EstadoCuota.RECHAZADA,
     ]),
-    // pol7 — 3 pagadas + 1 pendiente
     ...genCuotas(pol7, 95000, make(2025, 3, 1), 4, [
       EstadoCuota.PAGADA, EstadoCuota.PAGADA, EstadoCuota.PAGADA, EstadoCuota.PENDIENTE,
     ]),
-    // pol8 — 3 pendientes
     ...genCuotas(pol8, 28000, make(2025, 2, 15), 3, [
       EstadoCuota.PAGADA, EstadoCuota.PAGADA, EstadoCuota.PENDIENTE,
     ]),
-    // pol9 — 2 pagadas + 1 pendiente
     ...genCuotas(pol9, 18000, make(2025, 5, 1), 3, [
       EstadoCuota.PAGADA, EstadoCuota.PAGADA, EstadoCuota.PENDIENTE,
     ]),
-    // pol10 — cuota que vence en 5 días
     ...historial(pol10, 49000, 5, [EstadoCuota.PAGADA, EstadoCuota.RECHAZADA]),
     cuotaRepo.create({
       numeroCuota: 12, importe: 52000,
@@ -614,9 +583,9 @@ async function seed() {
     }),
   ];
   await cuotaRepo.save(cuotasData);
-  console.log(`✓ Cuotas creadas (${cuotasData.length})`);
+  console.log(`Cuotas creadas (${cuotasData.length})`);
 
-  // ── Siniestros (14) ────────────────────────────────────────────────
+  // siniestros
   await siniestroRepo.save([
     siniestroRepo.create({
       tipo: TipoSiniestro.COLISION,
@@ -655,7 +624,7 @@ async function seed() {
       horaOcurrencia: '17:45',
       lugarOcurrencia: 'Ruta 3 km 24, Lomas de Zamora',
       relato: 'Impacto lateral en cruce sin semáforo.',
-      datosTerceros: 'Sin datos del tercero — se fugó de la escena',
+      datosTerceros: 'Sin datos del tercero, se fugó de la escena',
       estado: EstadoSiniestro.RECHAZADO,
       numeroDenunciaCompania: 'GS-SIN-2025-00112',
       asegurado: aseg5, bien: bienAuto4, productor: prod3, compania: compGalicia,
@@ -679,7 +648,6 @@ async function seed() {
       zonasAfectadas: ['paragolpes_delantero', 'capo'],
       asegurado: aseg9, bien: bienAutoInc2, productor: prod3, compania: compGalicia,
     }),
-    // Historial del último año, ya cerrado
     ...[
       { fecha: make(2024, 9, 12), tipo: TipoSiniestro.COLISION, bien: bienAutoInc1, asegurado: aseg4, productor: prod2, compania: compSancor, zonas: ['puerta_delantera_izq', 'puerta_trasera_izq'], relato: 'Roce lateral con un colectivo al salir de un estacionamiento.' },
       { fecha: make(2024, 10, 21), tipo: TipoSiniestro.COLISION, bien: bienAuto3, asegurado: aseg3, productor: prod2, compania: compGalicia, zonas: ['paragolpes_delantero', 'capo'], relato: 'Choque por alcance en la General Paz.' },
@@ -693,9 +661,9 @@ async function seed() {
       ...datos, fechaOcurrencia: fecha, zonasAfectadas: zonas, estado: EstadoSiniestro.RESUELTO,
     })),
   ]);
-  console.log('✓ Siniestros creados (14 — abierto/gestión/resuelto/rechazado)');
+  console.log('Siniestros creados (14, abierto/gestión/resuelto/rechazado)');
 
-  // ── Reclamos (10) ──────────────────────────────────────────────────
+  // reclamos
   await reclamoRepo.save([
     reclamoRepo.create({
       tipo: TipoReclamo.COBERTURA,
@@ -746,22 +714,20 @@ async function seed() {
       fechaApertura: make(2025, 6, 28),
       asegurado: aseg9, productor: prod3, compania: compGalicia,
     }),
-    // Historial del último año, ya cerrado
     ...[
       { fecha: make(2024, 9, 30), tipo: TipoReclamo.COBERTURA, asegurado: aseg4, productor: prod2, compania: compSancor, descripcion: 'Demora en la reparación de las puertas.' },
       { fecha: make(2024, 11, 18), tipo: TipoReclamo.FACTURACION, asegurado: aseg9, productor: prod3, compania: compGalicia, descripcion: 'No se aplicó la bonificación acordada.' },
       { fecha: make(2025, 2, 25), tipo: TipoReclamo.COBERTURA, asegurado: aseg3, productor: prod2, compania: compGalicia, descripcion: 'La compañía pidió dos veces la misma documentación.' },
     ].map(({ fecha, ...datos }) => reclamoRepo.create({ ...datos, fechaApertura: fecha, estado: EstadoReclamo.RESUELTO })),
   ]);
-  console.log('✓ Reclamos creados (10)');
+  console.log('Reclamos creados (10)');
 
-  // ── Resumen final ─────────────────────────────────────────────────
-  console.log('\n✅ Seed completado exitosamente');
+  console.log('\nSeed completado exitosamente');
   console.log('   Productores: 4 (3 activos, 1 inactivo)');
   console.log('   Asegurados:  9');
   console.log('   Compañías:   4');
   console.log('   Bienes:      12 (4 con datos incompletos)');
-  console.log('   Pólizas:     10 (5 activas, 1 vencida→auto-suspenderá, 1 suspendida, 1 anulada, 2 activas corto plazo)');
+  console.log('   Pólizas:     10 (5 activas, 1 vencida, auto-suspenderá, 1 suspendida, 1 anulada, 2 activas corto plazo)');
   console.log('   Endosos:     8');
   console.log(`   Cuotas:      ${cuotasData.length} (variadas)`);
   console.log('   Siniestros:  14 (3 abiertos, 1 en gestión, 9 resueltos, 1 rechazado)');
@@ -771,6 +737,6 @@ async function seed() {
 }
 
 seed().catch((err) => {
-  console.error('❌ Error en seed:', err);
+  console.error('Error en seed:', err);
   process.exit(1);
 });

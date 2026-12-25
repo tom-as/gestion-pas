@@ -1,11 +1,4 @@
-/**
- * Tests unitarios — AseguradosService
- *
- * Se testea sin base de datos real: los repositorios TypeORM se reemplazan
- * por mocks completos.
- *
- * Ejecutar con: pnpm test
- */
+// tests del service de asegurados, sin base (repositorios mockeados)
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
@@ -16,8 +9,6 @@ import { Cuota } from '../database/entities/cuota.entity';
 import { Poliza } from '../database/entities/poliza.entity';
 import { Usuario } from '../database/entities/usuario.entity';
 import { UserRole, UserStatus } from '@gestion-pas/types';
-
-// ── Helpers ────────────────────────────────────────────────────────────────
 
 function mockRepo(methods: Partial<Record<string, jest.Mock>> = {}): object {
   return {
@@ -48,8 +39,6 @@ function makeProductor(id: string): Productor {
   return p;
 }
 
-// ── Suite ─────────────────────────────────────────────────────────────────
-
 describe('AseguradosService', () => {
   let service: AseguradosService;
   let aseguradoRepo: Record<string, jest.Mock>;
@@ -71,8 +60,6 @@ describe('AseguradosService', () => {
 
     service = module.get<AseguradosService>(AseguradosService);
   });
-
-  // ── findAll() ───────────────────────────────────────────────────────────
 
   describe('findAll()', () => {
     it('el ASEGURADO solo consulta su propia ficha, también al buscar', async () => {
@@ -98,8 +85,6 @@ describe('AseguradosService', () => {
     );
   });
 
-  // ── create() ────────────────────────────────────────────────────────────
-
   describe('create()', () => {
     const dto = {
       nombre: 'Carlos Martínez',
@@ -108,7 +93,7 @@ describe('AseguradosService', () => {
     };
 
     it('409 si el DNI/CUIL ya está registrado', async () => {
-      aseguradoRepo.findOne.mockResolvedValue(new Asegurado()); // DNI existe
+      aseguradoRepo.findOne.mockResolvedValue(new Asegurado());
 
       await expect(
         service.create(dto, makeUsuario(UserRole.ORGANIZADOR)),
@@ -116,8 +101,8 @@ describe('AseguradosService', () => {
     });
 
     it('404 si el productor indicado no existe', async () => {
-      aseguradoRepo.findOne.mockResolvedValue(null); // DNI libre
-      productorRepo.findOne.mockResolvedValue(null);  // productor no existe
+      aseguradoRepo.findOne.mockResolvedValue(null);
+      productorRepo.findOne.mockResolvedValue(null);
 
       await expect(
         service.create(dto, makeUsuario(UserRole.ORGANIZADOR)),
@@ -126,12 +111,12 @@ describe('AseguradosService', () => {
 
     it('403 si el productor intenta crear en cartera ajena', async () => {
       const productor = makeProductor('prod-uuid-1');
-      // El usuario productor tiene productor.id diferente al dto.productorId
+      // el productor logueado es otro
       const usuario = makeUsuario(UserRole.PRODUCTOR, {
         productor: makeProductor('prod-uuid-OTRO'),
       });
 
-      aseguradoRepo.findOne.mockResolvedValue(null); // DNI libre
+      aseguradoRepo.findOne.mockResolvedValue(null);
       productorRepo.findOne.mockResolvedValue(productor);
 
       await expect(service.create(dto, usuario)).rejects.toThrow(ForbiddenException);
@@ -143,7 +128,7 @@ describe('AseguradosService', () => {
 
       const nuevoAsegurado = Object.assign(new Asegurado(), { id: 'new-uuid', ...dto });
 
-      aseguradoRepo.findOne.mockResolvedValue(null); // DNI libre
+      aseguradoRepo.findOne.mockResolvedValue(null);
       productorRepo.findOne.mockResolvedValue(productor);
       aseguradoRepo.create.mockReturnValue(nuevoAsegurado);
       aseguradoRepo.save.mockResolvedValue(nuevoAsegurado);
@@ -168,16 +153,13 @@ describe('AseguradosService', () => {
     });
   });
 
-  // ── findAll() — filtro de cartera ───────────────────────────────────────
-
-  describe('findAll() — filtro de cartera', () => {
+  describe('findAll(): filtro de cartera', () => {
     it('el organizador no aplica filtro de productor en la query', async () => {
       const orgUsuario = makeUsuario(UserRole.ORGANIZADOR);
       aseguradoRepo.find.mockResolvedValue([]);
 
       await service.findAll(orgUsuario);
 
-      // La query no debe incluir un where con productor.id
       const callArg = aseguradoRepo.find.mock.calls[0][0] as { where: unknown };
       expect(callArg.where).not.toMatchObject({ productor: expect.anything() });
     });

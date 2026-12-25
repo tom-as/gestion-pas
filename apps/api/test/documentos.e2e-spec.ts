@@ -1,6 +1,4 @@
-/**
- * Tests de integración — PDF adjunto a un endoso
- */
+// pdf de los endosos
 import { existsSync, readdirSync, unlinkSync } from 'fs';
 import { join } from 'path';
 import request from 'supertest';
@@ -14,8 +12,8 @@ const PDF = Buffer.from('%PDF-1.4\n%%EOF');
 describe('Documentos de endosos (e2e)', () => {
   let app: INestApplication;
   let organizador: string;
-  let productor: string; // Leandro
-  let asegurado: string; // Carlos, cliente de Leandro
+  let productor: string;
+  let asegurado: string;
   let endosoPropio: string;
   let endosoAjeno: string;
   const creados: { id: string; archivoUrl: string }[] = [];
@@ -36,8 +34,8 @@ describe('Documentos de endosos (e2e)', () => {
       const { id } = polizas.find((p: { numeroPoliza: string }) => p.numeroPoliza === numero);
       return (await get(organizador, `/api/polizas/${id}/endosos`)).body[0].id as string;
     };
-    endosoPropio = await endosoDe('FP-2025-00001'); // Carlos, con Leandro
-    endosoAjeno = await endosoDe('SC-2025-00099'); // de la cartera de Sofía
+    endosoPropio = await endosoDe('FP-2025-00001');
+    endosoAjeno = await endosoDe('SC-2025-00099'); // este es de Sofia
   });
 
   afterAll(async () => {

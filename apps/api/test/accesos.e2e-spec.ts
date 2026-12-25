@@ -1,9 +1,4 @@
-/**
- * Tests de integración — qué ve cada perfil y a qué puede entrar.
- * Todo lo que un listado muestra se tiene que poder abrir, y lo ajeno tiene que dar 403.
- *
- * Requieren la base de datos en ejecución con el seed rico aplicado.
- */
+// que puede ver cada perfil. Necesita la base con el seed
 import request from 'supertest';
 import { INestApplication } from '@nestjs/common';
 import { createTestApp, getAseguradoToken, getOrganizerToken, getProductorToken } from './test-app.helper';
@@ -37,7 +32,6 @@ describe('Accesos y referencias por perfil (e2e)', () => {
       const { body: propios } = await get(token, `/${recurso}`).expect(200);
       expect(propios.length).toBeGreaterThan(0);
 
-      // Ve todos los suyos, no solo algunos
       const titular = (r: Registro) => r[perfil].id;
       expect(propios.length).toBe(todos.filter((r: Registro) => titular(r) === titular(propios[0])).length);
 
@@ -52,7 +46,7 @@ describe('Accesos y referencias por perfil (e2e)', () => {
     }
   });
 
-  it('403 — el asegurado no accede a los endosos ni a las cuotas de una póliza ajena', async () => {
+  it('403: el asegurado no accede a los endosos ni a las cuotas de una póliza ajena', async () => {
     const { body: todas } = await get(tokens.organizador, '/polizas');
     const { body: propias } = await get(tokens.asegurado, '/polizas');
     const ajena = todas.find((p: Registro) => p.asegurado.id !== propias[0].asegurado.id);
@@ -61,7 +55,7 @@ describe('Accesos y referencias por perfil (e2e)', () => {
     await get(tokens.asegurado, `/cuotas?polizaId=${ajena.id}`).expect(403);
   });
 
-  it('403 — el productor no puede crear un reclamo para un asegurado de otra cartera', async () => {
+  it('403: el productor no puede crear un reclamo para un asegurado de otra cartera', async () => {
     const { body: todas } = await get(tokens.organizador, '/polizas');
     const { body: propias } = await get(tokens.productor, '/polizas');
     const productorId = propias[0].productor.id;

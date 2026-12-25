@@ -60,7 +60,7 @@ export class ReclamosService {
   }
 
   async create(dto: CreateReclamoDto, usuario: Usuario): Promise<Reclamo> {
-    // ASEGURADO: forzar que el reclamo sea siempre sobre sí mismo
+    // el asegurado solo reclama por lo suyo
     if (usuario.perfil === UserRole.ASEGURADO) {
       if (!usuario.asegurado) {
         throw new ForbiddenException('Tu usuario no está vinculado a ningún asegurado');
@@ -74,7 +74,6 @@ export class ReclamosService {
     });
     if (!asegurado) throw new NotFoundException(`Asegurado ${dto.aseguradoId} no encontrado`);
 
-    // ASEGURADO: forzar productor del asegurado, ignorar lo que venga en el DTO
     if (usuario.perfil === UserRole.ASEGURADO) {
       if (!asegurado.productor) {
         throw new ForbiddenException('Tu asegurado no tiene un productor asignado');
@@ -121,15 +120,12 @@ export class ReclamosService {
     reclamo.estado = dto.estado;
     const saved = await this.reclamoRepo.save(reclamo);
 
-    // Notificar al asegurado del cambio de estado
     if (estadoAnterior !== dto.estado) {
       await this.notificarCambioEstado(saved, usuario);
     }
 
     return saved;
   }
-
-  /* ── Comentarios ─────────────────────────────────────────── */
 
   async findComentarios(reclamoId: string, usuario: Usuario): Promise<ComentarioReclamo[]> {
     const reclamo = await this.findOne(reclamoId, usuario);
@@ -159,39 +155,31 @@ export class ReclamosService {
     });
     const saved = await this.comentarioRepo.save(comentario);
 
-    // Notificar a la otra parte
+    // avisar a la otra parte
     await this.notificarComentario(reclamo, usuario);
 
     return saved;
   }
 
-  /* ── Helpers privados ────────────────────────────────────── */
-
-  /** Busca el usuario vinculado a un asegurado */
   private async findUsuarioAsegurado(aseguradoId: string): Promise<Usuario | null> {
     return this.usuarioRepo.findOne({
       where: { asegurado: { id: aseguradoId } },
     });
   }
 
-  /** Busca el usuario vinculado a un productor */
   private async findUsuarioProductor(productorId: string): Promise<Usuario | null> {
     return this.usuarioRepo.findOne({
       where: { productor: { id: productorId } },
     });
   }
 
-  /**
-   * Notifica a la "otra parte" cuando se agrega un comentario.
-   * Si el autor es el asegurado → notifica al productor, y viceversa.
-   */
+  // si comenta el asegurado le avisa al productor y al reves
   private async notificarComentario(reclamo: Reclamo, autor: Usuario): Promise<void> {
     let destinatario: Usuario | null = null;
 
     if (autor.perfil === UserRole.ASEGURADO) {
       destinatario = await this.findUsuarioProductor(reclamo.productor.id);
     } else {
-      // PRODUCTOR u ORGANIZADOR → notifica al asegurado
       destinatario = await this.findUsuarioAsegurado(reclamo.asegurado.id);
     }
 
@@ -206,14 +194,10 @@ export class ReclamosService {
     }
   }
 
-  /**
-   * Notifica al asegurado cuando el productor/org cambia el estado.
-   */
   private async notificarCambioEstado(reclamo: Reclamo, autor: Usuario): Promise<void> {
     let destinatario: Usuario | null = null;
 
     if (autor.perfil === UserRole.ASEGURADO) {
-      // Un asegurado no puede cambiar estado, pero por si acaso notifica al productor
       destinatario = await this.findUsuarioProductor(reclamo.productor.id);
     } else {
       destinatario = await this.findUsuarioAsegurado(reclamo.asegurado.id);

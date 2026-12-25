@@ -1,15 +1,10 @@
-/**
- * Tests de integración — GET /api/polizas
- *
- * Requieren la base de datos en ejecución con el seed rico aplicado.
- * Ejecutar con: pnpm test:e2e
- */
+// polizas, necesita la base con el seed
 import request from 'supertest';
 import { INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { createTestApp, getOrganizerToken, getProductorToken } from './test-app.helper';
 
-describe('Pólizas — GET /api/polizas (e2e)', () => {
+describe('Pólizas: GET /api/polizas (e2e)', () => {
   let app: INestApplication;
   let orgToken: string;
   let prodToken: string;
@@ -24,7 +19,7 @@ describe('Pólizas — GET /api/polizas (e2e)', () => {
     await app.close();
   });
 
-  it('200 — el organizador recibe array de pólizas', async () => {
+  it('200: el organizador recibe array de pólizas', async () => {
     const res = await request(app.getHttpServer())
       .get('/api/polizas')
       .set('Authorization', `Bearer ${orgToken}`)
@@ -33,7 +28,7 @@ describe('Pólizas — GET /api/polizas (e2e)', () => {
     expect(Array.isArray(res.body)).toBe(true);
   });
 
-  it('200 — el productor solo ve pólizas de su cartera', async () => {
+  it('200: el productor solo ve pólizas de su cartera', async () => {
     const orgRes = await request(app.getHttpServer())
       .get('/api/polizas')
       .set('Authorization', `Bearer ${orgToken}`);
@@ -43,10 +38,8 @@ describe('Pólizas — GET /api/polizas (e2e)', () => {
       .set('Authorization', `Bearer ${prodToken}`)
       .expect(200);
 
-    // El productor no puede ver más que el organizador
     expect(prodRes.body.length).toBeLessThanOrEqual(orgRes.body.length);
 
-    // Todas las pólizas del productor deben pertenecer a su cartera
     const prodIds = new Set(
       prodRes.body.map((p: { productor?: { id: string } }) => p.productor?.id),
     );
@@ -57,15 +50,15 @@ describe('Pólizas — GET /api/polizas (e2e)', () => {
     await request(app.getHttpServer()).get('/api/polizas').expect(401);
   });
 
-  describe('POST /api/polizas — validaciones', () => {
+  describe('POST /api/polizas: validaciones', () => {
     type Ref = { id: string };
     type PolizaResp = {
       numeroPoliza: string;
       asegurado: Ref; bien: Ref; productor: Ref; compania: Ref;
     };
     let polizas: PolizaResp[];
-    let propia: PolizaResp; // póliza de la cartera de Leandro
-    let ajena: PolizaResp;  // póliza de otra cartera
+    let propia: PolizaResp; // es de Leandro
+    let ajena: PolizaResp;  // es de otro productor
 
     const crear = (token: string, base: PolizaResp, cambios: object = {}) =>
       request(app.getHttpServer())
@@ -95,30 +88,30 @@ describe('Pólizas — GET /api/polizas (e2e)', () => {
       ajena = polizas.find((p) => p.productor.id !== propia.productor.id)!;
     });
 
-    it('403 — el productor no puede crear póliza en cartera ajena', async () => {
+    it('403: el productor no puede crear póliza en cartera ajena', async () => {
       await crear(prodToken, ajena).expect(403);
     });
 
-    it('403 — el productor no puede usar un asegurado de otra cartera', async () => {
+    it('403: el productor no puede usar un asegurado de otra cartera', async () => {
       await crear(prodToken, ajena, { productorId: propia.productor.id }).expect(403);
     });
 
-    it('409 — número de póliza repetido en la misma compañía', async () => {
+    it('409: número de póliza repetido en la misma compañía', async () => {
       await crear(orgToken, propia, { numeroPoliza: propia.numeroPoliza }).expect(409);
     });
 
-    it('400 — vigencia fin anterior o igual al inicio', async () => {
+    it('400: vigencia fin anterior o igual al inicio', async () => {
       await crear(orgToken, propia, { vigenciaFin: '2025-12-31' }).expect(400);
       await crear(orgToken, propia, { vigenciaFin: '2026-01-01' }).expect(400);
     });
 
-    it('400 — el bien no pertenece al asegurado', async () => {
+    it('400: el bien no pertenece al asegurado', async () => {
       await crear(orgToken, propia, { bienId: ajena.bien.id }).expect(400);
     });
   });
 
-  describe('POST /api/polizas/:id/endosos — cuota vigente', () => {
-    // Crea datos: usa una póliza propia del test y la elimina al terminar
+  describe('POST /api/polizas/:id/endosos: cuota vigente', () => {
+    // crea su propia poliza y la borra al final
     let polizaId: string;
     let bienId: string;
     const numeroPoliza = `POL-E2E-${Date.now()}`;

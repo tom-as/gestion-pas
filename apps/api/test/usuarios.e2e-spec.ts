@@ -1,7 +1,4 @@
-/**
- * Tests de integración — alta de usuarios, activación y contraseñas.
- * Crea un asegurado propio y lo elimina al terminar (su usuario se borra en cascada).
- */
+// alta de usuarios y contraseñas, borra lo que crea
 import request from 'supertest';
 import { INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';
@@ -47,7 +44,7 @@ describe('Usuarios y contraseñas (e2e)', () => {
     expect(JSON.stringify(usuarios)).not.toContain('credencial');
   });
 
-  it('409 — email en uso o persona que ya tiene usuario; 400 y 404 — sin entidad o inexistente', async () => {
+  it('409: email en uso o persona que ya tiene usuario; 400 y 404: sin entidad o inexistente', async () => {
     const alta = { password: 'provisoria1', perfil: 'asegurado', entidadId: aseguradoId };
     await http('post', organizador, '/auth/users').send({ ...alta, identificadorAcceso: email }).expect(409);
     await http('post', organizador, '/auth/users').send({ ...alta, identificadorAcceso: `otro-${email}` }).expect(409);
@@ -55,7 +52,7 @@ describe('Usuarios y contraseñas (e2e)', () => {
     await http('post', organizador, '/auth/users').send({ ...alta, identificadorAcceso: `otro-${email}`, entidadId: usuarioId }).expect(404);
   });
 
-  it('403 — solo el organizador administra usuarios', async () => {
+  it('403: solo el organizador administra usuarios', async () => {
     for (const token of [await getProductorToken(app), await getAseguradoToken(app)]) {
       await http('get', token, '/auth/users').expect(403);
       await http('post', token, '/auth/users').send({}).expect(403);

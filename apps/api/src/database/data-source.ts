@@ -6,10 +6,7 @@ import { SnakeCaseNamingStrategy } from './naming-strategy';
 
 dotenv.config({ path: join(__dirname, '../../.env') });
 
-/**
- * DataSource usado exclusivamente por la CLI de TypeORM para generar y correr migraciones.
- * La app en runtime usa la configuración de AppModule (TypeOrmModule.forRootAsync).
- */
+// conexion para correr las migraciones por consola
 export const AppDataSource = new DataSource({
   type: 'postgres',
   host: process.env.DB_HOST ?? 'localhost',

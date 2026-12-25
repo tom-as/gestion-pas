@@ -5,7 +5,7 @@ import { useNetworkStatus } from '../lib/useNetworkStatus';
 import Texto from './Texto';
 import { colors } from '../theme/tokens';
 
-/** Franja superior mientras no hay conexión. Desaparece sola al recuperar la red. */
+// cartel de sin conexion
 export default function OfflineBanner() {
   const { isOnline } = useNetworkStatus();
   if (isOnline) return null;

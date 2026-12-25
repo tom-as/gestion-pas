@@ -1,12 +1,11 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-/** Permite vincular documentos a un endoso */
 export class DocumentosDeEndosos1000000000003 implements MigrationInterface {
   name = 'DocumentosDeEndosos1000000000003';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     for (const columna of ['tipo', 'entidad_vinculada']) {
-      // Las bases creadas con `synchronize` llaman distinto a estos tipos: se toma el que usa la columna
+      // el nombre del enum cambia segun como se creo la base
       const [{ udt_name: tipo }] = await queryRunner.query(
         `SELECT udt_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'documentos' AND column_name = $1`,
         [columna],
@@ -16,7 +15,7 @@ export class DocumentosDeEndosos1000000000003 implements MigrationInterface {
     await queryRunner.query(`ALTER TABLE "documentos" ADD COLUMN IF NOT EXISTS "endoso_id" UUID REFERENCES "endosos"("id") ON DELETE SET NULL`);
   }
 
-  /** PostgreSQL no permite quitar valores de un enum: 'endoso' queda sin uso */
+  // postgres no deja sacar valores de un enum, queda sin usar
   public async down(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`ALTER TABLE "documentos" DROP COLUMN IF EXISTS "endoso_id"`);
   }

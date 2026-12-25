@@ -9,7 +9,7 @@ interface Props {
   children: React.ReactNode;
 }
 
-/** Ventana modal: centrada en escritorio, desde abajo en celular */
+// modal, en celular sale desde abajo
 export default function Ventana({ titulo, onClose, ancha, children }: Props) {
   const idTitulo = useId();
   const panelRef = useRef<HTMLDivElement>(null);
@@ -23,7 +23,6 @@ export default function Ventana({ titulo, onClose, ancha, children }: Props) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') cerrarRef.current();
       if (e.key !== 'Tab' || !panelRef.current) return;
-      // El foco no sale de la ventana mientras está abierta
       const focos = panelRef.current.querySelectorAll<HTMLElement>(
         'a[href], button:not(:disabled), input:not([type=hidden]):not(:disabled), select:not(:disabled), textarea:not(:disabled)',
       );

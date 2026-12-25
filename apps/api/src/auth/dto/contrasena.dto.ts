@@ -5,7 +5,7 @@ export class RestablecerContrasenaDto {
   @ApiProperty({ example: 'provisoria123', minLength: 6 })
   @IsString()
   @MinLength(6)
-  @MaxLength(72) // bcrypt ignora lo que sigue
+  @MaxLength(72) // bcrypt corta en 72
   nueva: string;
 }
 

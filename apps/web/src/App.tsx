@@ -20,7 +20,7 @@ import ExportarPage from '@/pages/ExportarPage';
 import { UserRole } from '@gestion-pas/types';
 
 const queryClient: QueryClient = new QueryClient({
-  // Un cambio en un registro se ve en todas las páginas que lo mencionan
+  // al cambiar algo se refresca todo
   mutationCache: new MutationCache({ onSuccess: () => { void queryClient.invalidateQueries(); } }),
   defaultOptions: {
     queries: {
@@ -33,10 +33,8 @@ const queryClient: QueryClient = new QueryClient({
 function AppRoutes() {
   return (
     <Routes>
-      {/* Pública */}
       <Route path="/login" element={<LoginPage />} />
 
-      {/* Privadas — cualquier usuario autenticado */}
       <Route element={<ProtectedRoute />}>
         <Route
           path="/dashboard"
@@ -94,7 +92,7 @@ function AppRoutes() {
           path="/documentos"
           element={<AppLayout><DocumentosPage /></AppLayout>}
         />
-        {/* Productores, Compañías y Exportar: solo organizador */}
+        {/* solo organizador */}
         <Route element={<ProtectedRoute allowedRoles={[UserRole.ORGANIZADOR]} />}>
           <Route
             path="/productores"
@@ -109,7 +107,7 @@ function AppRoutes() {
             element={<AppLayout><ExportarPage /></AppLayout>}
           />
         </Route>
-        {/* Reportes: solo organizador y productor */}
+        {/* organizador y productor */}
         <Route element={<ProtectedRoute allowedRoles={[UserRole.ORGANIZADOR, UserRole.PRODUCTOR]} />}>
           <Route
             path="/reportes"
@@ -118,7 +116,6 @@ function AppRoutes() {
         </Route>
       </Route>
 
-      {/* Fallback: sin sesión, ProtectedRoute lleva al login */}
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );

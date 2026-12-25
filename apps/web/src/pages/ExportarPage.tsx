@@ -3,8 +3,6 @@ import api from '@/lib/api';
 import { Encabezado } from '@/components/Pagina';
 import { cn, cls } from '@/lib/cn';
 
-/* ── Tipos ── */
-
 interface ExportItem {
   key: string;
   label: string;
@@ -32,8 +30,6 @@ interface ImportState {
   result: ImportResult | null;
   error: string;
 }
-
-/* ── Datos estáticos ── */
 
 const EXPORTS: ExportItem[] = [
   {
@@ -92,7 +88,7 @@ const EXPORTS: ExportItem[] = [
   },
 ];
 
-// Orden de importación respeta dependencias entre entidades
+// importar en este orden
 const IMPORTS: ImportItem[] = [
   { key: 'companias',   order: 1, label: 'Compañías aseguradoras', description: 'No depende de otros datos: va primero.',                                        endpoint: 'companias'   },
   { key: 'productores', order: 2, label: 'Productores',            description: 'Requiere que el organizador exista (se toma del usuario autenticado).',        endpoint: 'productores' },
@@ -104,8 +100,6 @@ const IMPORTS: ImportItem[] = [
   { key: 'siniestros',  order: 8, label: 'Siniestros',             description: 'Requiere asegurados, bienes, productores y compañías.',                        endpoint: 'siniestros'  },
   { key: 'reclamos',    order: 9, label: 'Reclamos',               description: 'Requiere asegurados, productores y compañías.',                                endpoint: 'reclamos'    },
 ];
-
-/* ── Helpers ── */
 
 async function downloadCsv(filename: string): Promise<void> {
   const response = await api.get(`/export/${filename}`, { responseType: 'blob' });
@@ -128,7 +122,6 @@ async function uploadCsv(endpoint: string, file: File): Promise<ImportResult> {
 
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
-/* ── Resultado de una importación ────────────────────────── */
 function ResultadoImportacion({ result }: { result: ImportResult }) {
   return (
     <div role="status" className="mt-2">
@@ -148,21 +141,16 @@ function ResultadoImportacion({ result }: { result: ImportResult }) {
   );
 }
 
-/* ── Página ──────────────────────────────────────────────── */
 export default function ExportarPage() {
-  // ── Export state ──────────────────────────────────────────────────────────
   const [exportLoading, setExportLoading] = useState<Record<string, boolean>>({});
   const [exportError, setExportError] = useState<Record<string, string>>({});
 
-  // ── Import state ──────────────────────────────────────────────────────────
   const [importStates, setImportStates] = useState<Record<string, ImportState>>(() =>
     Object.fromEntries(
       IMPORTS.map((item) => [item.key, { file: null, loading: false, result: null, error: '' }]),
     ),
   );
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
-
-  // ── Export handlers ───────────────────────────────────────────────────────
 
   async function handleDownload(item: ExportItem) {
     setExportLoading((prev) => ({ ...prev, [item.key]: true }));
@@ -175,8 +163,6 @@ export default function ExportarPage() {
       setExportLoading((prev) => ({ ...prev, [item.key]: false }));
     }
   }
-
-  // ── Import handlers ───────────────────────────────────────────────────────
 
   function handleFileChange(key: string, e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0] ?? null;
@@ -199,7 +185,6 @@ export default function ExportarPage() {
         ...prev,
         [item.key]: { ...prev[item.key], loading: false, result },
       }));
-      // Reset file input visually
       const ref = fileInputRefs.current[item.key];
       if (ref) ref.value = '';
       setImportStates((prev) => ({

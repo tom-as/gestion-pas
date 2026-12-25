@@ -4,13 +4,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useHeaderHeight } from '@react-navigation/elements';
 import { colors, MARGEN } from '../theme/tokens';
 
-/** Base de cada pantalla: fondo, áreas seguras y desplazamiento que respeta el teclado */
+// base de todas las pantallas
 export default function Pantalla({ children, fija = false }: {
   children: React.ReactNode;
-  /** Sin desplazamiento propio, para las pantallas con FlatList */
+  // para las que ya usan FlatList
   fija?: boolean;
 }) {
-  // Con encabezado (alto mayor que cero), el área superior ya está resuelta
   const altoEncabezado = useHeaderHeight();
 
   return (
@@ -26,12 +25,10 @@ export default function Pantalla({ children, fija = false }: {
   );
 }
 
-/** Bloque con los márgenes laterales de la pantalla */
 export function Bloque({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[styles.bloque, style]}>{children}</View>;
 }
 
-/** Banda blanca de borde a borde. Si cierra la pantalla llega hasta abajo. */
 export function Banda({ children, final = false }: { children: React.ReactNode; final?: boolean }) {
   return <View style={[styles.banda, final && styles.bandaFinal]}>{children}</View>;
 }

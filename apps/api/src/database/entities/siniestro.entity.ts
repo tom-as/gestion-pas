@@ -37,7 +37,7 @@ export class Siniestro {
   @Column({ type: 'text', nullable: true })
   datosTerceros: string | null;
 
-  /** Zonas del vehículo marcadas como dañadas (solo siniestros de automotor) */
+  // zonas dañadas, solo autos
   @Column({ type: 'text', array: true, nullable: true })
   zonasAfectadas: string[] | null;
 
@@ -48,7 +48,7 @@ export class Siniestro {
   })
   estado: EstadoSiniestro;
 
-  /** Número de denuncia asignado por la compañía al cargar en su portal */
+  // nro de denuncia que da la compañia
   @Column({ type: 'varchar', length: 100, nullable: true })
   numeroDenunciaCompania: string | null;
 

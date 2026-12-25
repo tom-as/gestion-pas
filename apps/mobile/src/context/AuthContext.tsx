@@ -14,7 +14,7 @@ import { registerForPushNotifications, unregisterPushNotifications } from '../li
 import { queryClient } from '../lib/queryClient';
 import { asyncStoragePersister } from '../lib/persistence';
 
-/** Borra los datos cacheados (memoria y disco) para que no los vea el próximo usuario */
+// limpia todo para que no lo vea el proximo que entre
 async function clearCachedData() {
   queryClient.clear();
   await asyncStoragePersister.removeClient();
@@ -35,7 +35,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setTokenState] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Hydrate from SecureStore on mount
   useEffect(() => {
     (async () => {
       const [storedToken, storedUser] = await Promise.all([getToken(), getUser()]);
@@ -47,7 +46,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })();
   }, []);
 
-  // Registrar listener para limpiar estado cuando el interceptor recibe un 401
   useEffect(() => {
     setUnauthorizedListener(() => {
       setTokenState(null);
@@ -72,12 +70,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await setUser(authUser);
     setTokenState(data.accessToken);
     setUserState(authUser);
-    // Registrar token de push en background (no bloqueante)
     registerForPushNotifications().catch(() => {});
   };
 
   const logout = async () => {
-    // Primero la baja del push: necesita el JWT, que se borra a continuación
+    // primero dar de baja el push porque necesita el token
     await unregisterPushNotifications();
     await removeToken();
     await removeUser();

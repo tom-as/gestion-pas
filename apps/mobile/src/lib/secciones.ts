@@ -4,7 +4,7 @@ import { navigationRef } from './navigationRef';
 export type Seccion = 'polizas' | 'siniestros' | 'reclamos';
 
 const LISTA: Record<Seccion, string> = { polizas: 'PolizasList', siniestros: 'SiniestrosList', reclamos: 'ReclamosList' };
-/** Pestaña de cada sección según el perfil: la propia, la del asegurado o el menú Más */
+// en que pestaña esta cada seccion segun el perfil
 const PESTANIAS: Record<Seccion, string[]> = {
   polizas: ['Polizas', 'MisPolizas'],
   siniestros: ['Siniestros', 'MisSiniestros'],
@@ -17,12 +17,11 @@ const DETALLE: Record<Seccion, { pantalla: string; parametro: string }> = {
   reclamos: { pantalla: 'ReclamoDetail', parametro: 'reclamoId' },
 };
 
-/** Abre el listado de una sección en la pestaña que le corresponde al usuario */
 export function irASeccion(seccion: Seccion, params?: { aseguradoId?: string }) {
   navegar(seccion, LISTA[seccion], params);
 }
 
-/** Abre un registro dado su detalle ('SiniestroDetail') e id, con el listado detrás para volver */
+// abre el detalle dejando la lista atras
 export function irADetalle(pantalla: string, id?: string) {
   const seccion = (Object.keys(DETALLE) as Seccion[]).find((s) => DETALLE[s].pantalla === pantalla);
   if (!seccion) return;

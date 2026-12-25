@@ -46,6 +46,4 @@ export class UpdateCompaniaDto {
   @Texto(200)
   @IsOptional()
   mecanismoNotificacion?: string;
-
-  // nombre es inmutable una vez creada la compañía
 }

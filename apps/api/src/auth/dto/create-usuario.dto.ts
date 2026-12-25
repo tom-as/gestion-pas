@@ -13,17 +13,14 @@ export class CreateUsuarioDto {
   @ApiProperty({ example: 'password123', minLength: 6 })
   @IsString()
   @MinLength(6)
-  @MaxLength(72) // bcrypt ignora lo que sigue
+  @MaxLength(72)
   password: string;
 
   @ApiProperty({ enum: UserRole, example: UserRole.PRODUCTOR })
   @IsEnum(UserRole)
   perfil: UserRole;
 
-  /**
-   * ID de la entidad de negocio ya existente (Organizador, Productor o Asegurado)
-   * a la que se asocia este usuario.
-   */
+  // id del productor, asegurado u organizador
   @ApiProperty()
   @IsUUID()
   entidadId: string;

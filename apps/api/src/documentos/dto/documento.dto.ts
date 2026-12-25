@@ -27,7 +27,6 @@ export class CreateDocumentoDto {
   tramiteContexto?: string;
 }
 
-/** Campos que acompañan al archivo en la subida multipart (POST /documentos/archivo) */
 export class UploadDocumentoDto {
   @ApiProperty({ enum: TipoDocumento })
   @IsEnum(TipoDocumento)

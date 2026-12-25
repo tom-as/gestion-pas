@@ -15,11 +15,10 @@ export class Usuario {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  /** Identificador de acceso (email o username) — único en el sistema */
   @Column({ type: 'varchar', length: 200, unique: true })
   identificadorAcceso: string;
 
-  /** Contraseña hasheada con bcrypt. No se carga salvo que se la pida, así nunca sale en una respuesta */
+  // con select false no sale en ninguna consulta
   @Column({ type: 'varchar', length: 200, select: false })
   credencial: string;
 
@@ -33,11 +32,10 @@ export class Usuario {
   })
   estado: UserStatus;
 
-  /** Último inicio de sesión; null si todavía no entró */
   @Column({ type: 'timestamptz', nullable: true })
   ultimaSesion: Date | null;
 
-  // ── Referencias a la entidad de negocio (solo una estará poblada) ──
+  // solo uno de los tres viene cargado
 
   @ManyToOne(() => Organizador, { nullable: true, onDelete: 'CASCADE' })
   @JoinColumn({ name: 'organizador_id' })

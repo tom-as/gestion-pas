@@ -1,8 +1,7 @@
-/** Zonas de daño de un vehículo. Los id se guardan en la base: no cambiarlos. */
+// no cambiar los id, estan guardados en la base
 export interface ZonaDano {
   id: string;
   nombre: string;
-  /* Rectángulo sobre el dibujo del vehículo (ver DibujoBien) */
   x: number;
   y: number;
   ancho: number;

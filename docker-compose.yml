@@ -1,6 +1,6 @@
 services:
 
-  # ── Base de datos ──────────────────────────────────────────
+  # base de datos
   postgres:
     image: docker.io/postgres:16-alpine
     container_name: gestion_pas_db
@@ -19,7 +19,7 @@ services:
       timeout: 5s
       retries: 5
 
-  # ── API NestJS ─────────────────────────────────────────────
+  # api
   api:
     build:
       context: .
@@ -45,7 +45,7 @@ services:
       postgres:
         condition: service_healthy
 
-  # ── Frontend React (nginx en puerto 8080 — sin root) ───────
+  # web
   web:
     build:
       context: .

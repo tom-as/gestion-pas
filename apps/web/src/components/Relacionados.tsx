@@ -8,7 +8,7 @@ import { abrirDocumento, TIPO_DOCUMENTO, type Documento } from '@/lib/documentos
 import { descripcionBien, etiqueta } from '@/lib/etiquetas';
 import { formatDate, formatImporte } from '@/lib/format';
 
-/* Referencias entre asegurados, bienes, pólizas y siniestros. */
+// links entre asegurados, bienes, polizas y siniestros
 
 interface Ref { id: string; nombre: string }
 interface BienRef { id: string; tipo: string; marca?: string | null; modelo?: string | null; patente?: string | null }
@@ -20,9 +20,7 @@ interface SiniestroRelacionado {
   id: string; tipo: string; estado: EstadoSiniestro; fechaOcurrencia: string; bien: BienRef; compania: Ref;
 }
 
-/* ── Enlaces sobre un dato ──────────────────────────────── */
-
-/** Fila de una tabla que abre su detalle, salvo que se toque un enlace de adentro */
+// la fila abre el detalle salvo que toques un link
 export function FilaEnlace({ to, children }: { to: string; children: React.ReactNode }) {
   const navigate = useNavigate();
   return (
@@ -32,7 +30,6 @@ export function FilaEnlace({ to, children }: { to: string; children: React.React
   );
 }
 
-/** Enlace discreto para las celdas de una tabla */
 export function EnlaceCelda({ to, children }: { to: string; children: React.ReactNode }) {
   return <Link to={to} className="underline decoration-[var(--barra-vacia)] underline-offset-4 hover:decoration-current">{children}</Link>;
 }
@@ -41,27 +38,20 @@ export function EnlaceBien({ bien }: { bien: BienRef }) {
   return <Link to={`/bienes/${bien.id}`} className="enlace">{descripcionBien(bien)}</Link>;
 }
 
-/** El organizador abre la cartera del productor; para el resto es solo un dato */
 export function EnlaceProductor({ productor }: { productor?: Ref | null }) {
   const { isOrganizador } = useAuth();
   if (!productor) return <>—</>;
   return isOrganizador ? <Link to={`/asegurados?productor=${productor.id}`} className="enlace">{productor.nombre}</Link> : <>{productor.nombre}</>;
 }
 
-/** Abre las pólizas de esa compañía que el usuario puede ver */
 export function EnlaceCompania({ compania }: { compania?: Ref | null }) {
   if (!compania) return <>—</>;
   return <Link to={`/polizas?compania=${compania.id}`} className="enlace">{compania.nombre}</Link>;
 }
 
-/* ── Consultas ──────────────────────────────────────────── */
-
 const usePolizas = () => useQuery<PolizaRelacionada[]>({ queryKey: ['polizas'], queryFn: () => api.get('/polizas').then((r) => r.data) });
 
-/**
- * Pólizas que cubrían el bien el día del siniestro, en la compañía donde se denunció.
- * El siniestro se registra sobre el bien, no sobre la póliza.
- */
+// el siniestro esta atado al bien, por eso se busca por fecha y compañia
 export function PolizaDelSiniestro({ siniestro }: { siniestro: { bien: { id: string }; compania: { id: string }; fechaOcurrencia: string } }) {
   const { data, isLoading } = usePolizas();
   if (isLoading) return <>Cargando…</>;
@@ -71,8 +61,6 @@ export function PolizaDelSiniestro({ siniestro }: { siniestro: { bien: { id: str
   if (cubren.length === 0) return <span className="text-alerta">Ninguna vigente en esa fecha</span>;
   return <>{cubren.map((p) => <Link key={p.id} to={`/polizas/${p.id}`} className="enlace block">{p.numeroPoliza}</Link>)}</>;
 }
-
-/* ── Listas ─────────────────────────────────────────────── */
 
 function Seccion({ titulo, vacio, cargando, error, cantidad, children }: {
   titulo: string; vacio: string; cargando: boolean; error?: boolean; cantidad: number; children: React.ReactNode;
@@ -108,7 +96,6 @@ export function PolizasDelBien({ bienId }: { bienId: string }) {
   );
 }
 
-/** Siniestros de un bien o, si se pasa la póliza, los ocurridos durante su vigencia en esa compañía */
 export function SiniestrosDelBien({ bienId, poliza }: { bienId: string; poliza?: Pick<PolizaRelacionada, 'vigenciaInicio' | 'vigenciaFin' | 'compania'> }) {
   const { data, isLoading, isError } = useQuery<SiniestroRelacionado[]>({ queryKey: ['siniestros'], queryFn: () => api.get('/siniestros').then((r) => r.data) });
   const siniestros = (data ?? []).filter((s) => {

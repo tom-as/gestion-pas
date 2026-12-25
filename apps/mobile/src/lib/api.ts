@@ -20,8 +20,7 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       await removeToken();
       await removeUser();
-      // Notifica al AuthContext para que limpie el estado en memoria;
-      // RootNavigator redirige solo al ver user === null.
+      // sesion vencida, vuelve al login
       emitUnauthorized();
     }
     return Promise.reject(error);

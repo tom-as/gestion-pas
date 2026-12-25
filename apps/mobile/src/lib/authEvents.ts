@@ -1,8 +1,4 @@
-/**
- * Mini event bus para que el interceptor de axios pueda avisar al AuthContext
- * que limpie su estado en memoria cuando recibe un 401, sin depender de hooks
- * ni de referencias circulares.
- */
+// avisa al AuthContext cuando la api devuelve 401
 type Listener = () => void;
 
 let _onUnauthorized: Listener | null = null;

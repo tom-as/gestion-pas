@@ -17,7 +17,6 @@ const schema = z.object({
 }).refine((d) => d.nueva === d.repetida, { path: ['repetida'], message: 'No coincide con la nueva' });
 type Values = z.infer<typeof schema>;
 
-/** Cambio de la contraseña propia */
 export default function CambiarContrasena({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const { register, handleSubmit, formState: { errors } } = useForm<Values>({ resolver: zodResolver(schema) });

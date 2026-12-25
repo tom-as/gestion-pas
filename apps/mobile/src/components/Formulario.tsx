@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Texto from './Texto';
 import { colors, fuente, MARGEN, TOQUE } from '../theme/tokens';
 
-/** Rótulo, control y error */
 export function Campo({ label, error, children }: { label: string; error?: string; children: React.ReactNode }) {
   return (
     <View style={styles.campo}>
@@ -33,7 +32,7 @@ export function Entrada({ conError, style, ...props }: TextInputProps & { conErr
 
 const aTexto = (iso?: string) => (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split('-').reverse().join('/') : iso ?? '');
 
-/** Fecha escrita como dd/mm/aaaa; el formulario la recibe como la espera la API (aaaa-mm-dd) */
+// se escribe dd/mm/aaaa y a la api va aaaa-mm-dd
 export function EntradaFecha({ value, onChange, conError, accessibilityLabel }: { value?: string; onChange: (iso: string) => void; conError?: boolean; accessibilityLabel?: string }) {
   const [texto, setTexto] = useState(aTexto(value));
 
@@ -47,7 +46,6 @@ export function EntradaFecha({ value, onChange, conError, accessibilityLabel }: 
   return <Entrada accessibilityLabel={accessibilityLabel} value={texto} onChangeText={escribir} conError={conError} placeholder="dd/mm/aaaa" keyboardType="number-pad" maxLength={10} />;
 }
 
-/** Fecha completa y existente (rechaza 31/02) */
 export function esFechaValida(iso: string | undefined): boolean {
   if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
   const [a, m, d] = iso.split('-').map(Number);
@@ -57,7 +55,6 @@ export function esFechaValida(iso: string | undefined): boolean {
 
 export interface Opcion { id: string; texto: string }
 
-/** Lista desplegable: abre las opciones en una hoja desde abajo */
 export function Selector({ titulo, opciones, value, onChange, conError, vacio = 'No hay opciones.', opcional = false }: {
   titulo: string;
   opciones: Opcion[];
@@ -65,7 +62,6 @@ export function Selector({ titulo, opciones, value, onChange, conError, vacio = 
   onChange: (id: string) => void;
   conError?: boolean;
   vacio?: string;
-  /** Permite dejarlo sin elegir */
   opcional?: boolean;
 }) {
   const [abierto, setAbierto] = useState(false);
@@ -113,7 +109,6 @@ export function Selector({ titulo, opciones, value, onChange, conError, vacio = 
   );
 }
 
-/** Opciones cortas a la vista: una sola activa */
 export function Chips<T extends string>({ opciones, value, onChange }: { opciones: { id: T; texto: string }[]; value: T; onChange: (id: T) => void }) {
   return (
     <View style={styles.chips}>

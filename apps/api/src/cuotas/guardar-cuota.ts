@@ -3,14 +3,11 @@ import { EntityManager } from 'typeorm';
 import { Cuota } from '../database/entities/cuota.entity';
 import { Poliza } from '../database/entities/poliza.entity';
 
-/**
- * Guarda una cuota nueva si la póliza no la tiene todavía.
- * Al renovar, la numeración vuelve a empezar en la misma póliza: por eso un número repetido
- * solo se rechaza cuando los vencimientos están a menos de tres meses.
- */
+// al renovar se vuelve a la cuota 1, por eso solo es repetida si los vencimientos estan
+// cerca (menos de 3 meses)
 export function guardarCuota(manager: EntityManager, cuota: Cuota): Promise<Cuota> {
   return manager.transaction(async (tx) => {
-    // Bloquea la póliza para que dos altas simultáneas no pasen el control a la vez
+    // bloqueo la poliza por si cargan dos cuotas a la vez
     await tx.findOneOrFail(Poliza, { where: { id: cuota.poliza.id }, lock: { mode: 'pessimistic_write' } });
 
     const repetida = await tx

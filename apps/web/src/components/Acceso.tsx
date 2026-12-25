@@ -24,7 +24,7 @@ const claveSchema = z.object({ nueva: contrasena });
 type AltaValues = z.infer<typeof altaSchema>;
 type ClaveValues = z.infer<typeof claveSchema>;
 
-/** Estado del acceso de una persona; abre la ventana para darlo o administrarlo */
+// muestra si la persona tiene usuario y permite crearlo
 export default function Acceso({ persona, perfil, usuario }: { persona: Persona; perfil: Perfil; usuario?: UsuarioAcceso }) {
   const [abierta, setAbierta] = useState(false);
   const inactivo = usuario?.estado === UserStatus.INACTIVO;
@@ -33,7 +33,6 @@ export default function Acceso({ persona, perfil, usuario }: { persona: Persona;
     <>
       <button type="button" onClick={() => setAbierta(true)} aria-label={`${texto}: acceso de ${persona.nombre}`}
         className={cn('enlace', inactivo && 'text-alerta')}>{texto}</button>
-      {/* Fuera de la tabla, para que la ventana no herede sus estilos */}
       {abierta && createPortal(usuario
         ? <Administrar persona={persona} usuario={usuario} onClose={() => setAbierta(false)} />
         : <DarAcceso persona={persona} perfil={perfil} onClose={() => setAbierta(false)} />, document.body)}
@@ -50,7 +49,6 @@ function DarAcceso({ persona, perfil, onClose }: { persona: Persona; perfil: Per
   const alta = useMutation({
     mutationFn: (d: AltaValues) => api.post('/auth/users', { ...d, perfil, entidadId: persona.id }),
     onMutate: () => setError(null),
-    // La ventana sigue abierta: al recargarse los usuarios muestra el acceso creado
     onError: (err) => setError(mensajeError(err, 'No se pudo crear el usuario.')),
   });
 

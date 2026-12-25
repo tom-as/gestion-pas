@@ -4,11 +4,9 @@ export interface AuthUser {
   id: string;
   perfil: UserRole;
   nombre: string;
-  /** Solo poblado cuando perfil === ASEGURADO */
+  // estos tres dependen del perfil
   aseguradoId: string | null;
-  /** Solo poblado cuando perfil === ORGANIZADOR */
   organizadorId: string | null;
-  /** Solo poblado cuando perfil === PRODUCTOR */
   productorId: string | null;
 }
 

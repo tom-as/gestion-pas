@@ -6,7 +6,6 @@ export interface AccionEstado<E extends string> {
   label: string;
   estado: E;
   variante: 'primario' | 'peligro';
-  /** Si se define, se pide confirmación con este mensaje antes de aplicar */
   confirmacion?: string;
 }
 
@@ -14,14 +13,10 @@ interface Props<E extends string> {
   acciones: AccionEstado<E>[];
   onCambiar: (estado: E) => void;
   isPending: boolean;
-  /** Campos que acompañan el cambio, como el número de denuncia */
   children?: React.ReactNode;
 }
 
-/**
- * Botones para hacer avanzar un siniestro o reclamo (PATCH /:entidad/:id/estado).
- * Solo para organizador y productor, con las mismas transiciones que la web.
- */
+// botones para pasar de estado un siniestro o reclamo
 export default function GestionEstadoCard<E extends string>({ acciones, onCambiar, isPending, children }: Props<E>) {
   if (acciones.length === 0) return null;
 

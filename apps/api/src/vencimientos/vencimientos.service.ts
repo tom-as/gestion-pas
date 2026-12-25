@@ -12,7 +12,7 @@ import { actualizarVencidos } from './actualizar-vencidos';
 
 const DIAS_AVISO_CUOTA = 5;
 const DIAS_AVISO_POLIZA = 30;
-/** No se avisa de lo que venció hace más de estos días */
+// lo que vencio hace mas de estos dias ya no se avisa
 const DIAS_HACIA_ATRAS = 60;
 const CADA_HORA = 60 * 60 * 1000;
 
@@ -21,7 +21,7 @@ interface Aviso {
   tipo: TipoNotificacion;
   poliza: Poliza;
   para: Destinatario[];
-  /** Identifica al aviso: no se repite uno con el mismo título para la misma persona y póliza */
+  // para no mandar dos veces el mismo aviso
   titulo: string;
   subtitulo: string;
 }
@@ -30,7 +30,6 @@ const dia = (fecha: Date | string) => String(fecha).slice(0, 10);
 const ddmmaaaa = (fecha: Date | string) => dia(fecha).split('-').reverse().join('/');
 const pesos = (n: number) => `$${Number(n).toLocaleString('es-AR')}`;
 
-/** Avisa a asegurados y productores de las cuotas y las pólizas que vencen */
 @Injectable()
 export class VencimientosService implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly logger = new Logger(VencimientosService.name);
@@ -42,7 +41,7 @@ export class VencimientosService implements OnApplicationBootstrap, OnApplicatio
   ) {}
 
   onApplicationBootstrap() {
-    if (process.env.NODE_ENV === 'test') return; // los tests lo llaman cuando lo necesitan
+    if (process.env.NODE_ENV === 'test') return; // en los tests se llama a mano
     const correr = () => this.avisar().catch((err) => this.logger.error('No se pudieron generar los avisos', err));
     void correr();
     this.intervalo = setInterval(correr, CADA_HORA);
@@ -52,7 +51,6 @@ export class VencimientosService implements OnApplicationBootstrap, OnApplicatio
     clearInterval(this.intervalo);
   }
 
-  /** Genera los avisos que falten y devuelve cuántos envió */
   async avisar(): Promise<number> {
     await actualizarVencidos(this.manager);
 
@@ -105,7 +103,7 @@ export class VencimientosService implements OnApplicationBootstrap, OnApplicatio
       if (estado === EstadoCuota.VENCIDA) {
         return { tipo: 'cuota_impaga', poliza, para: ['asegurado', 'productor'], titulo: `La cuota ${numeroCuota} venció el ${vence} sin pagarse`, subtitulo: detalle };
       }
-      // La gracia de la compañía corre ante un rechazo de pago
+      // la gracia corre solo si rechazaron el pago
       const { periodoDGraciaDias: gracia, nombre: compania } = poliza.compania;
       const limite = gracia === null ? null : sumarDiasISO(dia(fechaVencimiento), gracia);
       if (limite && limite < hoy) {

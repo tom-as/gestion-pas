@@ -3,7 +3,6 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { resolve } from 'path';
 
-// https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
@@ -14,9 +13,9 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    host: '0.0.0.0',   // escucha en todas las interfaces — accesible desde la LAN
+    host: '0.0.0.0',   // para entrar desde otra pc de la red
     proxy: {
-      // Redirige /api/* hacia el backend NestJS en desarrollo
+      // manda /api al backend
       '/api': {
         target: 'http://localhost:3000',
         changeOrigin: true,

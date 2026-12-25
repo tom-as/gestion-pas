@@ -4,10 +4,9 @@ export class InitialSchema1000000000000 implements MigrationInterface {
   name = 'InitialSchema1000000000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    // Base creada en desarrollo con `synchronize`: el esquema inicial ya existe
+    // si la base ya tiene las tablas no hace nada
     if (await queryRunner.hasTable('organizadores')) return;
 
-    // ── Enum types ────────────────────────────────────────────────────
     await queryRunner.query(`CREATE TYPE "user_role_enum" AS ENUM ('organizador', 'productor', 'asegurado')`);
     await queryRunner.query(`CREATE TYPE "user_status_enum" AS ENUM ('activo', 'inactivo')`);
     await queryRunner.query(`CREATE TYPE "tipo_bien_enum" AS ENUM ('automotor', 'hogar', 'vida', 'otro')`);
@@ -23,7 +22,6 @@ export class InitialSchema1000000000000 implements MigrationInterface {
     await queryRunner.query(`CREATE TYPE "tipo_documento_enum" AS ENUM ('poliza', 'comprobante_pago', 'fotografia_danos', 'documentacion_personal', 'factura_accesorios')`);
     await queryRunner.query(`CREATE TYPE "entidad_documento_enum" AS ENUM ('asegurado', 'bien', 'poliza', 'cuota', 'siniestro', 'reclamo')`);
 
-    // ── Tablas ────────────────────────────────────────────────────────
     await queryRunner.query(`
       CREATE TABLE "organizadores" (
         "id"        UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -193,7 +191,6 @@ export class InitialSchema1000000000000 implements MigrationInterface {
       )
     `);
 
-    // ── Índices de búsqueda frecuente ─────────────────────────────────
     await queryRunner.query(`CREATE INDEX idx_asegurados_productor  ON asegurados(productor_id)`);
     await queryRunner.query(`CREATE INDEX idx_polizas_asegurado     ON polizas(asegurado_id)`);
     await queryRunner.query(`CREATE INDEX idx_polizas_productor     ON polizas(productor_id)`);

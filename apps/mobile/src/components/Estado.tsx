@@ -8,12 +8,11 @@ import { colors, fuente } from '../theme/tokens';
 const CON_ALERTA: string[] = [EstadoSiniestro.ABIERTO, EstadoSiniestro.RECHAZADO, EstadoPoliza.SUSPENDIDA, EstadoCuota.RECHAZADA, EstadoCuota.VENCIDA];
 const PASOS: string[] = [EstadoSiniestro.ABIERTO, EstadoSiniestro.EN_GESTION, EstadoSiniestro.RESUELTO];
 
-/** Estado escrito: rojo solo cuando necesita atención */
+// rojo solo si hay que hacer algo
 export function EstadoTexto({ valor }: { valor: string }) {
   return <Texto variante={CON_ALERTA.includes(valor) ? 'alerta' : 'mut'}>{etiqueta(valor)}</Texto>;
 }
 
-/** Avance del trámite en una lista: abierto, en gestión, resuelto */
 export function PasosResumen({ estado }: { estado: string }) {
   const actual = PASOS.indexOf(estado);
   const abierto = estado === EstadoSiniestro.ABIERTO;
@@ -29,7 +28,6 @@ export function PasosResumen({ estado }: { estado: string }) {
   );
 }
 
-/** Los tres pasos con su nombre, para el detalle del trámite */
 export function PasosDetalle({ estado }: { estado: EstadoSiniestro | EstadoReclamo }) {
   const actual = PASOS.indexOf(estado);
   if (actual < 0) return <Texto variante="subtitulo" style={{ color: colors.alerta }}>{etiqueta(estado)}</Texto>;
